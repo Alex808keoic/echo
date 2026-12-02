@@ -1,11 +1,11 @@
 {
-  "id": "2026-W48",
+  "id": "2026-W49",
   "kind": "deep",
-  "generatedAt": "2026-11-28T15:19:08.064Z",
-  "coversFrom": "2026-11-21",
-  "coversTo": "2026-11-28",
+  "generatedAt": "2026-12-02T04:51:05.854Z",
+  "coversFrom": "2026-11-25",
+  "coversTo": "2026-12-02",
   "region": "eurozone",
-  "overview": "El periodo se caracteriza por una notable caída en los mercados de renta variable de EE. UU. y en los activos digitales, junto con un descenso pronunciado en el precio del petróleo Brent. En España, la inflación muestra una tendencia a la baja según el avance del INE, mientras que el Euríbor registra un ligero descenso. Los bonos soberanos de EE. UU. y la eurozona han experimentado bajadas en su rentabilidad, contrastando con el ligero aumento en la rentabilidad de los bonos españoles.",
+  "overview": "El periodo se caracteriza por una notable caída en los activos de riesgo y criptoactivos, con Bitcoin y Ether registrando descensos significativos. En el ámbito macroeconómico, la inflación en España y la eurozona muestra una tendencia a la baja según los datos provisionales de noviembre. Mientras la bolsa europea (IBEX 35) presenta un crecimiento, los índices estadounidenses (S&P 500 y Nasdaq 100) han experimentado retrocesos en el último periodo analizado.",
   "indicators": [
     {
       "key": "ecb-dfr",
@@ -16,7 +16,7 @@
       "asOf": "2026-09-16",
       "changePct": 0.25,
       "source": "BCE",
-      "fetchedAt": "2026-12-02T04:50:32.359Z"
+      "fetchedAt": "2026-12-02T04:51:05.867Z"
     },
     {
       "key": "euribor-12m",
@@ -27,7 +27,7 @@
       "asOf": "2026-11-30",
       "changePct": -0.01,
       "source": "Banco de España",
-      "fetchedAt": "2026-12-02T04:50:32.359Z"
+      "fetchedAt": "2026-12-02T04:51:05.867Z"
     },
     {
       "key": "ine-ipc",
@@ -39,7 +39,7 @@
       "changePct": -0.8,
       "source": "INE",
       "status": "advance",
-      "fetchedAt": "2026-12-02T04:50:32.359Z"
+      "fetchedAt": "2026-12-02T04:51:05.867Z"
     },
     {
       "key": "ea-hicp",
@@ -51,8 +51,8 @@
       "changePct": -0.3,
       "source": "Eurostat",
       "status": "estimated",
-      "publishedAt": "2026-12-01T10:00:00.000Z",
-      "fetchedAt": "2026-12-02T04:50:32.359Z"
+      "fetchedAt": "2026-12-02T04:51:05.867Z",
+      "publishedAt": "2026-12-01T10:00:00.000Z"
     },
     {
       "key": "ibex",
@@ -64,7 +64,7 @@
       "changePct": 2.3,
       "changeDays": 28,
       "source": "Banco de España",
-      "fetchedAt": "2026-12-02T04:50:32.359Z"
+      "fetchedAt": "2026-12-02T04:51:05.867Z"
     },
     {
       "key": "stoxx50",
@@ -76,7 +76,7 @@
       "changePct": 0.11,
       "changeDays": 31,
       "source": "BCE",
-      "fetchedAt": "2026-12-02T04:50:32.359Z"
+      "fetchedAt": "2026-12-02T04:51:05.867Z"
     },
     {
       "key": "fed-funds",
@@ -88,7 +88,7 @@
       "changePct": 0,
       "changeDays": 31,
       "source": "FRED",
-      "fetchedAt": "2026-12-02T04:50:32.359Z"
+      "fetchedAt": "2026-12-02T04:51:05.867Z"
     },
     {
       "key": "spx",
@@ -100,7 +100,7 @@
       "changePct": -2.61,
       "changeDays": 28,
       "source": "FRED",
-      "fetchedAt": "2026-12-02T04:50:32.359Z"
+      "fetchedAt": "2026-12-02T04:51:05.867Z"
     },
     {
       "key": "ndq",
@@ -112,7 +112,7 @@
       "changePct": -2.33,
       "changeDays": 28,
       "source": "FRED",
-      "fetchedAt": "2026-12-02T04:50:32.359Z"
+      "fetchedAt": "2026-12-02T04:51:05.867Z"
     },
     {
       "key": "brent",
@@ -124,7 +124,7 @@
       "changePct": -25.43,
       "changeDays": 28,
       "source": "FRED",
-      "fetchedAt": "2026-12-02T04:50:32.359Z"
+      "fetchedAt": "2026-12-02T04:51:05.867Z"
     },
     {
       "key": "us-10y",
@@ -136,7 +136,7 @@
       "changePct": 0.02,
       "changeDays": 28,
       "source": "FRED",
-      "fetchedAt": "2026-12-02T04:50:32.359Z"
+      "fetchedAt": "2026-12-02T04:51:05.867Z"
     },
     {
       "key": "eu-hy",
@@ -148,7 +148,7 @@
       "changePct": 0.03,
       "changeDays": 28,
       "source": "FRED",
-      "fetchedAt": "2026-12-02T04:50:32.359Z"
+      "fetchedAt": "2026-12-02T04:51:05.867Z"
     },
     {
       "key": "copper",
@@ -160,7 +160,7 @@
       "changePct": 0.24,
       "changeDays": 30,
       "source": "FRED",
-      "fetchedAt": "2026-12-02T04:50:32.359Z"
+      "fetchedAt": "2026-12-02T04:51:05.867Z"
     },
     {
       "key": "gas-eu",
@@ -172,7 +172,7 @@
       "changePct": 12.29,
       "changeDays": 30,
       "source": "FRED",
-      "fetchedAt": "2026-12-02T04:50:32.359Z"
+      "fetchedAt": "2026-12-02T04:51:05.867Z"
     },
     {
       "key": "ea-10y",
@@ -184,7 +184,7 @@
       "changePct": -0.02,
       "changeDays": 28,
       "source": "BCE",
-      "fetchedAt": "2026-12-02T04:50:32.359Z"
+      "fetchedAt": "2026-12-02T04:51:05.867Z"
     },
     {
       "key": "es-10y",
@@ -196,7 +196,7 @@
       "changePct": 0.14,
       "changeDays": 30,
       "source": "BCE",
-      "fetchedAt": "2026-12-02T04:50:32.359Z"
+      "fetchedAt": "2026-12-02T04:51:05.867Z"
     },
     {
       "key": "ine-ipv",
@@ -208,7 +208,7 @@
       "changePct": -0.7,
       "changeDays": 91,
       "source": "INE",
-      "fetchedAt": "2026-12-02T04:50:32.359Z"
+      "fetchedAt": "2026-12-02T04:51:05.867Z"
     },
     {
       "key": "es-deposit-1y",
@@ -220,7 +220,7 @@
       "changePct": 0.27,
       "changeDays": 31,
       "source": "Banco de España",
-      "fetchedAt": "2026-12-02T04:50:32.359Z"
+      "fetchedAt": "2026-12-02T04:51:05.867Z"
     },
     {
       "key": "es-deposit-sight",
@@ -232,7 +232,7 @@
       "changePct": 0,
       "changeDays": 31,
       "source": "Banco de España",
-      "fetchedAt": "2026-12-02T04:50:32.359Z"
+      "fetchedAt": "2026-12-02T04:51:05.867Z"
     },
     {
       "key": "es-letras-1y",
@@ -244,107 +244,107 @@
       "changePct": 0,
       "changeDays": 28,
       "source": "Banco de España",
-      "fetchedAt": "2026-12-02T04:50:32.359Z"
+      "fetchedAt": "2026-12-02T04:51:05.867Z"
     },
     {
       "key": "gold",
       "label": "Oro (dólares por onza)",
       "group": "commodity",
-      "value": 3604.84,
+      "value": 3604.23,
       "unit": "USD",
       "asOf": "2026-12-02",
-      "changePct": -10.74,
+      "changePct": -10.76,
+      "changeDays": 28,
       "source": "gold-api.com",
-      "fetchedAt": "2026-12-02T04:50:32.359Z",
-      "changeDays": 28
+      "fetchedAt": "2026-12-02T04:51:05.867Z"
     },
     {
       "key": "btc",
       "label": "Bitcoin (euros)",
       "group": "crypto",
-      "value": 55375,
+      "value": 55378,
       "unit": "EUR",
       "asOf": "2026-12-02",
-      "changePct": -19.81,
+      "changePct": -19.8,
       "changeDays": 28,
       "source": "CoinGecko",
-      "fetchedAt": "2026-12-02T04:50:32.359Z"
+      "fetchedAt": "2026-12-02T04:51:05.867Z"
     },
     {
       "key": "eth",
       "label": "Ether (euros)",
       "group": "crypto",
-      "value": 1541,
+      "value": 1542,
       "unit": "EUR",
       "asOf": "2026-12-02",
-      "changePct": -24.02,
+      "changePct": -24.01,
       "changeDays": 28,
       "source": "CoinGecko",
-      "fetchedAt": "2026-12-02T04:50:32.359Z"
+      "fetchedAt": "2026-12-02T04:51:05.867Z"
     }
   ],
   "events": [
     {
-      "date": "2026-11-27",
-      "title": "Debate en Sevilla sobre política fiscal, inflación y sostenibilidad de la deuda pública",
-      "summary": "El Banco de España, el FMI y el BID han mantenido un debate centrado en la política fiscal y la sostenibilidad de la deuda.",
-      "impact": "medium",
-      "source": "Banco de España",
+      "date": "2026-12-01",
+      "title": "La Fed permite el uso de intermediarios para transferencias mediante el servicio FedNow®",
+      "summary": "La Reserva Federal finaliza la norma que permitirá a bancos y cooperativas de crédito de EE. UU. utilizar intermediarios para transferir fondos a través de su infraestructura de pagos instantáneos.",
+      "impact": "low",
+      "source": "Fed · prensa",
       "affects": [
-        "regulation"
+        "banking"
       ]
     },
     {
       "date": "2026-11-27",
-      "title": "Publicación de decisiones del Consejo de Gobierno del BCE",
-      "summary": "El BCE ha comunicado decisiones de política monetaria y otros asuntos distintos a la fijación de tipos de interés.",
+      "title": "Resultados de la encuesta del BCE sobre expectativas de los consumidores - octubre 2026",
+      "summary": "Publicación de los resultados de la encuesta del Banco Central Europeo sobre las expectativas de los consumidores correspondientes al mes de octubre.",
+      "impact": "low",
+      "source": "BCE · prensa",
+      "affects": [
+        "consumer_sentiment"
+      ]
+    },
+    {
+      "date": "2026-11-26",
+      "title": "Resumen de la reunión de política monetaria del BCE de octubre 2026",
+      "summary": "Se detallan las cuentas de la reunión del Consejo de Gobierno del BCE celebrada los días 28 y 29 de octubre de 2026.",
       "impact": "high",
-      "source": "BCE",
+      "source": "Banco de España · noticias",
       "affects": [
         "monetary_policy"
       ]
     },
     {
       "date": "2026-11-25",
-      "title": "Publicación del Informe de Estabilidad Financiera (Otoño 2026)",
-      "summary": "El Banco de España ha emitido su informe trimestral sobre la economía española y proyecciones macroeconómicas.",
-      "impact": "medium",
-      "source": "Banco de España",
+      "title": "Nuevos umbrales para exenciones de tasación en préstamos hipotecarios en EE. UU.",
+      "summary": "Las agencias anuncian nuevos umbrales en dólares para la exención de requisitos de tasación en préstamos hipotecarios de mayor precio.",
+      "impact": "low",
+      "source": "Fed · prensa",
       "affects": [
-        "economy"
+        "real-estate"
       ]
     },
     {
-      "date": "2026-11-24",
-      "title": "Publicación de las actas de las reuniones de la Fed sobre la tasa de descuento",
-      "summary": "La Reserva Federal ha divulgado las actas de las reuniones de octubre sobre la tasa de descuento.",
-      "impact": "medium",
-      "source": "Fed",
+      "date": "2026-11-25",
+      "title": "Acuerdo entre el BCE y el Sveriges Riksbank para la unión de Suecia al sistema T2",
+      "summary": "El BCE y el banco central sueco concluyen un acuerdo para que Suecia se incorpore al sistema de liquidación T2.",
+      "impact": "low",
+      "source": "BCE · prensa",
       "affects": [
-        "monetary_policy"
-      ]
-    },
-    {
-      "date": "2026-11-23",
-      "title": "Ampliación de la aceptación de activos basados en DLT como colateral del Eurosistema",
-      "summary": "El BCE ha expandido la elegibilidad de activos basados en tecnología de registro distribuido (DLT) como garantía.",
-      "impact": "medium",
-      "source": "BCE",
-      "affects": [
-        "regulation"
+        "banking"
       ]
     }
   ],
   "trends": [
     {
-      "title": "Corrección significativa en mercados de riesgo y materias primas",
-      "summary": "Se observa una caída generalizada en el S&P 500 (-7.25%), el Nasdaq 100 (-5.84%), el petróleo Brent (-25.43%) y las criptomonedas (Bitcoin -21.42% y Ether -24.76%).",
+      "title": "Desaceleración de la inflación en España y la eurozona",
+      "summary": "Los datos provisionales de noviembre indican una reducción en la tasa de inflación interanual tanto en España (4.1%) como en la eurozona (3.7%).",
       "horizon": "months",
       "confidence": "media"
     },
     {
-      "title": "Divergencia en la rentabilidad de la deuda soberana",
-      "summary": "Mientras que el bono a 10 años de EE. UU. y el de la eurozona han bajado su rentabilidad, el bono a 10 años de España ha subido un 0.14 p.p. respecto a su media mensual de octubre.",
+      "title": "Corrección pronunciada en criptoactivos y oro",
+      "summary": "Se observa una caída significativa en los valores de Bitcoin (-19.8%), Ether (-24.01%) y el precio del oro (-10.76%) en el periodo de 28 días.",
       "horizon": "months",
       "confidence": "alta"
     }
@@ -355,22 +355,20 @@
       "label": "Renta Variable Global",
       "aliases": [
         "msci world",
-        "bolsa mundial",
-        "acciones"
+        "bolsa mundial"
       ],
-      "note": "Se observa una tendencia bajista en los principales índices de EE. UU., con el S&P 500 en 7182.78 pts (-7.25%) y el Nasdaq 100 en 26726.39 pts (-5.84%) según datos de FRED de finales de noviembre.",
+      "note": "Se observa una divergencia entre mercados: mientras el IBEX 35 sube un 2.3%, los índices de EE. UU. (S&P 500 y Nasdaq 100) muestran retrocesos de entre el -2.33% y el -2.61%.",
       "stance": "caution"
     },
     {
       "key": "equity-europe",
       "label": "Renta Variable Europea",
       "aliases": [
-        "ibex 35",
-        "euro stoxx 50",
         "ibex",
-        "bolsa europea"
+        "euro stoxx 50",
+        "indexado europa"
       ],
-      "note": "El IBEX 35 ha subido un 1.06% situándose en 19057.9 pts (26-11-2026), mientras que el EURO STOXX 50 muestra una caída del -2.31% con 6170.73 pts (dato de octubre).",
+      "note": "El IBEX 35 ha subido un 2.3% en los últimos 28 días (19394.1 pts, 2026-11-30), mientras que el EURO STOXX 50 muestra una variación mínima del +0.11% (6177.4 pts, 2026-11).",
       "stance": "neutral"
     },
     {
@@ -381,7 +379,7 @@
         "nasdaq",
         "bolsa americana"
       ],
-      "note": "Fuerte descenso en los índices estadounidenses: S&P 500 en 7182.78 pts (-7.25%) y Nasdaq 100 en 26726.39 pts (-5.84%) según FRED (noviembre 2026).",
+      "note": "Tendencia bajista en el periodo: el S&P 500 ha caído un 2.61% (7344.73 pts, 2026-11-30) y el Nasdaq 100 un 2.33% (27523.77 pts, 2026-12-01).",
       "stance": "caution"
     },
     {
@@ -390,10 +388,9 @@
       "aliases": [
         "bono",
         "tesoro",
-        "soberano",
-        "letra"
+        "bono 10 años"
       ],
-      "note": "El bono a 10 años de EE. UU. está en 4.85% (-0.2 p.p.) y el de la eurozona en 3.31% (-0.07 p.p.). Las Letras del Tesoro a 1 año se sitúan en 3.05%. El bono de España (10 años) está en 4.07% (+0.14 p.p.).",
+      "note": "Los bonos a 10 años de EE. UU. han subido ligeramente un 0.02 p.p. (4.93%, 2026-11-30). En la eurozona, el bono a 10 años AAA bajó un 0.02 p.p. (3.31%, 2026-11-30), mientras que el bono español de 10 años subió un 0.14 p.p. (4.07%, 2026-10). Las Letras del Tesoro a 1 año se sitúan en 3.05% (2026-11-25).",
       "stance": "neutral"
     },
     {
@@ -401,9 +398,9 @@
       "label": "Renta Fija Corporativa",
       "aliases": [
         "bono empresa",
-        "obligaciones"
+        "high yield"
       ],
-      "note": "Los bonos de empresas europeas de alto rendimiento se sitúan en un 6.7% (+0.07 p.p.) según datos de FRED del 26-11-2026.",
+      "note": "Los bonos de empresas europeas de alto rendimiento han subido un 0.03 p.p., situándose en el 6.74% (2026-11-30).",
       "stance": "neutral"
     },
     {
@@ -412,20 +409,18 @@
       "aliases": [
         "cuenta remunerada",
         "depósito",
-        "dinero",
         "cuenta a la vista"
       ],
-      "note": "Los depósitos a plazo hasta 1 año para hogares están en 2.29% (+0.27 p.p.) y las cuentas a la vista en 0.16% (datos de septiembre de 2026). El Euríbor a 12 meses es del 3.328% (-0.023 p.p.).",
+      "note": "El Euríbor a 12 meses ha bajado un 0.01 p.p. hasta el 3.331% (2026-11-30). Los depósitos a plazo hasta 1 año para hogares subieron un 0.27 p.p. (2.29%, 2026-09) y las cuentas a la vista se mantienen en 0.16% (2026-09). La facilidad de depósito del BCE no dispone de datos actualizados.",
       "stance": "neutral"
     },
     {
       "key": "gold",
       "label": "Oro",
       "aliases": [
-        "oro",
-        "metal precioso"
+        "oro"
       ],
-      "note": "El oro cotiza a 3650 USD por onza, lo que supone una caída del -5.84% en el periodo (28-11-2026).",
+      "note": "El precio del oro ha experimentado una caída del 10.76% en el periodo, situándose en 3604.23 USD (2026-12-02).",
       "stance": "caution"
     },
     {
@@ -435,10 +430,9 @@
         "bitcoin",
         "btc",
         "ether",
-        "eth",
-        "cripto"
+        "ethereum"
       ],
-      "note": "Fuerte corrección en el sector: Bitcoin a 54196 EUR (-21.42%) y Ether a 1506 EUR (-24.76%) según CoinGecko (28-11-2026).",
+      "note": "Fuerte corrección en el sector: Bitcoin ha caído un 19.8% (55378 EUR, 2026-12-02) y Ether un 24.01% (1542 EUR, 2026-12-02).",
       "stance": "caution"
     },
     {
@@ -447,18 +441,16 @@
       "aliases": [
         "vivienda",
         "casa",
-        "inmuebles",
         "sector inmobiliario"
       ],
-      "note": "El precio de la vivienda en España muestra una variación interanual del 12.2% (dato de 2026-Q2, INE).",
+      "note": "El precio de la vivienda en España muestra una variación interanual del 12.2%, lo que supone una reducción de 0.7 p.p. respecto al dato anterior (2026-Q2, INE).",
       "stance": "neutral"
     }
   ],
   "uncertainties": [
-    "La facilidad de depósito del BCE no cuenta con datos actualizados (último dato de septiembre).",
-    "Los datos de cobre y gas natural en Europa están desactualizados (último dato de septiembre).",
-    "La inflación en España (IPC) es un dato de avance provisional.",
-    "No se dispone de información del FMI sobre materias primas en esta recopilación."
+    "La facilidad de depósito del BCE no tiene datos actualizados desde septiembre de 2026.",
+    "El precio del petróleo Brent no dispone de datos actualizados desde el 24 de noviembre de 2026.",
+    "Los datos de materias primas del FMI no están disponibles en esta recopilación."
   ],
   "warnings": [
     "Esta síntesis no es asesoramiento financiero",
@@ -468,97 +460,97 @@
     {
       "name": "BCE · Data Portal (DFR)",
       "url": "https://data-api.ecb.europa.eu/service/data/FM/B.U2.EUR.4F.KR.DFR.LEV?format=jsondata&lastNObservations=2",
-      "retrievedAt": "2026-11-28T15:19:08.084Z",
+      "retrievedAt": "2026-12-02T04:51:05.867Z",
       "type": "official"
     },
     {
       "name": "Banco de España · mercado monetario",
       "url": "https://www.bde.es/webbe/es/estadisticas/compartido/datos/csv/ti_1_7.csv",
-      "retrievedAt": "2026-11-28T15:19:08.084Z",
+      "retrievedAt": "2026-12-02T04:51:05.867Z",
       "type": "official"
     },
     {
       "name": "BCE · Data Portal (Euríbor)",
       "url": "https://data-api.ecb.europa.eu/service/data/FM/M.U2.EUR.RT.MM.EURIBOR1YD_.HSTA?format=jsondata&lastNObservations=2",
-      "retrievedAt": "2026-11-28T15:19:08.084Z",
+      "retrievedAt": "2026-12-02T04:51:05.867Z",
       "type": "official"
     },
     {
       "name": "INE · IPC",
       "url": "https://servicios.ine.es/wstempus/js/ES/DATOS_SERIE/IPC290750?nult=2&tip=A",
-      "retrievedAt": "2026-11-28T15:19:08.084Z",
+      "retrievedAt": "2026-12-02T04:51:05.867Z",
       "type": "official"
     },
     {
       "name": "Eurostat · HICP",
       "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?geo=EA&coicop18=TOTAL&unit=RCH_A&lastTimePeriod=2&format=JSON",
-      "retrievedAt": "2026-11-28T15:19:08.084Z",
+      "retrievedAt": "2026-12-02T04:51:05.867Z",
       "type": "official"
     },
     {
       "name": "Banco de España · Bolsa de Madrid",
       "url": "https://www.bde.es/webbe/es/estadisticas/compartido/datos/csv/ti_1_6.csv",
-      "retrievedAt": "2026-11-28T15:19:08.084Z",
+      "retrievedAt": "2026-12-02T04:51:05.867Z",
       "type": "data"
     },
     {
       "name": "BCE · Data Portal (EURO STOXX 50)",
       "url": "https://data-api.ecb.europa.eu/service/data/FM/M.U2.EUR.DS.EI.DJES50I.HSTA?format=jsondata&lastNObservations=2",
-      "retrievedAt": "2026-11-28T15:19:08.084Z",
+      "retrievedAt": "2026-12-02T04:51:05.867Z",
       "type": "data"
     },
     {
       "name": "FRED",
       "url": "https://api.stlouisfed.org/fred/series/observations?series_id=FEDFUNDS,SP500,NASDAQ100,DCOILBRENTEU,DGS10,BAMLHE00EHYIEY,PCOPPUSDM,PNGASEUUSDM",
-      "retrievedAt": "2026-11-28T15:19:08.084Z",
+      "retrievedAt": "2026-12-02T04:51:05.867Z",
       "type": "official"
     },
     {
       "name": "BCE · Data Portal (bonos a 10 años)",
       "url": "https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_10Y?format=jsondata&lastNObservations=30",
-      "retrievedAt": "2026-11-28T15:19:08.084Z",
+      "retrievedAt": "2026-12-02T04:51:05.867Z",
       "type": "official"
     },
     {
       "name": "INE · Índice de Precios de Vivienda",
       "url": "https://servicios.ine.es/wstempus/js/ES/DATOS_SERIE/IPV1376?nult=2&tip=A",
-      "retrievedAt": "2026-11-28T15:19:08.084Z",
+      "retrievedAt": "2026-12-02T04:51:05.867Z",
       "type": "official"
     },
     {
       "name": "Banco de España · depósitos y Letras",
       "url": "https://www.bde.es/webbe/es/estadisticas/compartido/datos/csv/be1907.csv",
-      "retrievedAt": "2026-11-28T15:19:08.084Z",
+      "retrievedAt": "2026-12-02T04:51:05.867Z",
       "type": "official"
     },
     {
       "name": "gold-api.com · oro",
       "url": "https://api.gold-api.com/price/XAU",
-      "retrievedAt": "2026-11-28T15:19:08.084Z",
+      "retrievedAt": "2026-12-02T04:51:05.867Z",
       "type": "data"
     },
     {
       "name": "CoinGecko · criptomonedas",
       "url": "https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=eur&days=31&interval=daily",
-      "retrievedAt": "2026-11-28T15:19:08.084Z",
+      "retrievedAt": "2026-12-02T04:51:05.867Z",
       "type": "data"
     },
     {
       "name": "BCE · prensa",
       "url": "https://www.ecb.europa.eu/rss/press.html",
-      "retrievedAt": "2026-11-28T15:19:08.084Z",
+      "retrievedAt": "2026-12-02T04:51:05.867Z",
       "type": "news"
     },
     {
       "name": "Fed · prensa",
       "url": "https://www.federalreserve.gov/feeds/press_all.xml",
-      "retrievedAt": "2026-11-28T15:19:08.084Z",
+      "retrievedAt": "2026-12-02T04:51:05.867Z",
       "type": "news"
     },
     {
       "name": "Banco de España · noticias",
       "url": "https://www.bde.es/wbe/es/inicio/rss/rss-noticias/",
-      "retrievedAt": "2026-11-28T15:19:08.084Z",
+      "retrievedAt": "2026-12-02T04:51:05.867Z",
       "type": "news"
     }
   ],
@@ -570,7 +562,7 @@
     "model": "@cf/google/gemma-4-26b-a4b-it"
   },
   "budget": {
-    "monthCalls": 7,
+    "monthCalls": 1,
     "monthLimit": 20
   }
 }
