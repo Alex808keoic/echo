@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { PhoneFrame, type ScreenEnter } from '@/components/finax/phone-frame'
-import { BottomNavigation, SideNavigation, isTab, tabIndex, type ScreenKey } from '@/components/finax/bottom-navigation'
+import { BottomNavigation, isTab, tabIndex, type ScreenKey } from '@/components/finax/bottom-navigation'
 import { HomeScreen } from '@/components/finax/screens/home-screen'
 import { MoneyScreen, openMoneyView } from '@/components/finax/screens/money-screen'
 import { TransactionsScreen } from '@/components/finax/screens/transactions-screen'
@@ -107,11 +107,10 @@ function App() {
 
   return (
     <main className="min-h-dvh w-full bg-background">
-      {/* En el ordenador, la app ocupa toda la ventana con una barra lateral (PhoneFrame). */}
+      {/* En el ordenador, la app ocupa toda la ventana con la barra como dock abajo (PhoneFrame). */}
       <div className="flex min-h-dvh items-center justify-center sm:p-4 lg:block lg:p-0">
         <PhoneFrame
           nav={<BottomNavigation active={origin} onChange={navigate} />}
-          sidebar={<SideNavigation active={origin} screen={screen} onChange={navigate} onSettings={() => navigate('ajustes')} />}
           banner={<OfflineBadge />}
           overlay={
             <>
@@ -134,8 +133,8 @@ function App() {
             ) : null
           }
         >
-          {/* En el ordenador, Inicio a dos columnas y el resto en una columna cómoda de leer. */}
-          <div className={screen === 'inicio' ? 'lg:mx-auto lg:max-w-[1040px] lg:px-3' : 'lg:mx-auto lg:max-w-[720px]'}>
+          {/* En el ordenador, las pestañas principales se reparten a lo ancho; el resto, en una columna cómoda de leer. */}
+          <div className={isTab(screen) ? 'lg:mx-auto lg:max-w-[1120px] lg:px-3' : 'lg:mx-auto lg:max-w-[720px]'}>
           {screen === 'inicio' && <HomeScreen overview={overview} onNavigate={navigate} onBack={back} />}
           {screen === 'dinero' && <MoneyScreen overview={overview} onNavigate={navigate} onBack={back} />}
           {screen === 'movimientos' && <TransactionsScreen overview={overview} onNavigate={navigate} onBack={back} />}

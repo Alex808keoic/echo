@@ -71,16 +71,20 @@ export function TransactionsScreen({ overview, onNavigate }: ScreenProps) {
   const hasAny = overview.movements.length > 0
 
   return (
-    <div className="space-y-5 px-5 pb-24 pt-3">
-      <PageHeader
-        title="Movimientos"
-        action={
-          <IconButton label="Ajustes" onClick={() => onNavigate('ajustes')}>
-            <SettingsIcon className="h-5 w-5" />
-          </IconButton>
-        }
-      />
+    // En el ordenador: herramientas y filtros a la izquierda y la lista a la derecha.
+    <div className="space-y-5 px-5 pb-24 pt-3 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start lg:gap-x-8 lg:space-y-0">
+      <div className="lg:col-span-2 lg:mb-5">
+        <PageHeader
+          title="Movimientos"
+          action={
+            <IconButton label="Ajustes" onClick={() => onNavigate('ajustes')}>
+              <SettingsIcon className="h-5 w-5" />
+            </IconButton>
+          }
+        />
+      </div>
 
+      <div className="space-y-5">
       {fixed && <RecurringPending pending={fixed.pending} onSeeAll={() => onNavigate('fijos')} />}
 
       <button
@@ -151,7 +155,9 @@ export function TransactionsScreen({ overview, onNavigate }: ScreenProps) {
           {shown.expenseCents > 0 && <span className="whitespace-nowrap">· {formatCents(shown.expenseCents)} en gastos</span>}
         </p>
       )}
+      </div>
 
+      <div>
       {groups.length === 0 ? (
         hasAny ? (
           <EmptyState
@@ -195,6 +201,7 @@ export function TransactionsScreen({ overview, onNavigate }: ScreenProps) {
           ))}
         </div>
       )}
+      </div>
     </div>
   )
 }

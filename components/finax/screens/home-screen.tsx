@@ -77,8 +77,8 @@ export function HomeScreen({ overview, onNavigate }: ScreenProps) {
     // En el ordenador, dos columnas: tu patrimonio y su gráfica a la izquierda; AXIS, avisos,
     // objetivos y el día a la derecha. En el móvil, una sola columna en el mismo orden.
     <div className="space-y-6 px-5 pb-8 pt-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8 lg:space-y-0 lg:pt-0">
-      <div className="space-y-6 lg:sticky lg:top-0">
-      <div className="flex items-center justify-between lg:hidden">
+      <div className="space-y-6">
+      <div className="flex items-center justify-between">
         <Wordmark />
         <IconButton label="Ajustes" onClick={() => onNavigate('ajustes')}>
           <UserIcon className="h-5 w-5" />

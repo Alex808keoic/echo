@@ -115,6 +115,21 @@
   display: none;
 }
 
+/*
+ * Modo ordenador: las tarjetas de una pantalla se reparten en dos columnas, en su mismo
+ * orden (de arriba abajo y luego a la derecha) y sin partirse. En el móvil no hace nada.
+ */
+@media (min-width: 1024px) {
+  .desk-flow {
+    columns: 2;
+    column-gap: 1.5rem;
+  }
+  .desk-flow > * {
+    break-inside: avoid;
+    margin-block: 0 1.25rem;
+  }
+}
+
 
 /* ------------------------------------------------------------------------- */
 /* Transiciones y microinteracciones. Cortas (≤ 280 ms), solo transform y     */

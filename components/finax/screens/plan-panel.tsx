@@ -106,7 +106,7 @@ export function PlanPanel({ overview, onNavigate, insight }: PlanPanelProps) {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="desk-flow space-y-5">
       {/* Primero lo de este mes; después, en «Cómo vas», el seguimiento. Las herramientas viven en su pestaña. */}
       {checklist && checklist.items.length > 0 && <MonthChecklist checklist={checklist} positions={overview?.positions ?? []} />}
 

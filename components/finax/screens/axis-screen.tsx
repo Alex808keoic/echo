@@ -293,12 +293,12 @@ export function AxisScreen({ overview, onNavigate }: ScreenProps) {
         </div>
       </div>
 
-      <div className="px-5">
+      <div className="px-5 lg:max-w-[520px]">
         <AxisTabs value={tab} onChange={setTab} />
       </div>
 
       {tab === 'conversacion' ? (
-        <div id="axis-panel-conversacion" role="tabpanel" aria-labelledby="axis-tab-conversacion" className="content-swap mt-5 px-5">
+        <div id="axis-panel-conversacion" role="tabpanel" aria-labelledby="axis-tab-conversacion" className="content-swap mt-5 px-5 lg:max-w-[760px]">
           <AxisConversation
             status={chat.status}
             online={chat.online}

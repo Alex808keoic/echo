@@ -50,7 +50,7 @@ export function ToolsPanel({ overview, onNavigate }: Pick<ScreenProps, 'onNaviga
   }
 
   return (
-    <div className="space-y-6">
+    <div className="desk-flow space-y-6">
       <RowGroup title="Para decidir">
         <Row title="¿Me lo puedo permitir?" description="Mira cómo quedaría tu plan si compras algo." onClick={() => simulate('purchase')} />
         <Row title="¿Y si…?" description="Simula un cambio: sueldo, préstamo, vivienda, meses sin ingresos…" onClick={() => onNavigate('simulador')} />

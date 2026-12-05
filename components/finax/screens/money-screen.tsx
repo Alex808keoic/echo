@@ -89,10 +89,12 @@ export function MoneyScreen({ overview, onNavigate }: ScreenProps) {
         }
       />
 
-      <FilterTabs options={VIEWS} value={view} onChange={setView} size="sm" />
+      <div className="lg:max-w-[420px]">
+        <FilterTabs options={VIEWS} value={view} onChange={setView} size="sm" />
+      </div>
 
       {/* key = vista: Patrimonio, Gastos e Ingresos entran con suavidad al cambiar. */}
-      <div key={view} className="content-swap space-y-6">
+      <div key={view} className="content-swap desk-flow space-y-6">
         {view === 'Patrimonio' ? (
           <WealthView overview={overview} range={range} onRange={setRange} onNavigate={onNavigate} />
         ) : (
