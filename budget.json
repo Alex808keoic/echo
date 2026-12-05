@@ -1,10 +1,10 @@
 {
   "version": 1,
   "month": "2026-12",
-  "monthCalls": 1,
-  "monthTokens": 5683,
-  "deepResearchThisMonth": 1,
-  "day": "2026-12-02",
+  "monthCalls": 2,
+  "monthTokens": 11500,
+  "deepResearchThisMonth": 2,
+  "day": "2026-12-05",
   "dayCalls": 1,
   "week": "2026-W49",
   "eventResearchThisWeek": 1,
@@ -204,6 +204,13 @@
       "reason": "event",
       "ok": true,
       "tokens": 5683
+    },
+    {
+      "at": "2026-12-05T15:25:58.052Z",
+      "provider": "cloudflare:@cf/google/gemma-4-26b-a4b-it",
+      "reason": "scheduled",
+      "ok": true,
+      "tokens": 5817
     }
   ]
 }
