@@ -14,6 +14,7 @@ import { goalInvestedPool, guessAssetType } from './plan/mix'
 import { positionPerformance } from './plan/performance'
 import { aprPctOf, payoffMonths } from '../finance/debts'
 import type { AppConfig, Debt, Movement, Objective, Position, RecurringMovement } from '../types'
+import type { PlanAdjustment } from './chat/types'
 import type {
   CategoryShare,
   ClosedMonth,
@@ -35,6 +36,33 @@ export interface FinancialSnapshot {
   debts?: Debt[]
   /** Movimientos fijos (opcional: las instantáneas anteriores no los traen). */
   recurring?: RecurringMovement[]
+  /**
+   * Cambios de cada mes que dejan las notas aceptadas (fase 4, «Esto cambia tu plan así»): opcional.
+   * Ver `withPlanAdjustments`.
+   */
+  planAdjustments?: readonly PlanAdjustment[]
+}
+
+/**
+ * Aplica a los meses cerrados los cambios de cada mes que ha aceptado el usuario (una subida de sueldo, un
+ * alquiler nuevo…): solo a los meses ANTERIORES a `fromMonth`, que aún no lo traen en sus movimientos. Los
+ * posteriores ya lo reflejan, así que el cambio nunca se cuenta dos veces y deja de pesar solo cuando todos los
+ * meses que mira el plan son posteriores. Ingresos y gastos nunca bajan de cero.
+ */
+export function withPlanAdjustments(months: ClosedMonth[], adjustments: readonly PlanAdjustment[] | undefined): ClosedMonth[] {
+  if (!adjustments || adjustments.length === 0) return months
+  return months.map((m) => {
+    const apply = adjustments.filter((a) => m.key < a.fromMonth)
+    if (apply.length === 0) return m
+    const income = apply.reduce((t, a) => t + a.incomeDeltaCents, 0)
+    const expense = apply.reduce((t, a) => t + a.expenseDeltaCents, 0)
+    // Una bajada que pasa de lo cobrado se come también la paga fija pendiente de confirmar (que cuenta como habitual).
+    const incomeCents = Math.max(0, m.incomeCents + income)
+    const pending = m.pendingFixedIncomeCents !== undefined ? Math.max(0, m.pendingFixedIncomeCents + Math.min(0, m.incomeCents + income)) : undefined
+    const { pendingFixedIncomeCents: _pending, ...rest } = m
+    void _pending
+    return { ...rest, incomeCents, expenseCents: Math.max(0, m.expenseCents + expense), ...(pending ? { pendingFixedIncomeCents: pending } : {}) }
+  })
 }
 
 /** A partir de este día, empezar a usar Finax deja el mes incompleto. */
@@ -286,7 +314,10 @@ export function buildFinancialContext(snapshot: FinancialSnapshot, asOf: string 
       incomeChangePct: pctChange(current.incomeCents, previous.incomeCents),
       expenseChangePct: pctChange(current.expenseCents, previous.expenseCents),
       history,
-      closedMonths: closedMonthsOf(movements, asOf, { startedOn: config && config.configuredAt > 1 ? toISODate(new Date(config.configuredAt)) : undefined, recurring: snapshot.recurring }),
+      closedMonths: withPlanAdjustments(
+        closedMonthsOf(movements, asOf, { startedOn: config && config.configuredAt > 1 ? toISODate(new Date(config.configuredAt)) : undefined, recurring: snapshot.recurring }),
+        snapshot.planAdjustments,
+      ),
       ...(fixedMonthlyIncome(snapshot.recurring ?? []) > 0 ? { fixedMonthlyIncomeCents: fixedMonthlyIncome(snapshot.recurring ?? []) } : {}),
       ...(fixedMonthlyExpense(snapshot.recurring ?? []) > 0 ? { fixedMonthlyExpenseCents: fixedMonthlyExpense(snapshot.recurring ?? []) } : {}),
     },

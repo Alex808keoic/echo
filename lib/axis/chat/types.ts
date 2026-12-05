@@ -54,6 +54,27 @@ export interface UserMemory {
    * el plan deja de pedir que la convierta. Solo se guarda cuando es `true`.
    */
   planIgnored?: true
+  /**
+   * Nota sin cifras que el usuario aceptó usar en su plan (fase 4, «Esto cambia tu plan así»): qué cambió
+   * y, si es un cambio de cada mes, el ajuste que el plan aplica a los meses anteriores a `fromMonth`.
+   * Solo en notas (sin `fact`). Ver `lib/axis/plan/note-impact.ts`.
+   */
+  planChange?: NotePlanChange
+}
+
+/** Ajuste de lo habitual de cada mes que deja una nota aceptada: se aplica a los meses cerrados anteriores a `fromMonth`. */
+export interface PlanAdjustment {
+  /** `YYYY-MM`: el primer mes que ya trae el cambio en tus movimientos. */
+  fromMonth: string
+  incomeDeltaCents: number
+  expenseDeltaCents: number
+}
+
+export interface NotePlanChange {
+  /** Lo que cambió, en una frase («Gasto puntual de 500 € por el coche»). */
+  summary: string
+  appliedAt: number
+  adjustment?: PlanAdjustment
 }
 
 /** Propuesta de memoria que AXIS hace en una respuesta; solo se guarda si el usuario acepta. */

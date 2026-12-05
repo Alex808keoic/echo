@@ -430,6 +430,36 @@ redacta y pasa la misma validación.
   el dispositivo ejecuta; `buscar_mercado` la ejecuta el servidor con feeds
   oficiales (`lib/market/search.ts`). Como mucho dos llamadas por mensaje.
 
+## Notas sin cifras que cambian el plan (fase 4, diciembre de 2026)
+
+«He tenido un imprevisto con el coche» o «este mes me voy de viaje» cambian el
+plan igual que un dato numérico. Todo determinista; la IA no decide.
+
+- **Interpretar** (`plan/note-impact.ts`, `interpretNote`): reglas fijas
+  clasifican la nota (imprevisto, cambio de ingresos, gasto que viene, cambio de
+  prioridades, situación personal), estiman el importe aunque no haya cifras
+  (rangos típicos o un % de lo que ingresas o gastas) y dicen qué cambiaría. Si
+  la nota trae una cifra, manda la cifra. Un imprevisto con fecha futura pasa a
+  gasto que viene. Si no la entiende, `null`: el usuario elige el tipo
+  (`readingForChoice`).
+- **Propuesta** (`plan/note-preview.ts`, `previewNoteChanges`): aplica los
+  cambios a una copia y recalcula decisión, plan, proyección a 10 años y reparto
+  ideal. Tarjeta «Esto cambia tu plan así» (`components/finax/note-impact.tsx`)
+  con Aceptar / Ajustar / Ignorar. Nada se guarda sin «Aceptar».
+- **Recálculo** (`lib/db/note-impact.ts`, una transacción): imprevisto →
+  movimiento puntual de hoy; gasto que viene → objetivo (a ≤ 3 meses, el primero
+  del reparto detrás del «Fondo de emergencia»); prioridad → orden del reparto;
+  situación o riesgo → dato de perfil; cambio de cada mes → `PlanAdjustment` en la
+  nota (`UserMemory.planChange`). `buildFinancialContext` aplica esos ajustes
+  solo a los meses cerrados ANTERIORES a `fromMonth` (`withPlanAdjustments`):
+  nunca se cuentan dos veces y dejan de pesar solos cuando los meses que mira el
+  plan ya lo traen. La nota queda en la memoria con lo que cambió; ya no se pide
+  convertirla. `planChange` entra en la copia de seguridad (validado).
+- Entradas: «Me ha pasado algo» → «Cuéntamelo con tus palabras», y «Usar en tu
+  plan» en cada nota de «Lo que AXIS sabe de ti» (el formulario de datos de
+  siempre queda como alternativa).
+- Tests: `__tests__/note-impact.test.ts` (12 notas sin cifras y el recálculo) y
+  `lib/db/__tests__/note-impact.test.ts` (lo guardado da el plan de la vista previa).
 ## Límites actuales
 
 - Motor local determinista: los textos son plantillas con cifras reales.

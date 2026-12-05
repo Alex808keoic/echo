@@ -20,7 +20,7 @@
  */
 import { isValidMemoryFact, type MemoryFact } from '../profile/types'
 import { looksLikeSecret } from './secrets'
-import { CHAT_LIMITS, MEMORY_CATEGORIES, MEMORY_IMPORTANCES, type MemoryImportance, type MemoryProposal, type UserMemory } from './types'
+import { CHAT_LIMITS, MEMORY_CATEGORIES, MEMORY_IMPORTANCES, type MemoryImportance, type MemoryProposal, type NotePlanChange, type PlanAdjustment, type UserMemory } from './types'
 
 const IMPORTANCE_RANK: Record<MemoryImportance, number> = { high: 3, medium: 2, low: 1 }
 
@@ -171,7 +171,8 @@ export function applyProposal(memories: UserMemory[], proposal: MemoryProposal, 
   if (plan.mode === 'update' && plan.target) {
     // El hecho anterior no sobrevive salvo que la propuesta traiga uno: el hecho debe corresponder al texto aceptado.
     // Con un dato deja de ser una nota: la marca «No cuenta para el plan» ya no aplica.
-    const { fact: _previous, planIgnored: _ignored, ...rest } = plan.target
+    // Lo que la nota cambió en el plan (fase 4) tampoco: un dato no lleva `planChange`.
+    const { fact: _previous, planIgnored: _ignored, planChange: _change, ...rest } = plan.target
     void _previous
     const updated: UserMemory = {
       ...rest,
@@ -180,7 +181,7 @@ export function applyProposal(memories: UserMemory[], proposal: MemoryProposal, 
       importance: proposal.importance,
       confidence,
       updatedAt: now,
-      ...(fact ? { fact } : _ignored ? { planIgnored: _ignored } : {}),
+      ...(fact ? { fact } : { ...(_ignored ? { planIgnored: _ignored } : {}), ...(_change ? { planChange: _change } : {}) }),
     }
     const gone = new Set(plan.removed.map((m) => m.id))
     return {
@@ -220,7 +221,7 @@ export function trimMemories(memories: UserMemory[], max: number = CHAT_LIMITS.M
 
 /* ---------------------- importación (copia de seguridad) ---------------------- */
 
-const MEMORY_KEYS = new Set(['id', 'content', 'category', 'importance', 'confidence', 'source', 'createdAt', 'updatedAt', 'fact', 'planIgnored'])
+const MEMORY_KEYS = new Set(['id', 'content', 'category', 'importance', 'confidence', 'source', 'createdAt', 'updatedAt', 'fact', 'planIgnored', 'planChange'])
 const MAX_MEMORY_ID_CHARS = 64
 
 /**
@@ -270,6 +271,8 @@ function importedMemory(v: unknown): UserMemory | null {
   if (!Number.isSafeInteger(createdAt) || !Number.isSafeInteger(updatedAt) || (createdAt as number) < 0 || (updatedAt as number) < 0) return null
   if (fact !== undefined && !isValidMemoryFact(fact)) return null
   if (r.planIgnored !== undefined && r.planIgnored !== true) return null
+  const planChange = r.planChange === undefined ? undefined : importedPlanChange(r.planChange)
+  if (planChange === null || (planChange && fact !== undefined)) return null
   return {
     id,
     content,
@@ -281,12 +284,37 @@ function importedMemory(v: unknown): UserMemory | null {
     updatedAt: updatedAt as number,
     ...(fact !== undefined ? { fact: fact as MemoryFact } : {}),
     ...(r.planIgnored === true && fact === undefined ? { planIgnored: true as const } : {}),
+    ...(planChange ? { planChange } : {}),
   }
 }
 
-/** Notas (memorias sin dato) que el plan todavía no puede usar: ni convertidas ni marcadas como «No cuenta para el plan». */
+const MONTH_KEY = /^\d{4}-(0[1-9]|1[0-2])$/
+const MAX_ADJUSTMENT_CENTS = 100_000_000
+const isDelta = (n: unknown): n is number => Number.isSafeInteger(n) && Math.abs(n as number) <= MAX_ADJUSTMENT_CENTS
+
+/** Lo que una nota cambió en el plan, tal como lo guarda la app; cualquier otra forma, `null`. */
+function importedPlanChange(v: unknown): NotePlanChange | null {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return null
+  const r = v as Record<string, unknown>
+  if (Object.keys(r).some((k) => k !== 'summary' && k !== 'appliedAt' && k !== 'adjustment')) return null
+  if (typeof r.summary !== 'string' || r.summary.trim().length === 0 || r.summary.length > CHAT_LIMITS.MAX_MEMORY_CHARS) return null
+  if (!Number.isSafeInteger(r.appliedAt) || (r.appliedAt as number) < 0) return null
+  if (r.adjustment === undefined) return { summary: r.summary, appliedAt: r.appliedAt as number }
+  if (typeof r.adjustment !== 'object' || r.adjustment === null) return null
+  const a = r.adjustment as Record<string, unknown>
+  if (Object.keys(a).sort().join() !== 'expenseDeltaCents,fromMonth,incomeDeltaCents') return null
+  if (typeof a.fromMonth !== 'string' || !MONTH_KEY.test(a.fromMonth) || !isDelta(a.incomeDeltaCents) || !isDelta(a.expenseDeltaCents)) return null
+  return { summary: r.summary, appliedAt: r.appliedAt as number, adjustment: { fromMonth: a.fromMonth, incomeDeltaCents: a.incomeDeltaCents, expenseDeltaCents: a.expenseDeltaCents } }
+}
+
+/** Notas (memorias sin dato) que el plan todavía no puede usar: ni convertidas, ni ya usadas en el plan, ni marcadas como «No cuenta para el plan». */
 export function pendingPlanNotes(memories: readonly UserMemory[]): UserMemory[] {
-  return memories.filter((m) => m.fact === undefined && m.planIgnored !== true)
+  return memories.filter((m) => m.fact === undefined && m.planIgnored !== true && m.planChange === undefined)
+}
+
+/** Ajustes de cada mes que dejan las notas aceptadas (fase 4): el plan los aplica a los meses anteriores al cambio. */
+export function planAdjustmentsOf(memories: readonly UserMemory[]): PlanAdjustment[] {
+  return memories.flatMap((m) => (m.fact === undefined && m.planChange?.adjustment ? [m.planChange.adjustment] : []))
 }
 
 /** Vista de la memoria para el modelo: solo lo necesario para razonar y para poder actualizarla (id). */

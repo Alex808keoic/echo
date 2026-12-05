@@ -16,6 +16,9 @@ import { listPositions } from '@/lib/db/positions'
 import { listDebts } from '@/lib/db/debts'
 import { listCashTransfers } from '@/lib/db/cash'
 import { listRecurring } from '@/lib/db/recurring'
+import { listUserMemories } from '@/lib/db/axis-memories'
+import { planAdjustmentsOf } from '@/lib/axis/chat/memory'
+import type { PlanAdjustment } from '@/lib/axis/chat/types'
 import { walletBalances, type WalletBalances } from '@/lib/finance/wallets'
 import {
   buildWealthSeries,
@@ -77,6 +80,8 @@ export function useFinancialOverview(): FinancialOverview | undefined {
   const cashTransfers = useLiveQuery(listCashTransfers, [])
   // Los fijos solo los usa AXIS: una paga pendiente de confirmar cuenta para lo que te sobra cada mes.
   const recurring = useLiveQuery(listRecurring, [])
+  // Notas sin cifras aceptadas en el plan (fase 4): cambian lo habitual de los meses anteriores al cambio.
+  const memories = useLiveQuery(listUserMemories, [])
 
   // Identidad estable mientras no cambien los datos: evita recalcular (y
   // relanzar el análisis de AXIS) en cada render del shell.
@@ -88,12 +93,13 @@ export function useFinancialOverview(): FinancialOverview | undefined {
       positions === undefined ||
       debts === undefined ||
       cashTransfers === undefined ||
-      recurring === undefined
+      recurring === undefined ||
+      memories === undefined
     ) {
       return undefined
     }
-    return buildOverview(config, movements, objectives, positions, debts, cashTransfers, recurring)
-  }, [config, movements, objectives, positions, debts, cashTransfers, recurring])
+    return buildOverview(config, movements, objectives, positions, debts, cashTransfers, recurring, planAdjustmentsOf(memories))
+  }, [config, movements, objectives, positions, debts, cashTransfers, recurring, memories])
 }
 
 function buildOverview(
@@ -104,6 +110,7 @@ function buildOverview(
   debts: Debt[],
   cashTransfers: CashTransfer[],
   recurring: RecurringMovement[],
+  planAdjustments: PlanAdjustment[] = [],
 ): FinancialOverview {
   const initialBalanceCents = config?.initialBalanceCents ?? 0
   const liquidCents = computeLiquidCents(initialBalanceCents, movements, positions)
@@ -139,7 +146,7 @@ function buildOverview(
     today: summarize(onDate(movements, todayISO())),
     series,
     objectivesAllocation: allocateObjectives(objectives, liquidCents, goalInvestedPool(positions, todayISO())),
-    axisSnapshot: { config, movements, objectives, positions, debts, recurring },
+    axisSnapshot: { config, movements, objectives, positions, debts, recurring, ...(planAdjustments.length > 0 ? { planAdjustments } : {}) },
     isEmpty: movements.length === 0 && config === null,
   }
 }

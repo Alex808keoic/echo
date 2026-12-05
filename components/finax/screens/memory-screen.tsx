@@ -16,6 +16,8 @@ import { ScreenLoading } from '../loading'
 import { useSheet } from '../sheet'
 import { MemoryForm } from '../forms/memory-form'
 import { ConvertNoteForm } from '../forms/convert-note-form'
+import { NoteImpact } from '../note-impact'
+import { useFinancialOverview } from '@/hooks/use-financial-overview'
 import { ProfileForm } from '../forms/profile-form'
 import { deriveProfile } from '@/lib/axis/profile/derive'
 import { answeredCount, PROFILE_QUESTIONS } from '@/lib/axis/profile/questionnaire'
@@ -31,6 +33,7 @@ export function MemoryScreen({ onBack }: ScreenProps) {
   const memories = useLiveQuery(listUserMemories, [])
   const objectives = useLiveQuery(listObjectives, [])
   const { open, close } = useSheet()
+  const overview = useFinancialOverview()
 
   if (memories === undefined) return <ScreenLoading />
 
@@ -41,7 +44,10 @@ export function MemoryScreen({ onBack }: ScreenProps) {
   // Los datos del cuestionario (horizonte, riesgo, ingresos, edad) se cambian desde el cuestionario.
   const openEdit = (m: UserMemory) =>
     m.fact && PROFILE_QUESTIONS.some((q) => q.id === m.fact?.kind) ? openProfile() : open('Editar memoria', <MemoryForm memory={m} memories={memories} onDone={close} />)
-  const openConvert = (m: UserMemory) => open('Usar en tu plan', <ConvertNoteForm note={m} memories={memories} onDone={close} />)
+  const openForm = (m: UserMemory) => open('Usar en tu plan', <ConvertNoteForm note={m} memories={memories} onDone={close} />)
+  // Primero, «Esto cambia tu plan así» (fase 4); el formulario de datos queda como alternativa.
+  const openConvert = (m: UserMemory) =>
+    overview ? open('Usar en tu plan', <NoteImpact overview={overview} note={m} onDone={close} onConvertInstead={() => openForm(m)} />) : openForm(m)
   const togglePlan = (m: UserMemory) => void setNotePlanIgnored(m.id, m.planIgnored !== true)
   const confirmDelete = (v: MemoryView) =>
     open(
@@ -123,7 +129,7 @@ function Section({ title, items, onEdit, onDelete, onConvert, onTogglePlan }: Se
                 {v.sourceLabel} · {memoryDate(v.memory)}
               </p>
               <p className="text-[12.5px] font-medium leading-snug text-grafito/75 text-pretty">{v.usage}</p>
-              {onConvert && v.memory.planIgnored !== true && (
+              {onConvert && v.memory.planIgnored !== true && v.memory.planChange === undefined && (
                 <Button variant="secondary" fullWidth onClick={() => onConvert(v.memory)}>
                   Usar en tu plan
                 </Button>

@@ -151,9 +151,10 @@ export const SOURCE_LABEL: Record<MemorySource, string> = { conversation: 'De un
  * actual: el ingreso recurrente solo entra en previsiones (fase 5), nunca en
  * cifras reales; todos los datos cuentan en «Tu plan»; las notas, no.
  */
-export function memoryUsage(fact: MemoryFact | undefined, planIgnored = false): string {
+export function memoryUsage(fact: MemoryFact | undefined, planIgnored = false, planChange?: string): string {
   switch (fact?.kind) {
     case undefined:
+      if (planChange) return `Ya cuenta en tu plan: ${planChange.charAt(0).toLowerCase()}${planChange.slice(1)}${/[.!?]$/.test(planChange) ? '' : '.'} AXIS también la usa como contexto cuando conversa contigo.`
       return planIgnored
         ? 'AXIS puede usar esta información como contexto cuando conversa contigo. Has indicado que no cuenta para tu plan.'
         : 'AXIS puede usar esta información como contexto cuando conversa contigo, pero tu plan no cambia con texto libre: conviértela en un dato para que cuente.'
@@ -199,7 +200,7 @@ export function groupMemories(memories: UserMemory[], describe: (fact: MemoryFac
     return {
       memory,
       title: memory.fact ? describe(memory.fact) : memory.content,
-      usage: memoryUsage(memory.fact, memory.planIgnored === true),
+      usage: memoryUsage(memory.fact, memory.planIgnored === true, memory.planChange?.summary),
       source,
       sourceLabel: SOURCE_LABEL[source],
       editable: editableKind(memory) !== null,

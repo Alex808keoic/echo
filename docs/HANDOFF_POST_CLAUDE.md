@@ -12,6 +12,15 @@
 
 ---
 
+## Fase 4: notas sin cifras que cambian el plan (2026-12-05, rama `fase-4-finax`)
+
+- «Me ha pasado algo» → «Cuéntamelo con tus palabras», y «Usar en tu plan» en las notas: AXIS interpreta la nota con reglas fijas, estima el importe y enseña «Esto cambia tu plan así» (antes/después de ahorro, inversión, líquido, colchón, patrimonio a 10 años y reparto ideal). Aceptar / Ajustar / Ignorar; nada cambia sin aceptar. Detalle en `docs/AXIS.md` («Notas sin cifras que cambian el plan»).
+- Nuevo en los datos: `UserMemory.planChange` (opcional, validado en la copia) y `FinancialSnapshot.planAdjustments` (los carga `useFinancialOverview` desde las memorias).
+- Sin IA: si en la fase 6 se añade, que solo proponga el tipo y el tema; el importe y los cambios siguen saliendo de `note-impact.ts`.
+- Decisiones tomadas en ausencia del usuario (reversibles): un gasto que viene a ≤ 3 meses va el primero del reparto (detrás del «Fondo de emergencia»); un imprevisto se apunta como gasto puntual de hoy con el importe estimado (se corrige en Movimientos); «quedarse sin trabajo» resta todo el ingreso habitual y pone «Ahora no trabaja» en el perfil.
+
+---
+
 ## QA de 10 pruebas como tester y asesor (2026-11-11, tarde)
 
 Copia real del 11-nov + 9 casos inventados (scratchpad qa10.mts). Todo arreglado y probado en `lib/axis/__tests__/qa-2026-11-11.test.ts` (commits 6d93917, c71e401, 8ef16d9, 36be6f1):

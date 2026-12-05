@@ -15,6 +15,7 @@ import { ProfileForm } from '../forms/profile-form'
 import { MovementForm } from '../forms/movement-form'
 import { openSimulator } from './simulator-screen'
 import { IdealSplit } from '../ideal-split'
+import { NoteImpact } from '../note-impact'
 import type { ScreenProps } from './types'
 
 /**
@@ -57,7 +58,7 @@ export function ToolsPanel({ overview, onNavigate }: Pick<ScreenProps, 'onNaviga
         <Row
           title="Me ha pasado algo"
           description="Cuéntame qué ha cambiado en tu vida y te digo qué revisar."
-          onClick={() => open('Me ha pasado algo', <LifeEvents onAction={runLifeEvent} />)}
+          onClick={() => open('Me ha pasado algo', <LifeEvents onAction={runLifeEvent} onWrite={() => open('Cuéntamelo', <NoteImpact overview={overview} onDone={close} />)} />)}
         />
         <Row
           title="Cómo repartir tu dinero"
@@ -87,13 +88,16 @@ export function ToolsPanel({ overview, onNavigate }: Pick<ScreenProps, 'onNaviga
   )
 }
 
-function LifeEvents({ onAction }: { onAction: (action: LifeEventAction) => void }) {
+function LifeEvents({ onAction, onWrite }: { onAction: (action: LifeEventAction) => void; onWrite: () => void }) {
   const [openId, setOpenId] = useState<string | null>(null)
   return (
     <div className="space-y-3">
       <p className="text-[12.5px] font-medium leading-snug text-muted-foreground text-pretty">
-        Cuando cambia tu vida, cambia tu plan. Elige qué ha pasado y te digo qué revisar.
+        Cuando cambia tu vida, cambia tu plan. Cuéntamelo con tus palabras y te enseño cómo queda, o elige qué ha pasado y te digo qué revisar.
       </p>
+      <Button fullWidth onClick={onWrite}>
+        Cuéntamelo con tus palabras
+      </Button>
       <ul className="space-y-2">
         {LIFE_EVENTS.map((e) => {
           const expanded = openId === e.id
