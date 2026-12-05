@@ -23,6 +23,7 @@ import { SheetOutlet, SheetProvider, useSheet } from '@/components/finax/sheet'
 import { MovementForm } from '@/components/finax/forms/movement-form'
 import { FirstRunWelcome } from '@/components/finax/first-run-welcome'
 import { RestoreOverlay } from '@/components/finax/restore-overlay'
+import { OfflineBadge } from '@/components/finax/offline-badge'
 import { isRestorePending } from '@/lib/ecosystem/use-cloud-sync'
 import { useFinancialOverview } from '@/hooks/use-financial-overview'
 import { EcosystemProvider } from '@/hooks/use-ecosystem'
@@ -122,6 +123,7 @@ function App() {
       <div className="flex min-h-dvh items-center justify-center sm:p-4 lg:min-h-[calc(100dvh-5rem)]">
         <PhoneFrame
           nav={<BottomNavigation active={origin} onChange={navigate} />}
+          banner={<OfflineBadge />}
           overlay={
             <>
               <FirstRunWelcome overview={overview} />
