@@ -79,7 +79,7 @@ export function FirstRunWelcome({ overview }: { overview: Overview }) {
   }
 
   return (
-    <div className="absolute inset-0 z-40 flex flex-col bg-background px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))]" role="dialog" aria-label="Bienvenida a Finax">
+    <div className="absolute inset-0 z-40 flex flex-col bg-background px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] lg:px-[max(1.5rem,calc((100%-480px)/2))] lg:py-12" role="dialog" aria-label="Bienvenida a Finax">
       <header className="flex min-h-11 items-center justify-between">
         {step === 1 ? (
           <button type="button" onClick={() => setStep(0)} aria-label="Atrás" className="-ml-2 flex h-11 w-11 items-center justify-center rounded-full active:bg-muted">

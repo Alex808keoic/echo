@@ -74,8 +74,11 @@ export function HomeScreen({ overview, onNavigate }: ScreenProps) {
   const firstGoal = items.find((i) => i.status === 'in-progress') ?? items[0]
 
   return (
-    <div className="space-y-6 px-5 pb-8 pt-3">
-      <div className="flex items-center justify-between">
+    // En el ordenador, dos columnas: tu patrimonio y su gráfica a la izquierda; AXIS, avisos,
+    // objetivos y el día a la derecha. En el móvil, una sola columna en el mismo orden.
+    <div className="space-y-6 px-5 pb-8 pt-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8 lg:space-y-0 lg:pt-0">
+      <div className="space-y-6 lg:sticky lg:top-0">
+      <div className="flex items-center justify-between lg:hidden">
         <Wordmark />
         <IconButton label="Ajustes" onClick={() => onNavigate('ajustes')}>
           <UserIcon className="h-5 w-5" />
@@ -148,11 +151,14 @@ export function HomeScreen({ overview, onNavigate }: ScreenProps) {
         />
       ) : (
         <>
-          <EvolutionChart series={overview.series} range={range} className="h-[150px] w-full" />
+          <EvolutionChart series={overview.series} range={range} className="h-[150px] w-full lg:h-[240px]" />
 
           <PeriodTabs range={range} onChange={setRange} />
         </>
       )}
+      </div>
+
+      <div className="space-y-6">
 
       {/* Una sola voz: lo que AXIS te dice en Inicio es tu plan del mes. */}
       <AxisCard
@@ -253,6 +259,7 @@ export function HomeScreen({ overview, onNavigate }: ScreenProps) {
           </div>
         </FinancialCard>
       </section>
+      </div>
     </div>
   )
 }

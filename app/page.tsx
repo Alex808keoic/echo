@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { PhoneFrame, type ScreenEnter } from '@/components/finax/phone-frame'
-import { BottomNavigation, isTab, tabIndex, type ScreenKey } from '@/components/finax/bottom-navigation'
+import { BottomNavigation, SideNavigation, isTab, tabIndex, type ScreenKey } from '@/components/finax/bottom-navigation'
 import { HomeScreen } from '@/components/finax/screens/home-screen'
 import { MoneyScreen, openMoneyView } from '@/components/finax/screens/money-screen'
 import { TransactionsScreen } from '@/components/finax/screens/transactions-screen'
@@ -17,7 +17,6 @@ import { MarketsScreen } from '@/components/finax/screens/markets-screen'
 import { DebtsScreen } from '@/components/finax/screens/debts-screen'
 import { SimulatorScreen } from '@/components/finax/screens/simulator-screen'
 import { RecurringScreen } from '@/components/finax/screens/recurring-screen'
-import { Wordmark } from '@/components/finax/wordmark'
 import { PlusIcon } from '@/components/finax/icons'
 import { SheetOutlet, SheetProvider, useSheet } from '@/components/finax/sheet'
 import { MovementForm } from '@/components/finax/forms/movement-form'
@@ -108,21 +107,11 @@ function App() {
 
   return (
     <main className="min-h-dvh w-full bg-background">
-      {/* Marca de escritorio (eco del póster de Finax) */}
-      <div className="mx-auto hidden max-w-6xl items-center justify-between px-8 pt-8 lg:flex">
-        <div className="flex items-center gap-4">
-          <Wordmark size="md" />
-          <span className="h-6 w-px bg-border" />
-          <p className="text-[15px] font-medium text-muted-foreground">Tu dinero, con sentido.</p>
-        </div>
-        <p className="text-[13px] font-semibold text-muted-foreground">
-          Analiza · Entiende · Decide · Avanza
-        </p>
-      </div>
-
-      <div className="flex min-h-dvh items-center justify-center sm:p-4 lg:min-h-[calc(100dvh-5rem)]">
+      {/* En el ordenador, la app ocupa toda la ventana con una barra lateral (PhoneFrame). */}
+      <div className="flex min-h-dvh items-center justify-center sm:p-4 lg:block lg:p-0">
         <PhoneFrame
           nav={<BottomNavigation active={origin} onChange={navigate} />}
+          sidebar={<SideNavigation active={origin} screen={screen} onChange={navigate} onSettings={() => navigate('ajustes')} />}
           banner={<OfflineBadge />}
           overlay={
             <>
@@ -145,6 +134,8 @@ function App() {
             ) : null
           }
         >
+          {/* En el ordenador, Inicio a dos columnas y el resto en una columna cómoda de leer. */}
+          <div className={screen === 'inicio' ? 'lg:mx-auto lg:max-w-[1040px] lg:px-3' : 'lg:mx-auto lg:max-w-[720px]'}>
           {screen === 'inicio' && <HomeScreen overview={overview} onNavigate={navigate} onBack={back} />}
           {screen === 'dinero' && <MoneyScreen overview={overview} onNavigate={navigate} onBack={back} />}
           {screen === 'movimientos' && <TransactionsScreen overview={overview} onNavigate={navigate} onBack={back} />}
@@ -158,6 +149,7 @@ function App() {
           {screen === 'simulador' && <SimulatorScreen overview={overview} onNavigate={navigate} onBack={back} />}
           {screen === 'fijos' && <RecurringScreen overview={overview} onNavigate={navigate} onBack={back} />}
           {screen === 'mercados' && <MarketsScreen onBack={back} />}
+          </div>
         </PhoneFrame>
       </div>
     </main>

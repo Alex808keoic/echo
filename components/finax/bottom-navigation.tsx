@@ -1,8 +1,9 @@
 'use client'
 
 import { cn } from '@/lib/utils'
-import { HomeIcon, MoneyIcon, MovementsIcon } from './icons'
+import { HomeIcon, MoneyIcon, MovementsIcon, UserIcon } from './icons'
 import { AxisMark } from './axis-mark'
+import { Wordmark } from './wordmark'
 
 export type TabKey = 'inicio' | 'dinero' | 'movimientos' | 'axis'
 
@@ -30,6 +31,70 @@ export function tabIndex(key: TabKey): number {
 /** Pestañas principales. */
 export function isTab(screen: ScreenKey): screen is TabKey {
   return tabs.some((t) => t.key === screen)
+}
+
+interface SideNavigationProps {
+  active: TabKey
+  /** pantalla abierta: para marcar Ajustes cuando es la que se ve */
+  screen: ScreenKey
+  onChange: (key: TabKey) => void
+  onSettings: () => void
+}
+
+/**
+ * En el ordenador (desde 1024 px), las pestañas pasan a una barra a la izquierda, con la
+ * marca arriba y Ajustes abajo. Mismas pestañas y colores que la barra inferior del móvil.
+ */
+export function SideNavigation({ active, screen, onChange, onSettings }: SideNavigationProps) {
+  const settingsActive = screen === 'ajustes'
+  return (
+    <nav aria-label="Navegación principal" className="flex h-full w-60 shrink-0 flex-col border-r border-border bg-card px-4 py-8">
+      <div className="px-3">
+        <Wordmark size="md" />
+        <p className="mt-2 text-[12px] font-medium text-muted-foreground">Tu dinero, con sentido.</p>
+      </div>
+      <ul className="mt-10 space-y-1">
+        {tabs.map((tab) => {
+          const isActive = tab.key === active && !settingsActive
+          const isAxis = tab.key === 'axis'
+          return (
+            <li key={tab.key}>
+              <button
+                type="button"
+                onClick={() => onChange(tab.key)}
+                aria-current={isActive ? 'page' : undefined}
+                className={cn(
+                  'flex min-h-11 w-full items-center gap-3 rounded-2xl px-3 text-[14px] font-semibold transition-colors',
+                  isActive
+                    ? isAxis
+                      ? 'bg-axis-soft text-axis-violet'
+                      : 'bg-finax-soft text-finax-dark'
+                    : 'text-muted-foreground hover:bg-muted',
+                )}
+              >
+                <span className="flex h-6 w-6 items-center justify-center">
+                  {isAxis ? <AxisMark size={20} mono={!isActive} /> : <tab.icon className="h-5 w-5" />}
+                </span>
+                {tab.label}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      <button
+        type="button"
+        onClick={onSettings}
+        aria-current={settingsActive ? 'page' : undefined}
+        className={cn(
+          'mt-auto flex min-h-11 items-center gap-3 rounded-2xl px-3 text-[14px] font-semibold transition-colors',
+          settingsActive ? 'bg-muted text-grafito' : 'text-muted-foreground hover:bg-muted',
+        )}
+      >
+        <UserIcon className="h-5 w-5" />
+        Ajustes
+      </button>
+    </nav>
+  )
 }
 
 interface BottomNavigationProps {
