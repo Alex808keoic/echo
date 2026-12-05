@@ -133,8 +133,11 @@ function App() {
             ) : null
           }
         >
-          {/* En el ordenador, las pestañas principales se reparten a lo ancho; el resto, en una columna cómoda de leer. */}
-          <div className={isTab(screen) ? 'lg:mx-auto lg:max-w-[1120px] lg:px-3' : 'lg:mx-auto lg:max-w-[720px]'}>
+          {/*
+            En el ordenador, las pestañas principales se reparten a lo ancho; el resto, en una columna cómoda de leer.
+            Lleva `screen-stagger`: los bloques de cada pantalla (hijos de su raíz) aparecen escalonados.
+          */}
+          <div className={`screen-stagger ${isTab(screen) ? 'lg:mx-auto lg:max-w-[1120px] lg:px-3' : 'lg:mx-auto lg:max-w-[720px]'}`}>
           {screen === 'inicio' && <HomeScreen overview={overview} onNavigate={navigate} onBack={back} />}
           {screen === 'dinero' && <MoneyScreen overview={overview} onNavigate={navigate} onBack={back} />}
           {screen === 'movimientos' && <TransactionsScreen overview={overview} onNavigate={navigate} onBack={back} />}

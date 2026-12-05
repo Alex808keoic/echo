@@ -165,6 +165,21 @@
 ::view-transition-group(root) { animation: none; }
 ::view-transition-old(root) { display: none; }
 ::view-transition-new(root) { animation: none; }
+/*
+ * En el ordenador, el dock y el botón «+» flotan sobre el contenido. Sin nombre propio quedarían
+ * debajo de la foto de la pantalla que entra (se veían cortados durante el cambio): con nombre van
+ * en su propia capa, encima, y se ven en vivo, sin animación.
+ */
+@media (min-width: 1024px) {
+  .finax-dock { view-transition-name: finax-dock; }
+  .finax-fab { view-transition-name: finax-fab; }
+  ::view-transition-group(finax-dock),
+  ::view-transition-group(finax-fab),
+  ::view-transition-new(finax-dock),
+  ::view-transition-new(finax-fab) { animation: none; }
+  ::view-transition-old(finax-dock),
+  ::view-transition-old(finax-fab) { display: none; }
+}
 ::view-transition-group(finax-screen) { animation-duration: 260ms; }
 ::view-transition-old(finax-screen),
 ::view-transition-new(finax-screen) {
@@ -188,6 +203,11 @@ html[data-nav='forward']::view-transition-new(finax-screen) { animation-name: vt
 html[data-nav='back']::view-transition-new(finax-screen) { animation-name: vt-in-from-left; }
 html[data-nav='right']::view-transition-new(finax-screen) { animation-name: vt-tab-in-right; }
 html[data-nav='left']::view-transition-new(finax-screen) { animation-name: vt-tab-in-left; }
+/* En el ordenador, dos paneles superpuestos parecen un fallo: la que sale se apaga antes de que entre la nueva. */
+@media (min-width: 1024px) {
+  html[data-nav]::view-transition-old(finax-screen) { animation-duration: 90ms; }
+  html[data-nav]::view-transition-new(finax-screen) { animation-delay: 80ms; animation-duration: 220ms; }
+}
 
 /* Al entrar en una pantalla, sus bloques aparecen escalonados (muy sutil). */
 @keyframes rise-in {

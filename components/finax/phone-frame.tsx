@@ -44,17 +44,17 @@ export function PhoneFrame({
         {banner}
         <div
           key={contentKey}
-          className={`finax-screen screen-stagger no-scrollbar flex-1 overflow-y-auto overflow-x-hidden sm:pt-4 lg:pb-28 lg:pt-8 ${enter ? `screen-${enter}` : ''}`}
+          className={`finax-screen no-scrollbar flex-1 overflow-y-auto overflow-x-hidden sm:pt-4 lg:pb-28 lg:pt-8 ${enter ? `screen-${enter}` : ''}`}
         >
           {children}
         </div>
         {floatingAction && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-[92px] z-10 flex justify-end px-5 lg:bottom-8 lg:px-8">
+          <div className="finax-fab pointer-events-none absolute inset-x-0 bottom-[92px] z-10 flex justify-end px-5 lg:bottom-8 lg:px-8">
             <div className="pointer-events-auto">{floatingAction}</div>
           </div>
         )}
-        {/* En el ordenador, la barra flota abajo en el centro (dock). */}
-        <div className="lg:pointer-events-none lg:absolute lg:inset-x-0 lg:bottom-6 lg:z-20 lg:flex lg:justify-center">
+        {/* En el ordenador, la barra flota abajo en el centro (dock), siempre por encima del contenido (globals.css). */}
+        <div className="finax-dock lg:pointer-events-none lg:absolute lg:inset-x-0 lg:bottom-6 lg:z-20 lg:flex lg:justify-center">
           <div className="lg:pointer-events-auto lg:w-[480px]">{nav}</div>
         </div>
         {overlay}
