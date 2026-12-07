@@ -96,6 +96,12 @@ function firstWeek(input: SnapshotInput): string {
   return mondayOf(dates.length > 0 ? dates.reduce((a, b) => (a < b ? a : b)) : input.today)
 }
 
+/** Días de la semana (hasta hoy) con al menos un movimiento, en orden. */
+function movementDaysOf(movements: readonly Movement[], weekStart: string, today: string): string[] {
+  const end = shiftedISO(weekStart, 6)
+  return [...new Set(movements.map((m) => m.date).filter((d) => d >= weekStart && d <= end && d <= today))].sort()
+}
+
 export function buildWeeklySnapshots(input: SnapshotInput): Snapshot[] {
   const current = mondayOf(input.today)
   const snapshots: Snapshot[] = []
@@ -113,6 +119,8 @@ export function buildWeeklySnapshots(input: SnapshotInput): Snapshot[] {
       ...(week === current && input.metrics.includes('wealth_cents')
         ? { wealthSeries: buildWealthSeries(input.data.initialBalanceCents, input.data.movements, input.data.positions, input.today) }
         : {}),
+      // Los días de esta semana con algo apuntado, sin cantidades: Mentax marca sola su tarea de apuntar los gastos (D-028 de AXIS).
+      ...(week === current && input.metrics.includes('movements_count') ? { movementDays: movementDaysOf(input.data.movements, week, input.today) } : {}),
     })
   }
   return snapshots

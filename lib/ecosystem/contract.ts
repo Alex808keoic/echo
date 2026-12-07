@@ -67,13 +67,31 @@ export type Snapshot = {
   generatedAt: string
   metrics: Partial<Record<string, MetricValue>>
   goals: SnapshotGoal[]
+  /** Solo Mentax, solo en la semana en curso y si se comparte el ánimo: el ánimo de cada día (media de sus entradas), lo que dibuja «Tu ánimo». */
+  moodDays?: MoodDay[]
   /** Solo Finax, solo en la semana en curso y si se comparte el patrimonio: los mismos puntos (día, céntimos) que dibuja su gráfica de patrimonio. */
   wealthSeries?: WealthPoint[]
+  /** Solo Axthletics, solo en la semana en curso y si se comparten los entrenos: qué entreno toca cada día y si está hecho. Lo usa Mentax para poner el entreno del día en su plan (D-028). */
+  trainingDays?: TrainingDay[]
+  /** Solo Finax, solo en la semana en curso y si se comparten los movimientos: los días con algo apuntado. Lo usa Mentax para marcar sola la tarea de apuntar los gastos (D-028). */
+  movementDays?: string[]
+}
+
+export interface TrainingDay {
+  date: string
+  /** El entreno que toca («Torso · fuerza»), o `null` en un día de descanso. Lo genera la app: nunca es texto libre. */
+  title: string | null
+  done: boolean
 }
 
 export interface WealthPoint {
   date: string
   cents: number
+}
+
+export interface MoodDay {
+  date: string
+  mood: number
 }
 
 export type SnapshotValidation = { ok: true; snapshot: Snapshot } | { ok: false; reason: string }
@@ -160,6 +178,43 @@ export function validateSnapshot(value: unknown): SnapshotValidation {
     goals.push(goal)
   }
 
+  let wealthSeries: WealthPoint[] | undefined
+  if (value.wealthSeries !== undefined) {
+    if (!Array.isArray(value.wealthSeries) || value.wealthSeries.length > 20000) return { ok: false, reason: 'wealthSeries debe ser una lista' }
+    wealthSeries = []
+    for (const raw of value.wealthSeries) {
+      if (!isRecord(raw) || !isDayKey(raw.date) || typeof raw.cents !== 'number' || !Number.isFinite(raw.cents)) return { ok: false, reason: 'punto de wealthSeries no válido' }
+      wealthSeries.push({ date: raw.date, cents: raw.cents })
+    }
+  }
+
+  let moodDays: MoodDay[] | undefined
+  if (value.moodDays !== undefined) {
+    if (!Array.isArray(value.moodDays) || value.moodDays.length > 7) return { ok: false, reason: 'moodDays debe ser una lista de hasta 7 días' }
+    moodDays = []
+    for (const raw of value.moodDays) {
+      if (!isRecord(raw) || !isDayKey(raw.date) || typeof raw.mood !== 'number' || raw.mood < 1 || raw.mood > 5) return { ok: false, reason: 'día de moodDays no válido' }
+      moodDays.push({ date: raw.date, mood: raw.mood })
+    }
+  }
+
+  let trainingDays: TrainingDay[] | undefined
+  if (value.trainingDays !== undefined) {
+    if (!Array.isArray(value.trainingDays) || value.trainingDays.length > 7) return { ok: false, reason: 'trainingDays debe ser una lista de hasta 7 días' }
+    trainingDays = []
+    for (const raw of value.trainingDays) {
+      if (!isRecord(raw) || !isDayKey(raw.date) || typeof raw.done !== 'boolean') return { ok: false, reason: 'día de trainingDays no válido' }
+      if (raw.title !== null && !(typeof raw.title === 'string' && raw.title.length > 0 && raw.title.length <= MAX_TITLE)) return { ok: false, reason: 'día de trainingDays no válido' }
+      trainingDays.push({ date: raw.date, title: raw.title as string | null, done: raw.done })
+    }
+  }
+
+  let movementDays: string[] | undefined
+  if (value.movementDays !== undefined) {
+    if (!Array.isArray(value.movementDays) || value.movementDays.length > 7 || !value.movementDays.every(isDayKey)) return { ok: false, reason: 'movementDays debe ser una lista de hasta 7 días' }
+    movementDays = [...value.movementDays]
+  }
+
   return {
     ok: true,
     snapshot: {
@@ -171,6 +226,10 @@ export function validateSnapshot(value: unknown): SnapshotValidation {
       generatedAt: value.generatedAt,
       metrics,
       goals,
+      ...(wealthSeries ? { wealthSeries } : {}),
+      ...(moodDays ? { moodDays } : {}),
+      ...(trainingDays ? { trainingDays } : {}),
+      ...(movementDays ? { movementDays } : {}),
     },
   }
 }

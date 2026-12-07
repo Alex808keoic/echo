@@ -25,6 +25,16 @@ function input(data: Partial<SnapshotInput['data']> = {}, metrics: SnapshotInput
 }
 
 describe('resúmenes semanales de Finax para AXIS', () => {
+  it('la semana en curso lleva los días con algo apuntado, solo si se comparten los movimientos (D-028 de AXIS)', () => {
+    const movements = [movement('2026-10-27', 'gasto', 5), movement('2026-10-27', 'gasto', 3), movement('2026-10-29', 'ingreso', 20), movement('2026-10-20', 'gasto', 1), movement('2026-10-31', 'gasto', 9)]
+    const weeks = buildWeeklySnapshots(input({ movements }))
+    assert.deepEqual(weeks[weeks.length - 1].movementDays, ['2026-10-27', '2026-10-29'])
+    assert.equal(weeks[0].movementDays, undefined)
+    const hidden = buildWeeklySnapshots(input({ movements }, ['wealth_cents']))
+    assert.equal(hidden[hidden.length - 1].movementDays, undefined)
+    assert.equal(validateSnapshot(weeks[weeks.length - 1]).ok, true)
+  })
+
   it('el lunes se calcula sin que la zona horaria lo mueva', () => {
     assert.equal(mondayOf('2026-10-30'), '2026-10-26')
     assert.equal(mondayOf('2026-10-26'), '2026-10-26')
