@@ -13,18 +13,19 @@ import { incomeRules } from './income'
 import { expenseRules } from './expenses'
 import { savingsRules } from './savings'
 import { liquidityRules } from './liquidity'
+import { debtRules } from './debts'
 import { objectiveRules } from './objectives'
 import { investmentRules } from './investments'
 import { marketRules } from './market'
 import type { Rule } from './shared'
 
 /** Orden de ejecución: a igual prioridad y dominio, el sort estable conserva este orden (liquidez tras ahorro). */
-export const RULES: Rule[] = [incomeRules, expenseRules, savingsRules, liquidityRules, objectiveRules, investmentRules, marketRules]
+export const RULES: Rule[] = [incomeRules, expenseRules, savingsRules, liquidityRules, debtRules, objectiveRules, investmentRules, marketRules]
 
 export const PRIORITY_ORDER: Record<Priority, number> = { critical: 0, high: 1, medium: 2, low: 3 }
 
 /** A igual prioridad, qué dominio lidera la lectura (el ahorro resume mejor la situación). */
-const DOMAIN_ORDER: Record<SignalDomain, number> = { savings: 0, objectives: 1, expenses: 2, income: 3, investments: 4, market: 5, forecast: 6 }
+const DOMAIN_ORDER: Record<SignalDomain, number> = { savings: 0, debts: 1, objectives: 2, expenses: 3, income: 4, investments: 5, market: 6, forecast: 7 }
 
 /**
  * Ejecuta todas las reglas y devuelve las señales ordenadas por relevancia.

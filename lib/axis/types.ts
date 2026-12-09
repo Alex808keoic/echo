@@ -278,7 +278,7 @@ export interface AxisInput {
 export type Priority = 'critical' | 'high' | 'medium' | 'low'
 
 /** `forecast`: previsiones (fase 5). Siempre detrás de todo lo demás, para no desplazar ninguna señal existente. */
-export type SignalDomain = 'income' | 'expenses' | 'savings' | 'objectives' | 'investments' | 'market' | 'forecast'
+export type SignalDomain = 'income' | 'expenses' | 'savings' | 'debts' | 'objectives' | 'investments' | 'market' | 'forecast'
 
 /** Pantalla de Finax donde continuar. AXIS solo propone; nunca ejecuta. */
 export type AxisDestination = 'inicio' | 'dinero' | 'movimientos' | 'estadisticas' | 'objetivos' | 'inversiones' | 'plan' | 'guia'
@@ -373,8 +373,9 @@ export interface AxisInterpretation {
  * determinista. La producen las reglas (nunca el modelo de lenguaje) y es lo
  * que licencia los consejos que el modelo puede expresar (lib/text/advice.ts).
  * Hoy ninguna regla produce invertir/comprar/vender: no existen como verbos.
+ * `pay-debt`: dedicar el ahorro a devolver antes una deuda cara (auditoría A3).
  */
-export const ACTION_VERBS = ['allocate', 'reserve', 'define', 'review', 'register', 'adjust', 'hold', 'complete-cushion', 'decide'] as const
+export const ACTION_VERBS = ['allocate', 'reserve', 'define', 'review', 'register', 'adjust', 'hold', 'complete-cushion', 'pay-debt', 'decide'] as const
 export type ActionVerb = (typeof ACTION_VERBS)[number]
 export const ACTION_TARGETS = ['objective', 'position', 'category', 'cushion', 'data', 'none'] as const
 export type ActionTarget = (typeof ACTION_TARGETS)[number]

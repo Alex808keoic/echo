@@ -26,6 +26,7 @@
  *     dice. Solo cambia ese texto: ni prioridad, ni recomendación, ni alternativa.
  */
 import type { ObjectiveContext, ObjectiveStatus, Signal } from '../types'
+import { isCushionObjective } from '../plan/allocation'
 import {
   describeRecurringIncomes,
   eur,
@@ -51,6 +52,34 @@ const baseObjectiveRules: Rule = (ctx, _market, profile) => {
   // El orden del reparto: el mismo en que Finax asigna el dinero.
   for (const o of ctx.objectives) {
     const status = statusOf(o)
+    // El colchón no se «consigue»: si se marca como conseguido sale del reparto y, si lo gastas, nadie lo repone
+    // (auditoría 2026-12-09, A1). Cubierto = mantenerlo; conseguido a mano = avisar para reactivarlo.
+    if (isCushionObjective(o) && (status === 'covered' || status === 'achieved')) {
+      signals.push(
+        status === 'covered'
+          ? {
+              id: `objectives.covered:${o.id}`,
+              domain: 'objectives',
+              priority: 'low',
+              fact: `Tu colchón está completo: «${o.name}» tiene ${eur(o.currentCents)} de ${eur(o.targetCents)}.`,
+              interpretation: 'Déjalo activo y no lo marques como conseguido: así, si un imprevisto lo baja, el reparto automático lo vuelve a llenar antes que tus demás objetivos.',
+            }
+          : {
+              id: `objectives.completed:${o.id}`,
+              domain: 'objectives',
+              priority: 'medium',
+              fact: `Tu «${o.name}» está marcado como conseguido: meta de ${eur(o.targetCents)}.`,
+              interpretation: 'Marcado así sale del reparto: el dinero ya no se reserva para él y, si un imprevisto lo gasta, no se repondrá solo.',
+              recommendation: {
+                what: `Vuelve a activar «${o.name}» para que el reparto lo mantenga lleno.`,
+                why: 'El colchón es dinero que hay que conservar siempre, no una meta que se cumple una vez.',
+                nextStep: { label: 'Ver objetivos', to: 'objetivos' },
+                action: { verb: 'decide', target: 'objective', targetId: o.id },
+              },
+            },
+      )
+      continue
+    }
     if (status === 'achieved') {
       signals.push({
         id: `objectives.completed:${o.id}`,

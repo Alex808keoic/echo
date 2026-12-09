@@ -164,6 +164,7 @@ function manualAllocations(text: string, clauses: AdviceClause[]): string[] {
  */
 const OPPOSES: Partial<Record<AxisAction['verb'], ReadonlySet<AdviceVerbClass>>> = {
   'complete-cushion': new Set(['invest', 'buy']),
+  'pay-debt': new Set(['invest', 'buy']),
   reserve: new Set(['invest', 'buy']),
   allocate: new Set(['invest', 'buy']),
   adjust: new Set(['invest', 'buy']),

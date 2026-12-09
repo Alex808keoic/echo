@@ -40,6 +40,7 @@ export const COMPATIBLE: Readonly<Record<AxisAction['verb'], ReadonlySet<AdviceV
   adjust: new Set(['adjust', 'spend-less', 'review']),
   hold: new Set(['keep', 'wait', 'review']),
   'complete-cushion': new Set(['save', 'allocate', 'keep']),
+  'pay-debt': new Set(['allocate', 'save', 'keep', 'spend-less']),
 }
 
 /* --------------------------------- léxico -------------------------------- */

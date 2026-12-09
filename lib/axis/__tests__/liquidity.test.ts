@@ -336,7 +336,7 @@ describe('AXIS · perfil · minLiquidityCents · nada más cambia', () => {
       positionConcentrationPct: 70,
       lowLiquidityInvestedPct: 80,
     })
-    assert.deepEqual(RULES.map((r) => r.name), ['incomeRules', 'expenseRules', 'savingsRules', 'liquidityRules', 'objectiveRules', 'investmentRules', 'marketRules'])
+    assert.deepEqual(RULES.map((r) => r.name), ['incomeRules', 'expenseRules', 'savingsRules', 'liquidityRules', 'debtRules', 'objectiveRules', 'investmentRules', 'marketRules'])
     assert.deepEqual(detectSignals(healthy(), null), decide({ context: healthy() }).signals)
   })
 
