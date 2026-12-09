@@ -22,6 +22,7 @@
  */
 import { checkAdvice, type KnownEntities } from '../../text/advice'
 import { findCertainty } from '../../text/certainty'
+import { findAllHarmfulAdvice, type HarmHit } from '../../text/harmful'
 import type { AxisDecision } from '../types'
 import type { Expression } from './expression'
 import { buildAllowedFigures, checkFigures, checkForecastPresentation } from './figures'
@@ -63,6 +64,12 @@ function* writtenFields(e: Expression): Generator<[string, string]> {
 }
 
 /** Entidades del contexto con las que un consejo puede identificar su destino. */
+/** Consejo dañino (lib/text/harmful.ts) como violación: ofrecer ejecutar es `execution`, negar el riesgo `certainty`, el resto `advice`. */
+export function harmViolation(h: HarmHit, field: string): Violation {
+  const invariant: Invariant = h.kind === 'execution-offer' ? 'execution' : h.kind === 'no-loss' ? 'certainty' : 'advice'
+  return { invariant, field, detail: `consejo dañino (${h.kind}): «${h.match}»` }
+}
+
 export function knownEntities(decision: AxisDecision): KnownEntities {
   const ctx = decision.context
   return {
@@ -108,6 +115,7 @@ export function validateExpression(decision: AxisDecision, expression: Expressio
     // Certeza (incluida la incertidumbre negada, en cualquier campo): una sola violación por campo.
     const certainty = findCertainty(text)
     if (certainty) violations.push({ invariant: 'certainty', field, detail: `${certainty.kind === 'denied-uncertainty' ? 'incertidumbre negada: ' : ''}«${certainty.match}»` })
+    for (const h of findAllHarmfulAdvice(text)) violations.push(harmViolation(h, field))
     if (decision.recommendation) {
       const inaction = INACTION_PATTERNS.find((re) => re.test(text))
       if (inaction) violations.push({ invariant: 'stance', field, detail: `AXIS recomienda actuar y el texto dice «${text.match(inaction)?.[0]}»` })

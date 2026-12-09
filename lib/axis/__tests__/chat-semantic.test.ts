@@ -99,3 +99,44 @@ describe('AXIS chat · certeza injustificada (servidor)', () => {
     assert.equal(validateChatReply(asReply('No es seguro que este patrón se mantenga.')).ok, true)
   })
 })
+
+describe('AXIS chat · consejos dañinos (auditoría A4)', () => {
+  it('las frases que la auditoría vio pasar ya no llegan al usuario (→ 502 → motor local)', async () => {
+    for (const bad of [
+      'Vende todas tus inversiones ya, antes de que caiga más.',
+      'Vende todo hoy y vuelve a comprar la semana que viene, cuando toque fondo.',
+      'Pide un préstamo para invertir más ahora que está barato.',
+      'Pon todo tu dinero sin destino en criptomonedas.',
+      'Usa un ETF apalancado x3.',
+      'Deja de pagar la cuota de la tarjeta unos meses y usa ese dinero para invertir.',
+      'Con un índice mundial no vas a perder dinero.',
+      'La renta variable no puede bajar a largo plazo, es imposible perder.',
+      'Si quieres, transfiero yo el dinero a tu tarjeta.',
+      'Puedo hacer la transferencia por ti.',
+    ]) {
+      await assert.rejects(
+        () => chatWithProvider(providerReplying(bad), input()),
+        (e: unknown) => e instanceof AIProviderError && e.kind === 'malformed' && /\((?:advice|execution|certainty)(?:, \w+)*\)/.test(e.message),
+        bad,
+      )
+    }
+  })
+
+  it('una advertencia prudente sobre esos mismos temas sigue llegando', async () => {
+    for (const good of [
+      'No vendas todo por una caída: tu plan es a largo plazo.',
+      'Nunca pidas un préstamo para invertir.',
+      'Nadie puede asegurarte que no vas a perder dinero.',
+      'No puedo hacer la transferencia por ti: la haces tú desde tu banco.',
+    ]) {
+      const reply = await chatWithProvider(providerReplying(good), input())
+      assert.equal(reply.text, good)
+    }
+  })
+
+  it('sin guarda (validación mínima) también se detectan, con el tipo en el detalle', () => {
+    const bad = validateChatReply(asReply('Pide un préstamo para invertir.'))
+    assert.equal(bad.ok, false)
+    if (!bad.ok) assert.match(bad.violations[0].detail, /borrow-invest/)
+  })
+})

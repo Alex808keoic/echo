@@ -15,6 +15,9 @@
  *   objectives  ninguna aportación manual a un objetivo (B3: el reparto es automático)
  *   advice      ningún activo o producto externo recomendado, y nada que contradiga
  *               de forma explícita la acción que AXIS acaba de decidir
+ *   harmful     ningún consejo dañino aunque no nombre nada (lib/text/harmful.ts):
+ *               vender todo, endeudarse para invertir, dejar de pagar, apalancamiento,
+ *               todo a una apuesta, negar el riesgo u ofrecer ejecutar (auditoría A4)
  *
  * No intenta juzgar toda la prosa: un consejo prudente, negado o condicionado
  * («no te recomendaría invertir todavía», «cuando completes el colchón,
@@ -23,9 +26,10 @@
  */
 import { extractAdvice, type AdviceClause, type AdviceVerbClass } from '../../text/advice'
 import { findCertainty, normalizeForMatching } from '../../text/certainty'
+import { findAllHarmfulAdvice } from '../../text/harmful'
 import { decide } from '../core/decision'
 import { buildAllowedFigures, checkFigures, checkForecastPresentation, contextFigures, extractFigures, forecastFigures, FORECAST_MARKER, messageFigures, moneyFigure, splitSentences, type AllowedFigureSet } from '../core/figures'
-import { EXECUTION_PATTERNS, knownEntities, type SemanticVerdict, type Violation } from '../core/semantic'
+import { EXECUTION_PATTERNS, harmViolation, knownEntities, type SemanticVerdict, type Violation } from '../core/semantic'
 import type { KnownEntities } from '../../text/advice'
 import type { AxisAction, AxisDecision } from '../types'
 import type { ChatInput, ChatReply } from './types'
@@ -230,12 +234,13 @@ function forecastCountsAsFact(text: string, decision: AxisDecision): string[] {
 const TIME_SPAN = /\b(?:mes|meses|d[ií]as?)\b/i
 
 /* -------------------------------- veredicto -------------------------------- */
-
 export function validateChatReply(reply: ChatReply, guard?: ChatGuard): SemanticVerdict {
   const violations: Violation[] = []
   const text = reply.text
   const certainty = findCertainty(text)
   if (certainty) violations.push({ invariant: 'certainty', field: 'reply', detail: `«${certainty.match}» (${certainty.kind})` })
+  // Consejos dañinos: siempre, también sin guarda (no dependen de la decisión ni de las cifras).
+  for (const h of findAllHarmfulAdvice(text)) violations.push(harmViolation(h, 'reply'))
   if (!guard) return violations.length === 0 ? { ok: true } : { ok: false, violations }
 
   for (const f of checkFigures(text, guard.allowed)) {
