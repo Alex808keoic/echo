@@ -189,8 +189,8 @@
       "id": "savings.healthy",
       "domain": "savings",
       "priority": "low",
-      "fact": "Este mes ahorras 1.300,00 €: un 65% de tus ingresos (2.000,00 €).",
-      "interpretation": "Cubres el gasto con margen y queda excedente real. Ese excedente queda en tu líquido y se asigna solo a tus objetivos, en su orden: ahora va a «Coche», al que le faltan 9.450,00 €.",
+      "fact": "Este mes llevas ahorrados 1.300,00 €: un 65% de tus ingresos (2.000,00 €).",
+      "interpretation": "El mes aún no ha terminado y faltan gastos por llegar: el ahorro final suele ser menor. Cubres el gasto con margen y queda excedente real. Ese excedente queda en tu líquido y se asigna solo a tus objetivos, en su orden: ahora va a «Coche», al que le faltan 9.450,00 €.",
       "alternative": {
         "name": "Mantener liquidez",
         "summary": "Conservar el excedente como colchón si todavía no tienes un fondo de emergencia claro."
@@ -269,8 +269,8 @@
       "id": "savings.healthy",
       "domain": "savings",
       "priority": "low",
-      "fact": "Este mes ahorras 1.300,00 €: un 65% de tus ingresos (2.000,00 €).",
-      "interpretation": "Cubres el gasto con margen y queda excedente real. Ese excedente queda en tu líquido y se asigna solo a tus objetivos, en su orden: ahora va a «Coche», al que le faltan 9.450,00 €.",
+      "fact": "Este mes llevas ahorrados 1.300,00 €: un 65% de tus ingresos (2.000,00 €).",
+      "interpretation": "El mes aún no ha terminado y faltan gastos por llegar: el ahorro final suele ser menor. Cubres el gasto con margen y queda excedente real. Ese excedente queda en tu líquido y se asigna solo a tus objetivos, en su orden: ahora va a «Coche», al que le faltan 9.450,00 €.",
       "alternative": {
         "name": "Mantener liquidez",
         "summary": "Conservar el excedente como colchón si todavía no tienes un fondo de emergencia claro."
@@ -292,7 +292,7 @@
     "Patrimonio: 2.550,00 € (líquido 2.550,00 €).",
     "Este mes: ingresos 2.000,00 €, gastos 700,00 €, balance +1.300,00 €.",
     "Para llegar a «Coche» en 6 meses harían falta unos 1.590,00 € al mes (faltan 9.450,00 €).",
-    "Este mes ahorras 1.300,00 €: un 65% de tus ingresos (2.000,00 €).",
+    "Este mes llevas ahorrados 1.300,00 €: un 65% de tus ingresos (2.000,00 €).",
     "No hay inversiones registradas: todo el patrimonio es líquido."
   ],
   "recommendation": {

@@ -81,8 +81,8 @@
       "id": "savings.healthy",
       "domain": "savings",
       "priority": "low",
-      "fact": "Este mes ahorras 800,00 €: un 80% de tus ingresos (1.000,00 €).",
-      "interpretation": "Cubres el gasto con margen y queda excedente real.",
+      "fact": "Este mes llevas ahorrados 800,00 €: un 80% de tus ingresos (1.000,00 €).",
+      "interpretation": "El mes aún no ha terminado y faltan gastos por llegar: el ahorro final suele ser menor. Cubres el gasto con margen y queda excedente real.",
       "recommendation": {
         "what": "Define un objetivo para dar destino a lo que ahorras.",
         "why": "Sin un objetivo no hay forma de saber si el ahorro es suficiente ni para qué sirve.",
@@ -116,8 +116,8 @@
     "id": "savings.healthy",
     "domain": "savings",
     "priority": "low",
-    "fact": "Este mes ahorras 800,00 €: un 80% de tus ingresos (1.000,00 €).",
-    "interpretation": "Cubres el gasto con margen y queda excedente real.",
+    "fact": "Este mes llevas ahorrados 800,00 €: un 80% de tus ingresos (1.000,00 €).",
+    "interpretation": "El mes aún no ha terminado y faltan gastos por llegar: el ahorro final suele ser menor. Cubres el gasto con margen y queda excedente real.",
     "recommendation": {
       "what": "Define un objetivo para dar destino a lo que ahorras.",
       "why": "Sin un objetivo no hay forma de saber si el ahorro es suficiente ni para qué sirve.",
@@ -140,8 +140,8 @@
       "id": "savings.healthy",
       "domain": "savings",
       "priority": "low",
-      "fact": "Este mes ahorras 800,00 €: un 80% de tus ingresos (1.000,00 €).",
-      "interpretation": "Cubres el gasto con margen y queda excedente real.",
+      "fact": "Este mes llevas ahorrados 800,00 €: un 80% de tus ingresos (1.000,00 €).",
+      "interpretation": "El mes aún no ha terminado y faltan gastos por llegar: el ahorro final suele ser menor. Cubres el gasto con margen y queda excedente real.",
       "recommendation": {
         "what": "Define un objetivo para dar destino a lo que ahorras.",
         "why": "Sin un objetivo no hay forma de saber si el ahorro es suficiente ni para qué sirve.",
@@ -174,7 +174,7 @@
   "facts": [
     "Patrimonio: 800,00 € (líquido 800,00 €).",
     "Este mes: ingresos 1.000,00 €, gastos 200,00 €, balance +800,00 €.",
-    "Este mes ahorras 800,00 €: un 80% de tus ingresos (1.000,00 €).",
+    "Este mes llevas ahorrados 800,00 €: un 80% de tus ingresos (1.000,00 €).",
     "No hay inversiones registradas: todo el patrimonio es líquido."
   ],
   "recommendation": {

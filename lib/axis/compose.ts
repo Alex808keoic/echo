@@ -6,14 +6,15 @@
  * `decide()` (core/decision.ts); esta capa solo pone palabras: titular,
  * resumen de la interpretación y conclusión, con el tono de AXIS.
  */
-import { eur, pct } from './rules/shared'
 import type { AxisDecision, AxisEngineInfo, AxisResult, DecidedRecommendation, FinancialContext, Signal } from './types'
 
-function summaryFor(top: Signal | null, ctx: FinancialContext): string {
+/** El titular de ahorro de las reglas (meses completos y sin lo puntual: auditoría 2026-12-09, A2). */
+const savingsHeadline = (signals: readonly Signal[]) => signals.find((s) => s.id === 'savings.healthy' || s.id === 'savings.tight')
+
+function summaryFor(top: Signal | null, signals: readonly Signal[]): string {
   if (!top) {
     return 'No hay ninguna señal que requiera atención: la situación es estable con los datos disponibles.'
   }
-  const rate = ctx.flows.current.savingsRatePct
   const tone =
     top.priority === 'critical'
       ? 'Lo prioritario ahora mismo: '
@@ -21,19 +22,19 @@ function summaryFor(top: Signal | null, ctx: FinancialContext): string {
         ? 'Lo que más merece atención: '
         : top.priority === 'medium'
           ? 'A tener en cuenta: '
-          : rate !== null && rate >= 20
+          : savingsHeadline(signals)?.id === 'savings.healthy'
             ? 'La situación es sólida. '
             : ''
   return `${tone}${top.interpretation}`
 }
 
-function headlineFor(top: Signal | null, ctx: FinancialContext): string {
+function headlineFor(top: Signal | null, ctx: FinancialContext, signals: readonly Signal[]): string {
   if (top?.priority === 'critical' || top?.priority === 'high') return top.fact
   const { current } = ctx.flows
   if (current.movementCount === 0) return 'Aún no hay movimientos este mes: registra ingresos y gastos para una lectura actual.'
-  if (current.savingsRatePct !== null && current.savingsCents >= 0) {
-    return `Este mes ahorras el ${pct(current.savingsRatePct)} de tus ingresos (${eur(current.savingsCents)}).`
-  }
+  // Antes: «Este mes ahorras el X %» con el mes en curso a medias y lo puntual dentro. Ahora, el hecho de la señal de ahorro.
+  const savings = savingsHeadline(signals)
+  if (savings) return savings.fact
   return top?.fact ?? 'Situación estable con los datos disponibles.'
 }
 
@@ -91,10 +92,10 @@ export function render(decision: AxisDecision, engine: AxisEngineInfo, now: Date
   return {
     status: 'analysis',
     analysis: {
-      headline: headlineFor(lead, ctx),
+      headline: headlineFor(lead, ctx, decision.signals),
       data: { facts: decision.facts },
       interpretation: {
-        summary: summaryFor(lead, ctx),
+        summary: summaryFor(lead, decision.signals),
         signals: relevant.map((s) => ({ id: s.id, priority: s.priority, text: s.interpretation })),
       },
       recommendation,

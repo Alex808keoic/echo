@@ -1,13 +1,16 @@
 /**
- * Auditoría 2026-12-09, tanda 2: lo que AXIS recomienda con deudas (A3) y con
- * el colchón cubierto o marcado como conseguido (A1).
+ * Auditoría 2026-12-09, tandas 2 y 3: lo que AXIS recomienda con deudas (A3),
+ * con el colchón cubierto o marcado como conseguido (A1) y el titular de
+ * ahorro con el mes a medias o con algo puntual (A2).
  */
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
+import { AI_ENGINE_INFO } from '../ai-engine'
+import { render } from '../compose'
 import { buildFinancialContext } from '../context'
 import { decide } from '../core/decision'
 import type { Debt } from '../../types'
-import { config, healthyMovements, objective, snapshot, TODAY } from './fixtures'
+import { config, gasto, healthyMovements, ingreso, movement, objective, snapshot, TODAY } from './fixtures'
 
 const debt = (input: Partial<Debt> & { name: string; aprBp: number }): Debt => ({ id: `d-${input.name}`, balanceCents: 300_000, monthlyPaymentCents: 15_000, createdAt: 1, updatedAt: 1, ...input }) as Debt
 
@@ -78,5 +81,40 @@ describe('A1 · el colchón no se marca como conseguido', () => {
     assert.ok(s)
     assert.equal(s.priority, 'medium')
     assert.match(s.recommendation?.what ?? '', /Vuelve a activar/)
+  })
+})
+
+describe('A2 · el titular de ahorro usa los meses completos y deja fuera lo puntual', () => {
+  const savingsSignal = (d: ReturnType<typeof decide>) => d.signals.find((s) => s.id === 'savings.healthy' || s.id === 'savings.tight')
+
+  it('día 9 con solo la nómina: ya no dice «ahorras el 100 %» a quien ahorra un 4 % en sus meses completos', () => {
+    // Junio, julio y agosto completos: 2.000 € de ingresos y 1.920 € de gastos (4 %). Septiembre: solo la nómina.
+    const movements = [
+      ...['06', '07', '08'].flatMap((m) => [ingreso(`2026-${m}-01`, 200_000), gasto(`2026-${m}-10`, 100_000, 'Vivienda'), gasto(`2026-${m}-20`, 92_000)]),
+      ingreso('2026-09-01', 200_000),
+    ]
+    const ctx = buildFinancialContext(snapshot({ config: config(300_000), movements }), '2026-09-09')
+    const d = decide({ context: ctx })
+    const s = savingsSignal(d)
+    assert.ok(s, 'hay titular de ahorro')
+    assert.equal(s.id, 'savings.tight', 'un 4 % es ahorro ajustado, no sano')
+    assert.match(s.fact, /En tus meses completos ahorras unos 80,00 € al mes: un 4%/)
+    // El titular que ve el usuario es ese mismo hecho (antes: «Este mes ahorras el 100 %»).
+    const result = render(d, AI_ENGINE_INFO)
+    assert.equal(result.status, 'analysis')
+    if (result.status === 'analysis') {
+      assert.equal(result.analysis.headline, s.fact)
+      assert.doesNotMatch(result.analysis.interpretation.summary, /sólida/)
+    }
+  })
+
+  it('sin meses completos: lo puntual no cuenta y se avisa de que el mes no ha terminado', () => {
+    const movements = [ingreso('2026-09-01', 150_000), movement({ type: 'ingreso', amountCents: 300_000, date: '2026-09-03', category: 'Otros', puntual: true }), gasto('2026-09-05', 30_000)]
+    const ctx = buildFinancialContext(snapshot({ config: config(0), movements }), TODAY)
+    const s = savingsSignal(decide({ context: ctx }))
+    assert.ok(s)
+    // 1.500 € habituales − 300 € de gasto = 1.200 € (80 %); con lo puntual habría dicho 4.200 € (93 %).
+    assert.match(s.fact, /llevas ahorrados 1\.200,00 €: un 80% de tus ingresos habituales \(1\.500,00 €\)/)
+    assert.match(s.interpretation, /El mes aún no ha terminado/)
   })
 })

@@ -18,7 +18,17 @@
  * Nada más cambia (`savings.tight` y `savings.no-period-data` no leen el perfil).
  */
 import type { Signal } from '../types'
-import { backToUsualIncome, eur, hasOneOff, irregularIncomeOf, liquidityShortfall, pct, regularSavingsFalls, THRESHOLDS, usualExpenseMonths, usualMonthlySavings, type Rule } from './shared'
+import { backToUsualIncome, eur, hasOneOff, irregularIncomeOf, liquidityShortfall, pct, regularExpenseCents, regularIncomeCents, regularSavingsFalls, THRESHOLDS, usualExpenseMonths, usualMonthlyIncome, usualMonthlySavings, type Rule } from './shared'
+
+/** El titular con el mes a medias lo dice antes de interpretarlo. */
+const IN_PROGRESS_NOTE = 'El mes aún no ha terminado y faltan gastos por llegar: el ahorro final suele ser menor. '
+
+/** El mes de `asOf` no ha terminado (quedan días): faltan gastos por llegar. */
+function monthInProgress(asOf: string): boolean {
+  const [y, m, d] = asOf.split('-').map(Number)
+  if (!y || !m || !d) return false
+  return d < new Date(Date.UTC(y, m, 0)).getUTCDate()
+}
 
 export const savingsRules: Rule = (ctx, _market, profile) => {
   const { current, previous } = ctx.flows
@@ -46,7 +56,15 @@ export const savingsRules: Rule = (ctx, _market, profile) => {
   // Tus meses completos gastan más de lo que ingresas: el mes en curso (quizá solo con la paga) no puede decir que
   // ahorras bien (2026-11-11, QA: «ahorras el 100 %» mientras el plan decía que no te sobra nada).
   const usualSavings = usualMonthlySavings(usualExpenseMonths(ctx.flows.closedMonths))
-  const rate = current.savingsRatePct
+  const usualIncome = usualMonthlyIncome(ctx.flows.closedMonths)
+  // El titular se juzga con tus meses completos y sin lo puntual (auditoría 2026-12-09, A2): el mes en curso a medias,
+  // con la paga ya cobrada y pocos gastos, decía «ahorras el 100 %» a quien en sus meses completos ahorra un 4 %.
+  // Sin meses completos suficientes, el mes en curso sin lo puntual, avisando de que aún no ha terminado.
+  const fromHistory = usualSavings !== null && usualIncome !== null && usualIncome > 0
+  const basisSavings = fromHistory ? usualSavings : regularIncomeCents(current) - regularExpenseCents(current)
+  const basisIncome = fromHistory ? usualIncome : regularIncomeCents(current)
+  const rate = basisIncome > 0 ? (basisSavings / basisIncome) * 100 : null
+  const inProgress = !fromHistory && monthInProgress(ctx.asOf)
   if (usualSavings !== null && usualSavings < 0) {
     signals.push({
       id: 'savings.tight',
@@ -64,7 +82,7 @@ export const savingsRules: Rule = (ctx, _market, profile) => {
         action: { verb: 'adjust', target: 'none' },
       },
     })
-  } else if (rate !== null && current.savingsCents >= 0) {
+  } else if (rate !== null && basisSavings >= 0 && current.savingsCents >= 0) {
     const healthy = rate >= THRESHOLDS.healthySavingsRatePct
     // El primer objetivo pendiente en el orden del reparto: el que recibe primero el excedente.
     // Con el líquido en negativo el reparto no asigna nada (lo explica `liquidity.negative`): no se nombra destino.
@@ -76,12 +94,14 @@ export const savingsRules: Rule = (ctx, _market, profile) => {
       id: healthy ? 'savings.healthy' : 'savings.tight',
       domain: 'savings',
       priority: healthy ? 'low' : 'medium',
-      fact: `Este mes ahorras ${eur(current.savingsCents)}: un ${pct(rate)} de tus ingresos (${eur(current.incomeCents)}).`,
-      interpretation: healthy
+      fact: fromHistory
+        ? `En tus meses completos ahorras unos ${eur(basisSavings)} al mes: un ${pct(rate)} de tus ingresos habituales (${eur(basisIncome)}).`
+        : `Este mes llevas ahorrados ${eur(basisSavings)}: un ${pct(rate)} de tus ingresos${hasOneOff(current) ? ' habituales' : ''} (${eur(basisIncome)}).`,
+      interpretation: (inProgress ? IN_PROGRESS_NOTE : '') + (healthy
         ? pendingObjective
           ? `Cubres el gasto con margen y queda excedente real. Ese excedente queda en tu líquido y se asigna solo a tus objetivos, en su orden: ahora va a «${pendingObjective.name}», al que le faltan ${eur(pendingObjective.remainingCents)}.`
           : 'Cubres el gasto con margen y queda excedente real.'
-        : 'El balance es positivo pero ajustado: un gasto imprevisto lo dejaría en negativo.',
+        : 'El balance es positivo pero ajustado: un gasto imprevisto lo dejaría en negativo.'),
       // Con objetivos pendientes no hay nada que hacer a mano: el reparto es automático.
       // Sin claves `undefined`: solo hay recomendación cuando no existe ningún objetivo.
       ...(healthy && ctx.objectives.length === 0
