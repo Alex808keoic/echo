@@ -70,7 +70,7 @@ export function buildChatGuard(input: ChatInput): ChatGuard {
     // Resultado de la consulta que pidió el modelo (parte 4c): calculado por Finax en el dispositivo.
     ...toolResultFigures(input.toolResults),
     // Cifras de la guía para invertir (escritas por Finax), si el mensaje nombra tipos de producto.
-    ...guideFigures(chatGuideOf(input.message, decision)),
+    ...guideFigures(chatGuideOf(input.message, decision, input.market)),
     // Cómo van las familias de inversión (calculado por Finax), si el mercado trae esos datos.
     ...panoramaFigures(chatPanoramaOf(input.market)),
   ]

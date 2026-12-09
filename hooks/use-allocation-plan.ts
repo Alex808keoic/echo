@@ -13,7 +13,7 @@ import { getAxisMemory } from '@/lib/db/axis-memory'
 import { listUserMemories } from '@/lib/db/axis-memories'
 import type { FinancialOverview } from './use-financial-overview'
 import { useMarketContext } from './use-market-context'
-import { inflationFrom } from '@/lib/axis/plan/inflation'
+import { marketPlanOptions } from '@/lib/axis/plan/options'
 
 /**
  * Plan de reparto calculado en el dispositivo: la misma decisión que AXIS
@@ -32,7 +32,7 @@ export function useAllocationPlan(overview: FinancialOverview | undefined): { pl
     // Datos que parecen mal apuntados: solo el dispositivo tiene los movimientos (el contexto no los lleva).
     const { movements, recurring, objectives } = overview.axisSnapshot
     const dataIssues = checkData({ movements, recurring, objectives, memories, asOf: decision.context.asOf })
-    const plan = buildAllocationPlan(decision, { pendingNotes: pendingPlanNotes(memories).length, dataIssues, inflation: inflationFrom(market), equityMove: market?.equityMove ?? null })
+    const plan = buildAllocationPlan(decision, { pendingNotes: pendingPlanNotes(memories).length, dataIssues, ...marketPlanOptions(market) })
     // En desarrollo, las reglas de asesor sobre el plan real: cualquier incoherencia sale en la consola.
     if (process.env.NODE_ENV !== 'production') {
       const violations = checkPlan(plan, decision)

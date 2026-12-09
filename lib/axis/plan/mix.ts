@@ -213,8 +213,26 @@ export function rebalanceSplit(totalCents: number, weights: Record<SleeveKey, nu
     if (safer) safer.cents += excess
     else parts.push({ key: 'global-equity', label: SLEEVES['global-equity'].label, pct: 0, cents: excess })
   }
-  // `pct` es el peso de cada parte en ESTA aportación.
-  return parts.filter((p) => p.cents > 0).map((p) => ({ ...p, pct: Math.round((p.cents / totalCents) * 100) }))
+  // `pct` es el peso de cada parte en ESTA aportación; suman exactamente 100 (auditoría A12: redondeando cada una salía 101 %).
+  const kept = parts.filter((p) => p.cents > 0)
+  const pcts = wholePcts(kept.map((p) => p.cents))
+  return kept.map((p, i) => ({ ...p, pct: pcts[i] }))
+}
+
+/** Porcentajes enteros que suman 100: se redondea hacia abajo y los puntos que faltan van a los mayores restos. */
+export function wholePcts(values: readonly number[]): number[] {
+  const total = values.reduce((t, v) => t + v, 0)
+  if (total <= 0) return values.map(() => 0)
+  const exact = values.map((v) => (v / total) * 100)
+  const out = exact.map(Math.floor)
+  let missing = 100 - out.reduce((t, v) => t + v, 0)
+  const order = exact.map((e, i) => [e - Math.floor(e), i] as const).sort((x, y) => y[0] - x[0])
+  for (const [, i] of order) {
+    if (missing <= 0) break
+    out[i] += 1
+    missing -= 1
+  }
+  return out
 }
 
 /* ------------------------- vender para volver a tu mezcla ------------------------- */

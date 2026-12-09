@@ -6,6 +6,8 @@
  */
 import { extractFigures, type AllowedFigure } from '../core/figures'
 import { buildAllocationPlan } from '../plan/allocation'
+import { marketPlanOptions } from '../plan/options'
+import type { MarketContext } from '../../market/types'
 import type { AxisDecision } from '../types'
 import { productFit, type ProductFit } from './fit'
 import { groupById, matchProductTypes, RISK_LABEL, type ProductType } from './products'
@@ -18,10 +20,10 @@ export interface ChatGuide {
   fits: ProductFit[]
 }
 
-export function chatGuideOf(message: string, decision: AxisDecision): ChatGuide | null {
+export function chatGuideOf(message: string, decision: AxisDecision, market?: MarketContext | null): ChatGuide | null {
   const types = matchProductTypes(message).slice(0, MAX_GUIDE_TYPES)
   if (types.length === 0 || decision.level === 'none') return null
-  const plan = buildAllocationPlan(decision)
+  const plan = buildAllocationPlan(decision, marketPlanOptions(market))
   return { types, fits: types.map((t) => productFit(t, plan, decision.profile.fields)) }
 }
 

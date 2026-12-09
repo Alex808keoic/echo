@@ -37,7 +37,7 @@ export function composeLocalReply(input: ChatInput, reason: FallbackReason, now:
   }
 
   // Preguntas sobre un tipo de producto: la guía para invertir y su encaje con el plan (antes que el plan).
-  const guide = chatGuideOf(input.message, decide({ context: input.context, market: input.market ?? null, memory: input.memory }))
+  const guide = chatGuideOf(input.message, decide({ context: input.context, market: input.market ?? null, memory: input.memory }), input.market)
   if (guide) return { ...base, text: `${REASON_INTRO[reason]}\n\n${guideLocalReply(guide)}`, nextStep: { label: 'Ver la guía para invertir', to: 'guia' } }
 
   // Preguntas sobre qué hacer con el dinero: el plan de reparto (determinista, como en «Tu plan»).

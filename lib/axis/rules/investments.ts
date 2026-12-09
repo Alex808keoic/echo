@@ -53,17 +53,28 @@ export const investmentRules: Rule = (ctx, _market, profile) => {
     return signals
   }
 
+  // Concentración por tipo (auditoría 2026-12-09, A5): un fondo mundial, de renta fija o el ahorro seguro ya
+  // reparten el dinero, aunque sean tu única posición; una sola acción, un sector o una cripto no, aunque sea la única.
+  // Sin tipo (o «otro») no se sabe: se mantiene el criterio de siempre (dos posiciones o más).
   const largest = [...positions].sort((a, b) => b.weightPct - a.weightPct)[0]
-  if (positions.length >= 2 && largest.weightPct >= THRESHOLDS.positionConcentrationPct) {
+  const diversified = largest.assetType === 'global-equity' || largest.assetType === 'bonds' || largest.assetType === 'safe'
+  const risky = largest.assetType === 'risky'
+  if (!diversified && (risky || positions.length >= 2) && largest.weightPct >= THRESHOLDS.positionConcentrationPct) {
     signals.push({
       id: 'investments.concentration',
       domain: 'investments',
       priority: 'medium',
       fact: `«${largest.name}» pesa el ${pct(largest.weightPct)} de tus inversiones (${eur(largest.valueCents)} de ${eur(totalValueCents)}).`,
-      interpretation: risk ? CONCENTRATION_BY_RISK[risk.value] : CONCENTRATION_INTERPRETATION,
+      interpretation: risky
+        ? `Es una inversión arriesgada (acciones concretas, un sector o criptomonedas) y de ella depende casi toda tu parte invertida: si le va mal, puedes perder buena parte. ${risk ? CONCENTRATION_BY_RISK[risk.value] : CONCENTRATION_INTERPRETATION}`
+        : risk
+          ? CONCENTRATION_BY_RISK[risk.value]
+          : CONCENTRATION_INTERPRETATION,
       recommendation: {
-        what: 'Decide si esa concentración es deliberada; si no lo es, conviene que lo sea antes de añadir más a la misma posición.',
-        why: 'No puedo valorar el riesgo de ese activo sin datos de mercado; sí puedo decir que el reparto es desigual.',
+        what: 'Decide si esa concentración es deliberada; si no lo es, evita añadir más a esa misma posición.',
+        why: risky
+          ? 'Lo que pase con una sola empresa, sector o criptomoneda no se compensa con nada más.'
+          : 'No puedo valorar el riesgo de ese activo sin datos de mercado; sí puedo decir que el reparto es desigual.',
         nextStep: { label: 'Ver inversiones', to: 'inversiones' },
         action: { verb: 'decide', target: 'position', targetId: largest.id },
       },

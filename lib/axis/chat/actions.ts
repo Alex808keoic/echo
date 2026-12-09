@@ -11,6 +11,7 @@
  */
 import { decide } from '../core/decision'
 import { buildAllocationPlan, type AllocationPlan } from '../plan/allocation'
+import { marketPlanOptions } from '../plan/options'
 import { PLAN_QUESTION } from '../plan/chat'
 import { matchProductTypes } from '../guide/products'
 import type { AxisDecision } from '../types'
@@ -56,7 +57,8 @@ function wantsActions(message: string, decision: AxisDecision): boolean {
 
 export function chatActions(input: ChatInput, reply: Pick<ChatReply, 'nextStep'>, decision: AxisDecision = decide({ context: input.context, market: input.market ?? null, memory: input.memory })): ChatAction[] {
   if (decision.level === 'none' || !wantsActions(input.message, decision)) return []
-  const plan = buildAllocationPlan(decision)
+  // El mismo plan que «Tu plan»: también con la caída de la bolsa, si la hay (auditoría A6).
+  const plan = buildAllocationPlan(decision, marketPlanOptions(input.market))
   // Además del suelto «answer-profile» al final del plan: si falta el perfil, también se ofrece.
   const answerProfile = plan.steps.some((s) => s.kind === 'answer-profile') ? ({ kind: 'navigate', label: 'Responder «Tu perfil»', to: 'memoria' } as const) : null
   // Si pregunta por un tipo de producto, la guía va primero.

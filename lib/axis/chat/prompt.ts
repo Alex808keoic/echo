@@ -84,7 +84,7 @@ export function buildChatRequest(input: ChatInput, { tools = false }: { tools?: 
   const signals = detectSignals(context, market ?? null, reconcileProfile(profileFromMemory(memory), context))
   // La misma decisión que el análisis y la validación: de ella salen el plan y el tono.
   const decision = decide({ context, market: market ?? null, memory })
-  const guide = chatGuideOf(message, decision)
+  const guide = chatGuideOf(message, decision, market)
   const marketTopic = talksAboutMarket(message, conversation)
   const panorama = marketTopic ? chatPanoramaOf(market) : null
   const payload = {

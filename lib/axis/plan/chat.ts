@@ -14,7 +14,7 @@ import type { AxisDecision } from '../types'
 import { buildAllocationPlan, type AllocationPlan } from './allocation'
 import { describeStep, PLAN_DISCLAIMER } from './describe'
 import { stepReasons } from './why'
-import { inflationFrom } from './inflation'
+import { marketPlanOptions } from './options'
 import type { MarketContext } from '../../market/types'
 
 export interface ChatPlan {
@@ -24,7 +24,7 @@ export interface ChatPlan {
 }
 
 export function chatPlanOf(decision: AxisDecision, market?: MarketContext | null): ChatPlan {
-  const plan = buildAllocationPlan(decision, { inflation: inflationFrom(market), equityMove: market?.equityMove ?? null })
+  const plan = buildAllocationPlan(decision, marketPlanOptions(market))
   const steps = plan.steps.map((s) => {
     const v = describeStep(s, plan, decision.context.objectives)
     const why = stepReasons(s, plan, decision.profile.fields)
