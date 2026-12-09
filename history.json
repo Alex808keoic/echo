@@ -1,5 +1,10 @@
 [
   {
+    "id": "2026-W50",
+    "generatedAt": "2026-12-09T22:40:37.749Z",
+    "overview": "El periodo se caracteriza por una notable caída en los mercados de renta variable (S&P 500, Nasdaq e IBEX 35) y una fuerte corrección en el sector de criptoactivos. Mientras la inflación en la eurozona muestra una tendencia a la baja según la estimación provisional de noviembre, los precios de la energía (Brent y gas natural) han experimentado incrementos significativos. En el ámbito de la política monetaria, la Fed ha emitido nuevas proyecciones económicas y el BCE mantiene el foco en la resiliencia bancaria y el progreso del euro digital."
+  },
+  {
     "id": "2026-W49",
     "generatedAt": "2026-12-05T15:25:58.052Z",
     "overview": "El periodo muestra una tendencia a la baja en la inflación, con el IPC en España situándose en un 4.1% (dato provisional de noviembre). Los mercados de renta variable presentan resultados mixtos, con subidas en el IBEX 35 y el S&P 500, pero una ligera caída en el Nasdaq 100. Destaca una fuerte corrección en los activos de criptomonedas y en el oro, mientras que los rendimientos de la deuda pública, tanto en EE. UU. como en la eurozona, han experimentado incrementos."
@@ -33,10 +38,5 @@
     "id": "2026-W43",
     "generatedAt": "2026-10-24T10:40:06.059Z",
     "overview": "El periodo se caracteriza por un incremento en la inflación tanto en España (4.9%) como en la eurozona (3.8%) según datos de septiembre. Los mercados de renta variable europea muestran una tendencia a la baja, con el IBEX 35 cayendo un 3.37% y el EURO STOXX 50 un 2.58% en sus últimos registros. Por su parte, los activos criptográficos presentan retrocesos significativos, especialmente Ether con una caída del 10.46%. La deuda pública española se situó en el 99,7% del PIB en agosto de 2026."
-  },
-  {
-    "id": "2026-W42",
-    "generatedAt": "2026-10-17T13:02:17.895Z",
-    "overview": "El periodo muestra una presión inflacionista en España con un IPC interanual del 4.9 % en septiembre. En el ámbito monetario, la facilidad de depósito del BCE se sitúa en el 2.5 % y el Euríbor a 12 meses muestra un ligero ascenso al 3.217 %. Mientras el IBEX 35 presenta un crecimiento del 1.31 %, el EURO STOXX 50 ha experimentado una caída del 2.58 % en su media mensual de septiembre."
   }
 ]
