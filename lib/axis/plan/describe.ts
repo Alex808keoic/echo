@@ -96,6 +96,17 @@ export function smallSplitNote(mix: readonly MixPart[]): string | null {
 }
 
 /** Junta las notas de un paso de invertir (menor de edad, importes pequeños…) en una sola. */
+/** Sumas grandes sin destino: desde 50.000 € o 12 meses de tu gasto, lo que sea mayor (auditoría A13, decidido 2026-12-10). */
+export const LARGE_SUM_MIN_CENTS = 5_000_000
+export const LARGE_SUM_MONTHS = 12
+export const LARGE_SUM_NOTE =
+  'Con una cantidad así, antes de decidir conviene hablar con un asesor financiero independiente, registrado en la CNMV. Y recuerda que el Fondo de Garantía de Depósitos cubre hasta 100.000 € por persona y entidad: por encima, mejor repartir entre entidades.'
+
+function largeSumNote(cents: number, plan: AllocationPlan): string | null {
+  const threshold = Math.max(LARGE_SUM_MIN_CENTS, LARGE_SUM_MONTHS * Math.max(0, plan.monthly?.spendingCents ?? 0))
+  return cents >= threshold ? LARGE_SUM_NOTE : null
+}
+
 function joinNotes(...notes: Array<string | null | undefined>): { note?: string } {
   const list = notes.filter((n): n is string => Boolean(n))
   return list.length > 0 ? { note: list.join(' ') } : {}
@@ -279,14 +290,15 @@ export function describeStep(step: PlanStep, plan: AllocationPlan, contextObject
           detail:
             'No lo necesitan ni tu colchón ni tus objetivos. Como esperas necesitar tu dinero en menos de 2 años, mejor en ahorro seguro: una cuenta remunerada, un depósito o Letras del Tesoro (mira «Ahorro seguro» en la Guía).' +
             (plan.inflation ? ` Ahí rinde algo y compensa en parte ${inflationPhrase(plan.inflation)}.` : ''),
+          ...joinNotes(largeSumNote(step.idleCents, plan)),
         }
     if (step.boost) {
       const b = step.boost
       return {
         title: `La bolsa ha caído: invierte ya ${eur(b.nowCents)} de tus ${eur(step.idleCents)} sin destino`,
-        detail: `No lo necesitan ni tu colchón ni tus objetivos. El ${b.label} ha caído un ${pctText(Math.abs(b.dropPct))} en un mes y decidiste aprovechar las caídas: con la bolsa más barata, el mismo dinero compra más. Tu plan propone adelantar la mitad ahora y el resto, ${eur(b.restPerMonthCents)} al mes durante ${plural(step.spreadMonths, 'mes', 'meses')}. Ahora sería: ${mixAmounts(b.mix)}.`,
+        detail: `No lo necesitan ni tu colchón ni tus objetivos. El ${b.label} ha caído un ${pctText(Math.abs(b.dropPct))} en un mes. Con los datos históricos, invertir de una vez ha salido mejor unas 2 de cada 3 veces, y después de una caída el mismo dinero compra más participaciones; por eso, como decidiste, tu plan adelanta la mitad ahora y el resto, ${eur(b.restPerMonthCents)} al mes durante ${plural(step.spreadMonths, 'mes', 'meses')}. No es una predicción: nadie sabe si seguirá bajando. Ahora sería: ${mixAmounts(b.mix)}.`,
         warning: 'Que haya caído no garantiza que no siga bajando: por eso solo se adelanta la mitad y nunca el colchón ni el dinero de tus objetivos.',
-        ...minorNote(step.adult, b.mix),
+        ...joinNotes(minorNote(step.adult, b.mix).note, largeSumNote(step.idleCents, plan)),
       }
     }
     {
@@ -295,7 +307,7 @@ export function describeStep(step: PlanStep, plan: AllocationPlan, contextObject
         title: `Tienes ${eur(step.idleCents)} sin destino`,
         detail: `No lo necesitan ni tu colchón ni tus objetivos. Puedes invertirlo con la misma mezcla, de una vez o poco a poco: ${eur(step.perMonthCents)} al mes durante ${plural(step.spreadMonths, 'mes', 'meses')}. ${LUMP_SUM_NOTE} Tú eliges. De una vez sería: ${mixAmounts(step.mix)}.${loss ? ` ${loss}` : ''}`,
         ...riskyWarning(step.mix),
-        ...minorNote(step.adult, step.mix),
+        ...joinNotes(minorNote(step.adult, step.mix).note, largeSumNote(step.idleCents, plan)),
       }
     }
     case 'invest-for-goals': {
@@ -453,7 +465,7 @@ export function describeStep(step: PlanStep, plan: AllocationPlan, contextObject
     case 'trim-risky':
       return {
         title: `Tu parte arriesgada ya es el ${step.heldPct.risky} % de lo invertido`,
-        detail: `${step.gainCents > 0 ? `Ha subido mucho (ganas ${eur(step.gainCents)} sobre lo que pusiste) y es buen momento para recoger beneficios. ` : ''}El tope es el ${Math.max(RISKY_MAX_PCT, step.targetPct.risky)} %: tu plan propone vender unos ${eur(step.sellCents)} de la parte arriesgada y pasarlos ${step.to.length === 1 ? toPart(step.to[0]) : `a lo diversificado: ${mixAmounts(step.to)}`}. Así, si se da la vuelta, no arrastra a todo lo demás.`,
+        detail: `${step.gainCents > 0 ? `Ha subido mucho (ganas ${eur(step.gainCents)} sobre lo que pusiste) y ya pasa de tu tope. ` : ''}El tope es el ${Math.max(RISKY_MAX_PCT, step.targetPct.risky)} %: tu plan propone vender unos ${eur(step.sellCents)} de la parte arriesgada y pasarlos ${step.to.length === 1 ? toPart(step.to[0]) : `a lo diversificado: ${mixAmounts(step.to)}`}. Así, si se da la vuelta, no arrastra a todo lo demás. No es adivinar el mercado: es volver al riesgo que elegiste.`,
         note: SELL_TAX_NOTE,
         action: { kind: 'review-investments', label: 'Ver mis inversiones' },
       }
@@ -461,7 +473,7 @@ export function describeStep(step: PlanStep, plan: AllocationPlan, contextObject
       const to = step.to[0]
       return {
         title: `Pasa ${eur(step.sellCents)} de ${sleeveName(step.from)} a ${to ? sleeveName(to.key) : 'lo que falta'}`,
-        detail: `Ahora tienes ${pctSentence(step.heldPct)}, y tu mezcla es ${pctSentence(step.targetPct)}. Con lo que inviertes cada mes tardarías más de ${plural(REBALANCE_SELL_MONTHS / 12, 'año', 'años')} en corregirlo, así que tu plan propone mover ese dinero. Es la forma disciplinada de vender caro y comprar barato: lo que más ha subido paga lo que se ha quedado atrás, y vuelves al riesgo que elegiste.`,
+        detail: `Ahora tienes ${pctSentence(step.heldPct)}, y tu mezcla es ${pctSentence(step.targetPct)}. Con lo que inviertes cada mes tardarías más de ${plural(REBALANCE_SELL_MONTHS / 12, 'año', 'años')} en corregirlo, así que tu plan propone mover ese dinero y volver a la mezcla y al riesgo que elegiste. Puedes hacerlo de una vez o repartirlo en varios meses.`,
         note: SELL_TAX_NOTE,
         action: { kind: 'review-investments', label: 'Ver mis inversiones' },
       }

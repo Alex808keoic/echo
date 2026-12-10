@@ -43,7 +43,7 @@ describe('bolsa', () => {
 
   it('si el plan adelanta dinero parado por la caída, lo dice en vez de «tu plan no cambia»', () => {
     const [s] = marketSignals(input({ move: DROP, indicators: [], boostsIdle: true }))
-    assert.match(s.text, /Tu plan lo aprovecha: te propone adelantar parte de tu dinero sin destino/)
+    assert.match(s.text, /Como decidiste, tu plan te propone adelantar parte de tu dinero sin destino/)
     assert.doesNotMatch(s.text, /tu plan no cambia/)
   })
 

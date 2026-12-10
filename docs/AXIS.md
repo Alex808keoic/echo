@@ -466,7 +466,7 @@ plan igual que un dato numérico. Todo determinista; la IA no decide.
 - Sin cotizaciones en tiempo real: el mercado llega como síntesis semanal con
   fecha; nunca opina sobre rentabilidad futura, riesgo de mercado ni productos.
 - Comparación mes actual vs. mes anterior; sin medias móviles ni estacionalidad.
-- Nunca recomienda productos, entidades ni momentos de compra o venta
+- Nunca recomienda productos, entidades ni momentos de compra o venta. **Excepción decidida por Alex (2026-11-02, confirmada el 2026-12-10):** tras una caída fuerte de la bolsa (≥ 8 % en un mes), «Tu plan» adelanta la mitad del dinero que ya está sin destino; y vende la parte arriesgada que pasa de su tope. Son reglas fijas, no predicciones: los textos lo dicen («no es una predicción», «es volver al riesgo que elegiste») y nunca hablan de «buen momento»
   (actividad regulada por la CNMV); solo categorías y encaje con el plan.
 - Los índices de mercado en puntos («15.234,5 pts») no son cifras licenciadas:
   si el modelo los cita, se rechaza la respuesta.

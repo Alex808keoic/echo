@@ -35,7 +35,9 @@ const ORDER: readonly SleeveKey[] = ['global-equity', 'bonds', 'risky']
 /** Porcentaje de renta fija por plazo y perfil; el resto, renta variable global. */
 export const BONDS_PCT: Record<Exclude<Horizon, 'short'>, Record<RiskAttitude, number>> = {
   long: { conservative: 60, balanced: 30, dynamic: 0 },
-  medium: { conservative: 80, balanced: 50, dynamic: 30 },
+  // Plazo medio (2–5 años): como mucho la mitad en bolsa, aunque el perfil sea dinámico (auditoría A8, decidido 2026-12-10):
+  // la bolsa ha tardado a veces de 2 a 6 años en recuperarse de una caída.
+  medium: { conservative: 80, balanced: 50, dynamic: 50 },
 }
 
 /** Tope de la parte arriesgada, en % de lo que se invierte. */

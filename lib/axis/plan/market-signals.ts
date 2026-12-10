@@ -73,7 +73,7 @@ export function marketSignals(input: MarketSignalsInput): MarketSignal[] {
             tone: 'calm',
             title: `La bolsa ha bajado un ${amount} en un mes`,
             text: input.boostsIdle
-              ? `El ${m.label} ha caído un ${amount} en unas ${Math.round(m.days / 7)} semanas. Pasa de vez en cuando con la renta variable. Tu plan lo aprovecha: te propone adelantar parte de tu dinero sin destino (míralo en «Tu plan») y seguir con tus aportaciones de cada mes. Vender ahora convertiría la bajada en una pérdida de verdad.`
+              ? `El ${m.label} ha caído un ${amount} en unas ${Math.round(m.days / 7)} semanas. Pasa de vez en cuando con la renta variable. Como decidiste, tu plan te propone adelantar parte de tu dinero sin destino (míralo en «Tu plan») y seguir con tus aportaciones de cada mes. Vender ahora convertiría la bajada en una pérdida de verdad.`
               : `El ${m.label} ha caído un ${amount} en unas ${Math.round(m.days / 7)} semanas. Pasa de vez en cuando con la renta variable y tu plan no cambia: sigue con tus aportaciones de cada mes; con la bolsa más barata, compras más con el mismo dinero. Vender ahora convertiría la bajada en una pérdida de verdad.`,
           }
         : {

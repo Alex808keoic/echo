@@ -175,7 +175,7 @@ export type PlanStep =
       perMonthCents: number
       adult: boolean | null
       /**
-       * La bolsa ha caído con fuerza en el último mes (decidido con el usuario el 2026-11-02: aprovechar las caídas):
+       * La bolsa ha caído con fuerza en el último mes (decidido con el usuario el 2026-11-02 y confirmado el 2026-12-10 como excepción a «nunca momentos»: docs/AXIS.md):
        * se propone invertir ya la mitad (`nowCents`, repartida en `mix`) y el resto en `spreadMonths` meses.
        */
       boost?: { dropPct: number; label: string; nowCents: number; mix: MixPart[]; restPerMonthCents: number }
