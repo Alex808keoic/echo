@@ -27,6 +27,7 @@ export const METRIC_KEYS = {
     'muscle_fatigue_avg',
     'recovery_score_avg',
     'weight_kg',
+    'sessions_planned',
   ],
   finax: [
     'income_cents',
@@ -37,7 +38,7 @@ export const METRIC_KEYS = {
     'debt_cents',
     'movements_count',
   ],
-  mentax: ['entries_count', 'days_with_entry', 'mood_avg', 'mood_min', 'writing_minutes', 'goals_active', 'goals_completed'],
+  mentax: ['entries_count', 'days_with_entry', 'mood_avg', 'mood_min', 'writing_minutes', 'goals_active', 'goals_completed', 'routine_pct', 'streak_days'],
 } as const
 
 export type MetricKey<A extends SnapshotApp = SnapshotApp> = (typeof METRIC_KEYS)[A][number]
@@ -75,6 +76,35 @@ export type Snapshot = {
   trainingDays?: TrainingDay[]
   /** Solo Finax, solo en la semana en curso y si se comparten los movimientos: los días con algo apuntado. Lo usa Mentax para marcar sola la tarea de apuntar los gastos (D-028). */
   movementDays?: string[]
+  /**
+   * Solo Finax, solo en la semana en curso y si se comparten ingresos y gastos: lo habitual de cada mes natural
+   * (ingresos y gastos sin lo puntual), del más antiguo al actual. Con él AXIS calcula el beneficio habitual del
+   * mes ÷ 4 y lo compara con los meses anteriores (D-029).
+   */
+  monthlyHabitual?: MonthlyHabitual[]
+  /** Solo Axthletics, en TODAS las semanas y si se comparten los entrenos: los días con algún entreno terminado (D-029). */
+  sessionDays?: string[]
+  /** Solo Mentax, en TODAS las semanas y si se comparte la rutina: el % de la rutina de cada día con plan (D-029). */
+  routineDays?: RoutineDay[]
+}
+
+export interface RoutineDay {
+  date: string
+  /** De 0 a 100. */
+  pct: number
+}
+
+export interface MonthlyHabitual {
+  /** `YYYY-MM`. */
+  month: string
+  /** Ingresos del mes sin los puntuales, en céntimos. */
+  incomeCents: number
+  /** Gastos del mes sin los puntuales (ni lo que te devolvieron), en céntimos. */
+  expenseCents: number
+  /** `false` en el mes en curso. */
+  complete: boolean
+  /** El mes en que empezaste a apuntar, si empezaste tarde (día 8 o después): no sirve para comparar. */
+  partial?: true
 }
 
 export interface TrainingDay {
@@ -98,6 +128,11 @@ export type SnapshotValidation = { ok: true; snapshot: Snapshot } | { ok: false;
 
 const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/
 const MAX_TITLE = 120
+const MONTH_KEY = /^\d{4}-(0[1-9]|1[0-2])$/
+
+function isCents(value: unknown): boolean {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -215,6 +250,42 @@ export function validateSnapshot(value: unknown): SnapshotValidation {
     movementDays = [...value.movementDays]
   }
 
+  let sessionDays: string[] | undefined
+  if (value.sessionDays !== undefined) {
+    if (!Array.isArray(value.sessionDays) || value.sessionDays.length > 7 || !value.sessionDays.every(isDayKey)) return { ok: false, reason: 'sessionDays debe ser una lista de hasta 7 días' }
+    sessionDays = [...value.sessionDays]
+  }
+
+  let routineDays: RoutineDay[] | undefined
+  if (value.routineDays !== undefined) {
+    if (!Array.isArray(value.routineDays) || value.routineDays.length > 7) return { ok: false, reason: 'routineDays debe ser una lista de hasta 7 días' }
+    routineDays = []
+    for (const raw of value.routineDays) {
+      if (!isRecord(raw) || !isDayKey(raw.date) || typeof raw.pct !== 'number' || !(raw.pct >= 0 && raw.pct <= 100)) return { ok: false, reason: 'día de routineDays no válido' }
+      routineDays.push({ date: raw.date, pct: raw.pct })
+    }
+  }
+
+  let monthlyHabitual: MonthlyHabitual[] | undefined
+  if (value.monthlyHabitual !== undefined) {
+    if (!Array.isArray(value.monthlyHabitual) || value.monthlyHabitual.length > 24) return { ok: false, reason: 'monthlyHabitual debe ser una lista de hasta 24 meses' }
+    monthlyHabitual = []
+    for (const raw of value.monthlyHabitual) {
+      if (
+        !isRecord(raw) ||
+        typeof raw.month !== 'string' ||
+        !MONTH_KEY.test(raw.month) ||
+        !isCents(raw.incomeCents) ||
+        !isCents(raw.expenseCents) ||
+        typeof raw.complete !== 'boolean' ||
+        (raw.partial !== undefined && raw.partial !== true)
+      ) {
+        return { ok: false, reason: 'mes de monthlyHabitual no válido' }
+      }
+      monthlyHabitual.push({ month: raw.month, incomeCents: raw.incomeCents as number, expenseCents: raw.expenseCents as number, complete: raw.complete, ...(raw.partial ? { partial: true as const } : {}) })
+    }
+  }
+
   return {
     ok: true,
     snapshot: {
@@ -230,6 +301,9 @@ export function validateSnapshot(value: unknown): SnapshotValidation {
       ...(moodDays ? { moodDays } : {}),
       ...(trainingDays ? { trainingDays } : {}),
       ...(movementDays ? { movementDays } : {}),
+      ...(monthlyHabitual ? { monthlyHabitual } : {}),
+      ...(sessionDays ? { sessionDays } : {}),
+      ...(routineDays ? { routineDays } : {}),
     },
   }
 }

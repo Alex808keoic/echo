@@ -11,8 +11,9 @@ import { buildWealthSeries, computeLiquidCents } from '../finance/patrimonio'
 import { revaluationDeltas } from '../finance/position-values'
 import { goalInvestedPool } from '../axis/plan/mix'
 import { shiftedISO } from '../dates'
+import { inMonth, oneOffTotals, reimbursedExpenses, summarize } from '../finance/summary'
 import { isOneOff, type Debt, type Movement, type Objective, type Position } from '../types'
-import { SNAPSHOT_SCHEMA, type MetricValue, type Snapshot, type SnapshotGoal } from './contract'
+import { SNAPSHOT_SCHEMA, type MetricValue, type MonthlyHabitual, type Snapshot, type SnapshotGoal } from './contract'
 import type { FinaxMetric } from './sharing'
 
 export interface SnapshotInput {
@@ -102,6 +103,37 @@ function movementDaysOf(movements: readonly Movement[], weekStart: string, today
   return [...new Set(movements.map((m) => m.date).filter((d) => d >= weekStart && d <= end && d <= today))].sort()
 }
 
+/** Meses que viajan en `monthlyHabitual`: el actual y los 12 anteriores. */
+const HABITUAL_MONTHS = 13
+/** Empezar a apuntar a partir de este día deja el primer mes incompleto (como `PARTIAL_MONTH_FROM_DAY` del plan). */
+const PARTIAL_FROM_DAY = 8
+
+/**
+ * Lo habitual de cada mes natural (D-029 de AXIS): ingresos y gastos sin lo puntual (`isOneOff`) ni lo que te
+ * devolvieron de un gasto (`reimbursedExpenses`), la misma regla que usa Finax para su gasto habitual. AXIS
+ * resta, divide entre 4 y lo compara con tus meses anteriores. Un mes sin movimientos no viaja: es falta de datos.
+ */
+export function monthlyHabitualOf(movements: readonly Movement[], today: string): MonthlyHabitual[] {
+  const current = today.slice(0, 7)
+  const past = movements.filter((m) => m.date <= today)
+  if (past.length === 0) return []
+  const first = past.reduce((a, b) => (a.date < b.date ? a : b)).date
+  const reimbursed = reimbursedExpenses(past)
+  const keys = [...new Set(past.map((m) => m.date.slice(0, 7)))].sort().slice(-HABITUAL_MONTHS)
+  return keys.map((month) => {
+    const inPeriod = inMonth([...past], month)
+    const total = summarize(inPeriod)
+    const oneOff = oneOffTotals(inPeriod, reimbursed)
+    return {
+      month,
+      incomeCents: Math.max(0, total.incomeCents - oneOff.incomeCents),
+      expenseCents: Math.max(0, total.expenseCents - oneOff.expenseCents),
+      complete: month < current,
+      ...(month === first.slice(0, 7) && Number(first.slice(8, 10)) >= PARTIAL_FROM_DAY ? { partial: true as const } : {}),
+    }
+  })
+}
+
 export function buildWeeklySnapshots(input: SnapshotInput): Snapshot[] {
   const current = mondayOf(input.today)
   const snapshots: Snapshot[] = []
@@ -121,6 +153,10 @@ export function buildWeeklySnapshots(input: SnapshotInput): Snapshot[] {
         : {}),
       // Los días de esta semana con algo apuntado, sin cantidades: Mentax marca sola su tarea de apuntar los gastos (D-028 de AXIS).
       ...(week === current && input.metrics.includes('movements_count') ? { movementDays: movementDaysOf(input.data.movements, week, input.today) } : {}),
+      // Lo habitual de cada mes, para la nota de Dinero en AXIS (D-029). Solo si se comparten ingresos y gastos.
+      ...(week === current && input.metrics.includes('income_cents') && input.metrics.includes('expense_cents')
+        ? { monthlyHabitual: monthlyHabitualOf(input.data.movements, input.today) }
+        : {}),
     })
   }
   return snapshots

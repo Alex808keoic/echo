@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import type { Debt, Movement, Objective, Position } from '../../types'
 import { validateSnapshot } from '../contract'
 import { DEFAULT_METRICS, isEcosystemSharing } from '../sharing'
-import { buildWeeklySnapshots, mondayOf, type SnapshotInput } from '../snapshot'
+import { buildWeeklySnapshots, mondayOf, monthlyHabitualOf, type SnapshotInput } from '../snapshot'
 
 let n = 0
 function movement(date: string, type: Movement['type'], euros: number, extra: Partial<Movement> = {}): Movement {
@@ -99,5 +99,43 @@ describe('resúmenes semanales de Finax para AXIS', () => {
   it('el consentimiento solo admite métricas de Finax', () => {
     assert.equal(isEcosystemSharing({ metrics: ['income_cents'], since: '2026-10-30T18:00:00Z' }), true)
     assert.equal(isEcosystemSharing({ metrics: ['mood_avg'], since: '2026-10-30T18:00:00Z' }), false)
+  })
+})
+
+describe('lo habitual de cada mes para AXIS (D-029 de AXIS)', () => {
+  it('ingresos y gastos de cada mes sin lo puntual; el mes actual sin cerrar y el primero, si se empezó tarde, parcial', () => {
+    const movements = [
+      movement('2026-08-12', 'ingreso', 1000),
+      movement('2026-08-20', 'gasto', 300),
+      movement('2026-09-01', 'ingreso', 1500),
+      movement('2026-09-10', 'gasto', 600),
+      movement('2026-09-15', 'gasto', 400, { puntual: true }),
+      movement('2026-09-20', 'ingreso', 200, { puntual: true }),
+      movement('2026-10-01', 'ingreso', 1500),
+      movement('2026-10-05', 'gasto', 700),
+      movement('2026-11-02', 'gasto', 50), // futuro: no cuenta
+    ]
+    assert.deepEqual(monthlyHabitualOf(movements, '2026-10-30'), [
+      { month: '2026-08', incomeCents: 100_000, expenseCents: 30_000, complete: true, partial: true },
+      { month: '2026-09', incomeCents: 150_000, expenseCents: 60_000, complete: true },
+      { month: '2026-10', incomeCents: 150_000, expenseCents: 70_000, complete: false },
+    ])
+  })
+
+  it('lo que te devuelven de un gasto no es gasto habitual', () => {
+    const movements = [movement('2026-10-01', 'gasto', 18, { motivo: 'Peluquero' }), movement('2026-10-05', 'ingreso', 18, { category: 'Deuda', motivo: 'Peluquero' })]
+    const [october] = monthlyHabitualOf(movements, '2026-10-30')
+    assert.equal(october.expenseCents, 0)
+    assert.equal(october.incomeCents, 0)
+  })
+
+  it('solo viaja en la semana en curso y si se comparten ingresos y gastos', () => {
+    const movements = [movement('2026-09-01', 'ingreso', 1500), movement('2026-10-27', 'gasto', 5)]
+    const weeks = buildWeeklySnapshots(input({ movements }))
+    assert.equal(weeks[weeks.length - 1].monthlyHabitual?.length, 2)
+    assert.equal(weeks[0].monthlyHabitual, undefined)
+    assert.equal(validateSnapshot(weeks[weeks.length - 1]).ok, true)
+    const hidden = buildWeeklySnapshots(input({ movements }, ['expense_cents', 'wealth_cents']))
+    assert.equal(hidden[hidden.length - 1].monthlyHabitual, undefined)
   })
 })
