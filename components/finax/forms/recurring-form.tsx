@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { categoriesFor, requiresMotivo, type Category, type MovementType, type RecurringFrequency, type RecurringMovement, type RecurringMovementInput } from '@/lib/types'
-import { centsToInputValue, parseAmountToCents } from '@/lib/money'
+import { amountError, centsToInputValue, CONFIRM_MOVEMENT_CENTS, formatCents, MAX_MOVEMENT_CENTS, parseAmountToCents } from '@/lib/money'
 import { isValidISODate, todayISO } from '@/lib/dates'
 import { addRecurring, deleteRecurring, updateRecurring } from '@/lib/db/recurring'
 import { describeSchedule, nextOccurrence } from '@/lib/finance/recurring'
@@ -48,6 +48,7 @@ export function RecurringForm({ recurring, preset, onDone }: RecurringFormProps)
   const [name, setName] = useState(start?.name ?? '')
   const [type, setType] = useState<MovementType>(start?.type ?? 'gasto')
   const [amount, setAmount] = useState(start?.amountCents ? centsToInputValue(start.amountCents) : '')
+  const [confirmedCents, setConfirmedCents] = useState<number | null>(null)
   const [category, setCategory] = useState<Category | null>(start?.category ?? null)
   const [frequency, setFrequency] = useState<RecurringFrequency>(start?.frequency ?? 'monthly')
   const [date, setDate] = useState(initialDate)
@@ -74,7 +75,13 @@ export function RecurringForm({ recurring, preset, onDone }: RecurringFormProps)
     const amountCents = parseAmountToCents(amount)
     const next: Errors = {}
     if (!name.trim()) next.name = 'Ponle un nombre (p. ej. «Nómina» o «Alquiler»).'
-    if (amountCents === null) next.amount = 'Introduce el importe habitual (ej. 12,50).'
+    if (amountCents === null) next.amount = amountError(amount) ?? 'Revisa el importe (ej. 12,50).'
+    else if (amountCents > MAX_MOVEMENT_CENTS) next.amount = `Es demasiado: como mucho ${formatCents(MAX_MOVEMENT_CENTS)}. Revisa que no sobre ningún cero.`
+    // Importes muy grandes: hay que confirmarlos pulsando Guardar otra vez con el mismo importe (auditoría A14).
+    else if (amountCents > CONFIRM_MOVEMENT_CENTS && confirmedCents !== amountCents) {
+      next.amount = `¿Seguro? Son ${formatCents(amountCents)}. Si es correcto, pulsa Guardar otra vez.`
+      setConfirmedCents(amountCents)
+    }
     if (!chosen) next.category = 'Elige una categoría.'
     if (!isValidISODate(date) || (date < today && date !== initialDate)) next.date = 'Elige hoy o una fecha futura.'
     setErrors(next)

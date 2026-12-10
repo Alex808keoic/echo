@@ -4,7 +4,7 @@
  */
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { centsToInputValue, formatCents, parseAmountToCents, parseBalanceToCents } from '../money'
+import { amountError, centsToInputValue, CONFIRM_MOVEMENT_CENTS, formatCents, MAX_MOVEMENT_CENTS, parseAmountToCents, parseBalanceToCents } from '../money'
 
 describe('parseAmountToCents', () => {
   it('coma decimal (es-ES)', () => {
@@ -74,5 +74,23 @@ describe('formatCents · signo', () => {
     assert.equal(formatCents(0), '0,00 €')
     assert.equal(formatCents(0, true), '0,00 €')
     assert.equal(formatCents(-0), '0,00 €')
+  })
+})
+
+describe('amountError (auditoría B2)', () => {
+  it('explica por qué no vale cada importe', () => {
+    assert.match(amountError('1,234.56') ?? '', /coma para los decimales y el punto para los miles/)
+    assert.match(amountError('') ?? '', /Escribe un importe/)
+    assert.match(amountError('0') ?? '', /mayor que cero/)
+    assert.match(amountError('-5') ?? '', /mayor que cero/)
+    assert.match(amountError('0,001') ?? '', /dos decimales/)
+    assert.match(amountError('abc') ?? '', /solo el número/)
+  })
+  it('los importes válidos no dan error', () => {
+    for (const ok of ['12,50', '12.50', '1.234,56', '1.234', ' 7 ', '12,5€']) assert.equal(amountError(ok), null, ok)
+  })
+  it('topes: 10.000.000 € como mucho, confirmar desde 100.000 €', () => {
+    assert.equal(MAX_MOVEMENT_CENTS, 1_000_000_000)
+    assert.equal(CONFIRM_MOVEMENT_CENTS, 10_000_000)
   })
 })

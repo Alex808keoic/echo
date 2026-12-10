@@ -10,7 +10,7 @@ import {
   type MovementInput,
   type MovementType,
 } from '@/lib/types'
-import { centsToInputValue, parseAmountToCents } from '@/lib/money'
+import { amountError, centsToInputValue, CONFIRM_MOVEMENT_CENTS, formatCents, MAX_MOVEMENT_CENTS, parseAmountToCents } from '@/lib/money'
 import { isValidISODate, todayISO } from '@/lib/dates'
 import { addMovement, listMovements, updateMovement } from '@/lib/db/movements'
 import { suggestedCategory } from '@/lib/finance/suggestions'
@@ -59,6 +59,7 @@ export function MovementForm({ movement, initial, onSave, submitLabel, oneOffInc
   const history = useLiveQuery(listMovements, [], undefined)
   const [type, setType] = useState<MovementType>(start?.type ?? (oneOffIncome ? 'ingreso' : 'gasto'))
   const [amount, setAmount] = useState(start ? centsToInputValue(start.amountCents) : '')
+  const [confirmedCents, setConfirmedCents] = useState<number | null>(null)
   const [date, setDate] = useState(start?.date ?? todayISO())
   const [category, setCategory] = useState<Category | null>(start?.category ?? null)
   // La sugerencia se aplica una sola vez por tipo y solo si el usuario no ha elegido ya.
@@ -106,7 +107,13 @@ export function MovementForm({ movement, initial, onSave, submitLabel, oneOffInc
     e.preventDefault()
     const amountCents = parseAmountToCents(amount)
     const next: Errors = {}
-    if (amountCents === null) next.amount = 'Introduce un importe mayor que cero (ej. 12,50).'
+    if (amountCents === null) next.amount = amountError(amount) ?? 'Revisa el importe (ej. 12,50).'
+    else if (amountCents > MAX_MOVEMENT_CENTS) next.amount = `Es demasiado: como mucho ${formatCents(MAX_MOVEMENT_CENTS)}. Revisa que no sobre ningún cero.`
+    // Importes muy grandes: hay que confirmarlos pulsando Guardar otra vez con el mismo importe (auditoría A14).
+    else if (amountCents > CONFIRM_MOVEMENT_CENTS && confirmedCents !== amountCents) {
+      next.amount = `¿Seguro? Son ${formatCents(amountCents)}. Si es correcto, pulsa Guardar otra vez.`
+      setConfirmedCents(amountCents)
+    }
     if (!isValidISODate(date)) next.date = 'Fecha no válida.'
     if (!category) next.category = 'Elige una categoría.'
     if (needsMotivo && !motivo.trim()) next.motivo = 'El motivo es obligatorio en «Otros».'

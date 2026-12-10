@@ -61,6 +61,28 @@ export function parseAmountToCents(raw: string): number | null {
   return cents !== null && cents > 0 ? cents : null
 }
 
+/** Tope de un movimiento: 10.000.000 € (auditoría A14, decidido 2026-12-10). Más es casi seguro un cero de más. */
+export const MAX_MOVEMENT_CENTS = 1_000_000_000
+/** Desde aquí, el formulario pide confirmar el importe antes de guardar: 100.000 €. */
+export const CONFIRM_MOVEMENT_CENTS = 10_000_000
+
+/** Formato inglés con miles y decimales: «1,234.56». */
+const ENGLISH_FORMAT = /^-?\d{1,3}(,\d{3})+\.\d{1,2}$/
+
+/**
+ * Por qué un importe no vale, en palabras del usuario (auditoría B2: «1,234.56» decía «mayor que cero»).
+ * `null` si es un importe válido y mayor que cero.
+ */
+export function amountError(raw: string, example = '12,50'): string | null {
+  const compact = raw.trim().replace(/\s|€/g, '')
+  if (compact === '') return `Escribe un importe (ej. ${example}).`
+  if (ENGLISH_FORMAT.test(compact)) return 'Usa la coma para los decimales y el punto para los miles: por ejemplo, 1.234,56.'
+  const cents = parseDecimalToCents(compact)
+  if (cents === null) return /[.,]\d{3,}$/.test(compact) && !DOT_THOUSANDS.test(compact) ? `Como mucho dos decimales (ej. ${example}).` : `Escribe solo el número, con coma para los decimales (ej. ${example}).`
+  if (cents <= 0) return 'El importe tiene que ser mayor que cero.'
+  return null
+}
+
 /** Igual que `parseAmountToCents`, pero admite cero y negativos (saldo inicial). */
 export function parseBalanceToCents(raw: string): number | null {
   return parseDecimalToCents(raw)
