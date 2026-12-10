@@ -273,7 +273,7 @@ las señales. No se envían nombres personales, cuentas, credenciales ni datos t
 | Variable | Efecto |
 |---|---|
 | `AXIS_AI_PROVIDER` | Principal: `cloudflare` (producción), `groq` o `gemini`. Sin valor → sin IA (AXIS local). Los proveedores viven en `lib/ai/providers/`; el servidor solo conoce `AxisLanguageModel`. |
-| `AXIS_AI_FALLBACK_PROVIDER` | Opcional (`groq` en producción). Solo se prueba ante fallos del proveedor (429, timeout, red, 5xx, 401/403, respuesta vacía/truncada/no JSON), nunca tras un rechazo de validación. |
+| `AXIS_AI_FALLBACK_PROVIDER` | Opcional (`groq` en producción). Se prueba ante fallos del proveedor (429, timeout, red, 5xx, respuesta vacía/truncada/no JSON) y también cuando la respuesta del primero no pasa la validación de AXIS (cifras, certeza, consejos dañinos…: `malformed`), dentro del plazo total de la cadena. Si ninguno pasa, responde el motor local. |
 | `CF_ACCOUNT_ID` + `CF_API_TOKEN` / `GROQ_API_KEY` / `GEMINI_API_KEY` | Credenciales (free tier, sin billing). Un proveedor sin credenciales se omite. |
 | `AXIS_AI_MODEL_CLOUDFLARE` / `_GROQ` / `_GEMINI` | Modelo de cada proveedor (por defecto `@cf/google/gemma-4-26b-a4b-it` / `openai/gpt-oss-120b` / `gemini-2.5-flash-lite`). `AXIS_AI_MODEL` es heredada y solo aplica al principal. |
 | `AXIS_AI_ENABLED` | `false` desactiva la IA aunque exista un proveedor. |

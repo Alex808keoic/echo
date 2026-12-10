@@ -58,8 +58,10 @@ docs/                        AXIS.md · MARKET_RESEARCH.md · HANDOFF_POST_CLAUD
 
 - Importes en céntimos enteros; formato visible `3.486,70 €` (`lib/format.ts`, `lib/money.ts`).
   Al escribir se acepta coma o punto decimal («12,50» y «12.50»).
-- Categorías cerradas: gasto (Comida, Restaurantes, Salidas, Caprichos, Ropa, Otros) e
-  ingreso (Paga, Regalos, Otros). «Otros» exige motivo. Nota opcional solo en el detalle.
+- Categorías cerradas (`lib/types.ts`): gasto (Supermercado, Restaurantes, Vivienda, Facturas, Transporte,
+  Suscripciones, Caprichos, Ropa, Salud, Deporte, Educación, Viajes, Regalos, Seguros y banco, Otros; un menor
+  ve solo Supermercado, Restaurantes, Caprichos, Ropa, Regalos y Otros) e ingreso (Paga, Trabajos extra, Ventas,
+  Regalos, Deuda, Otros). «Otros» exige motivo. Nota opcional solo en el detalle.
 - Saldo inicial como punto de partida del patrimonio; no es un movimiento.
 - Inversiones manuales (activo, importe, fecha, valor actual); sin cotizaciones ni brokers.
   Por defecto descuentan lo invertido del líquido (`fromLiquid`).
@@ -69,7 +71,8 @@ docs/                        AXIS.md · MARKET_RESEARCH.md · HANDOFF_POST_CLAUD
 - AXIS: DATOS → INTERPRETACIÓN → RECOMENDACIÓN → ALTERNATIVAS → INCERTIDUMBRE → CONCLUSIÓN.
   AXIS decide con reglas; el modelo solo redacta y su texto se valida mecánicamente (cifras,
   consejos, certeza, ejecución). Ante cualquier fallo, la misma decisión en local.
-  Nunca recomienda productos, entidades ni momentos (actividad regulada); solo categorías.
+  Nunca recomienda productos ni entidades (actividad regulada); solo categorías. Momentos: solo la excepción
+  de reglas fijas descrita en `docs/AXIS.md` (adelantar dinero parado tras una caída fuerte, vender lo que pasa del tope).
   Memorias solo con confirmación del usuario. Arquitectura, seguridad y tests: `docs/AXIS.md`.
 - Backup: exportar/importar JSON versionado desde Ajustes (v2 incluye las memorias de AXIS).
 - Mercado: investigación semanal compartida (cron), publicada como JSON estático y cacheada en Dexie;
@@ -77,3 +80,10 @@ docs/                        AXIS.md · MARKET_RESEARCH.md · HANDOFF_POST_CLAUD
 - PWA: manifest + service worker (shell y datos de mercado en caché; nunca /api ni datos del usuario).
 - Datos de demostración separados (`lib/db/demo-seed.ts`), solo en instalación vacía y
   marcados como demo.
+
+## Decisiones de producto
+
+Los códigos `D-01`… citados en el código (p. ej. `D-04`, `D-05` en `lib/types.ts`) son las decisiones del
+proyecto original, recogidas en `docs/product/DECISIONES.md` del repositorio antiguo `finax` (obsoleto, solo
+consulta). Las decisiones posteriores están fechadas en los comentarios del código y en `docs/AXIS.md`. `D-028`
+es una decisión del repositorio de AXIS.
