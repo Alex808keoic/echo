@@ -86,6 +86,14 @@ export type Snapshot = {
   sessionDays?: string[]
   /** Solo Mentax, en TODAS las semanas y si se comparte la rutina: el % de la rutina de cada día con plan (D-029). */
   routineDays?: RoutineDay[]
+  /** Solo Axthletics, en TODAS las semanas y si se comparten los minutos: los minutos entrenados cada día con algún entreno terminado (D-030). */
+  sessionMinutes?: SessionMinutes[]
+}
+
+export interface SessionMinutes {
+  date: string
+  /** Minutos enteros, de 0 a 1440. */
+  minutes: number
 }
 
 export interface RoutineDay {
@@ -266,6 +274,16 @@ export function validateSnapshot(value: unknown): SnapshotValidation {
     }
   }
 
+  let sessionMinutes: SessionMinutes[] | undefined
+  if (value.sessionMinutes !== undefined) {
+    if (!Array.isArray(value.sessionMinutes) || value.sessionMinutes.length > 7) return { ok: false, reason: 'sessionMinutes debe ser una lista de hasta 7 días' }
+    sessionMinutes = []
+    for (const raw of value.sessionMinutes) {
+      if (!isRecord(raw) || !isDayKey(raw.date) || !Number.isInteger(raw.minutes) || (raw.minutes as number) < 0 || (raw.minutes as number) > 1440) return { ok: false, reason: 'día de sessionMinutes no válido' }
+      sessionMinutes.push({ date: raw.date, minutes: raw.minutes as number })
+    }
+  }
+
   let monthlyHabitual: MonthlyHabitual[] | undefined
   if (value.monthlyHabitual !== undefined) {
     if (!Array.isArray(value.monthlyHabitual) || value.monthlyHabitual.length > 24) return { ok: false, reason: 'monthlyHabitual debe ser una lista de hasta 24 meses' }
@@ -304,6 +322,7 @@ export function validateSnapshot(value: unknown): SnapshotValidation {
       ...(monthlyHabitual ? { monthlyHabitual } : {}),
       ...(sessionDays ? { sessionDays } : {}),
       ...(routineDays ? { routineDays } : {}),
+      ...(sessionMinutes ? { sessionMinutes } : {}),
     },
   }
 }
