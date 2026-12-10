@@ -328,6 +328,24 @@ export function parseBackup(text: string): Backup {
     if (!Array.isArray(raw.planChecks) || !raw.planChecks.every(isPlanChecks)) throw new Error('La copia contiene un historial de «Tu decisión del mes» no válido.')
     planChecks = raw.planChecks
   }
+  // IDs repetidos dentro de una misma tabla: antes pasaban la validación y la restauración fallaba con un mensaje
+  // engañoso (auditoría B1). Se rechazan aquí, con un mensaje que dice qué pasa.
+  const tables: Array<[string, ReadonlyArray<{ id: string }> | undefined]> = [
+    ['movimientos', movements],
+    ['objetivos', objectives],
+    ['inversiones', positions],
+    ['deudas', debts],
+    ['movimientos fijos', recurring],
+    ['traspasos de efectivo', cashTransfers],
+  ]
+  for (const [name, rows] of tables) {
+    if (!rows) continue
+    const seen = new Set<string>()
+    for (const r of rows) {
+      if (seen.has(r.id)) throw new Error(`La copia tiene ${name} repetidos (mismo identificador). Puede estar dañada o editada a mano: no se ha cambiado nada.`)
+      seen.add(r.id)
+    }
+  }
   return {
     format: BACKUP_FORMAT,
     version: raw.version,

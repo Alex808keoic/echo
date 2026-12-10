@@ -292,3 +292,13 @@ describe('restaurar borra lo deducido de los datos anteriores (QA 2026-11-11)', 
     assert.throws(() => parseBackup(file({ planChecks: [{ key: '2026-10', done: [1], updatedAt: 1 }] })), /Tu decisión del mes/)
   })
 })
+
+describe('copia con identificadores repetidos (auditoría B1)', () => {
+  it('se rechaza al leerla, con un mensaje que dice qué pasa, y no cambia nada', async () => {
+    await addMovement({ type: 'gasto', amountCents: 1_000, date: '2026-09-01', category: 'Supermercado' })
+    const backup = JSON.parse(JSON.stringify(await exportBackup())) as Backup
+    backup.movements = [backup.movements[0], { ...backup.movements[0], amountCents: 2_000 }]
+    assert.throws(() => parseBackup(JSON.stringify(backup)), /movimientos repetidos/)
+    assert.equal(await db.movements.count(), 1)
+  })
+})
