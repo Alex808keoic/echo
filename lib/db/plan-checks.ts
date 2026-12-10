@@ -38,6 +38,24 @@ export async function getPlanMonth(month: string): Promise<PlanChecksEntry | und
   return db.planChecks.get(month)
 }
 
+export interface PlanSnapshotSyncState {
+  account: 'checking' | 'signedOut' | 'signedIn'
+  cloudEnabled: boolean
+  lastSyncAt: number | null
+  restoring: boolean
+}
+
+/**
+ * ¿Se puede guardar ya la foto del plan? No mientras un dispositivo con sesión espera su primera sincronización
+ * (auditoría B4): con los datos aún a medias, la foto saldría distinta y, al ser más nueva, sustituiría en la nube a
+ * la buena, junto con los pasos marcados del mes. Sin sesión o con la copia apagada, siempre.
+ */
+export function canSavePlanSnapshot(s: PlanSnapshotSyncState): boolean {
+  if (s.account === 'checking') return false
+  if (s.account === 'signedOut' || !s.cloudEnabled) return true
+  return s.lastSyncAt !== null && !s.restoring
+}
+
 /** Guarda la foto del plan del mes si ha cambiado (lo marcado se conserva). */
 export async function savePlannedMonth(month: string, planned: PlannedMonth): Promise<void> {
   await db.transaction('rw', db.planChecks, async () => {

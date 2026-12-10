@@ -11,7 +11,8 @@ import type { FinancialSnapshot } from '@/lib/axis/context'
 import { monthKeyOf } from '@/lib/axis/context'
 import type { ObjectiveContext } from '@/lib/axis/types'
 import { todayISO } from '@/lib/dates'
-import { getPlanMonth, savePlannedMonth, setMonthCheckIn, setPlanCheck } from '@/lib/db/plan-checks'
+import { canSavePlanSnapshot, getPlanMonth, savePlannedMonth, setMonthCheckIn, setPlanCheck } from '@/lib/db/plan-checks'
+import { useEcosystem } from './use-ecosystem'
 
 export interface PlanChecklist {
   items: ChecklistItem[]
@@ -53,16 +54,18 @@ export function usePlanChecklist(
     }
   }, [plan, objectives, positions, entry, month])
 
-  // Foto del plan de este mes (solo se escribe si cambia).
+  // Foto del plan de este mes (solo se escribe si cambia), nunca antes de la primera sincronización (auditoría B4).
+  const { account, cloud } = useEcosystem()
+  const canSave = canSavePlanSnapshot({ account: account.status, cloudEnabled: cloud.enabled, lastSyncAt: cloud.lastSyncAt, restoring: cloud.restoring })
   useEffect(() => {
-    if (!plan || !checklist || plan.status !== 'ready') return
+    if (!canSave || !plan || !checklist || plan.status !== 'ready') return
     void savePlannedMonth(month, {
       savingsCents: plan.monthly?.savingsCents ?? 0,
       investCents: monthlyInvestCents(plan),
       mix: planInvestment(plan).monthlyMix.map((p) => ({ key: p.key, cents: p.cents })),
       items: checklist.items.length,
     })
-  }, [plan, checklist, month])
+  }, [canSave, plan, checklist, month])
 
   return checklist
 }
