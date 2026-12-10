@@ -82,8 +82,8 @@ describe('cuánto invertir según tus objetivos', () => {
 })
 
 describe('parte arriesgada', () => {
-  // 5.000 € parados (8.000 − colchón 3.000) = 5 meses de gasto: suficiente.
-  const rich = (facts: MemoryFact[], objectives: Objective[] = [CUSHION()]) => setup(800_000, objectives, facts)
+  // 10.000 € parados (13.000 − colchón 3.000): 10 meses de gasto y la base mínima de RISKY_MIN_BASE_CENTS.
+  const rich = (facts: MemoryFact[], objectives: Objective[] = [CUSHION()]) => setup(1_300_000, objectives, facts)
 
   it(`dinámico, plazo largo, colchón completo y dinero parado de sobra: como mucho el ${RISKY_MAX_PCT} %, con aviso`, () => {
     const s = rich(profile('dynamic', 'long'))
@@ -105,6 +105,8 @@ describe('parte arriesgada', () => {
     assert.equal(weightsOf(step(rich(profile('balanced', 'long')).plan, 'invest-long-term')).risky, undefined, 'perfil equilibrado')
     assert.equal(weightsOf(step(rich(profile('dynamic', 'medium')).plan, 'invest-long-term')).risky, undefined, 'plazo medio')
     assert.equal(weightsOf(step(setup(400_000, [CUSHION()], profile('dynamic', 'long')).plan, 'invest-long-term')).risky, undefined, 'poco dinero parado')
+    // Auditoría S16 (2026-12-10): 5.000 € parados son 5 meses de gasto, pero menos de 10.000 € de base: primero lo diversificado.
+    assert.equal(weightsOf(step(setup(800_000, [CUSHION()], profile('dynamic', 'long')).plan, 'invest-long-term')).risky, undefined, 'base menor de 10.000 €')
     const late = objective({ name: 'Viaje', targetCents: 4_000_000, targetDate: '2027-03-15', priority: 2 })
     assert.equal(weightsOf(step(rich(profile('dynamic', 'long'), [CUSHION(), late]).plan, 'invest-long-term')).risky, undefined, 'objetivo cercano con retraso')
   })
@@ -211,7 +213,7 @@ describe('la Guía dice lo mismo que el plan', () => {
     const conservative = setup(800_000, [CUSHION(), COCHE()], profile('conservative', 'long'))
     assert.equal(productFit(type('bonds'), conservative.plan, conservative.decision.profile.fields).verdict, 'fits')
     assert.equal(productFit(type('speculative'), conservative.plan, conservative.decision.profile.fields).verdict, 'outside-plan')
-    const dynamicRich = setup(800_000, [CUSHION()], profile('dynamic', 'long'))
+    const dynamicRich = setup(1_300_000, [CUSHION()], profile('dynamic', 'long'))
     assert.equal(productFit(type('speculative'), dynamicRich.plan, dynamicRich.decision.profile.fields).verdict, 'fits')
   })
 

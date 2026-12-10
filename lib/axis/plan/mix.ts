@@ -55,6 +55,12 @@ export function isSmallSplit(parts: ReadonlyArray<{ key: SleeveKey; cents: numbe
 }
 /** Dinero parado mínimo, en meses de gasto habitual, para que haya parte arriesgada. */
 export const RISKY_MIN_IDLE_MONTHS = 3
+/**
+ * Base mínima (lo invertido en los tipos del plan + el dinero sin destino) para proponer parte arriesgada, a cualquier
+ * edad (auditoría S16, decidido 2026-12-10): con menos, ese 10 % son unas decenas de euros que no diversifican nada y
+ * se van en comisiones. Primero se construye la base diversificada.
+ */
+export const RISKY_MIN_BASE_CENTS = 1_000_000
 
 export interface MixPart {
   key: SleeveKey
@@ -70,6 +76,8 @@ export interface RiskyConditions {
   shortTermAtRisk: boolean
   idleCents: number
   spendingCents: number
+  /** Lo ya invertido en los tipos del plan (renta variable global, renta fija y parte arriesgada). */
+  investedCents?: number
   /** Respondió que no ha invertido nunca: se empieza por lo diversificado. */
   noExperience?: boolean
   /** Alguna inversión de la parte arriesgada ha caído mucho (plan/performance.ts): no recibe dinero nuevo hasta revisarla. */
@@ -85,7 +93,8 @@ export function riskyAllowed(c: RiskyConditions): boolean {
     c.cushionComplete &&
     !c.shortTermAtRisk &&
     c.spendingCents > 0 &&
-    c.idleCents >= c.spendingCents * RISKY_MIN_IDLE_MONTHS
+    c.idleCents >= c.spendingCents * RISKY_MIN_IDLE_MONTHS &&
+    Math.max(0, c.investedCents ?? 0) + c.idleCents >= RISKY_MIN_BASE_CENTS
   )
 }
 

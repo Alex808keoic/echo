@@ -847,6 +847,7 @@ function buildPlanCore(decision: AxisDecision, options: PlanOptions): Allocation
       shortTermAtRisk: atRisk,
       idleCents,
       spendingCents: monthly.spendingCents,
+      investedCents: held['global-equity'] + held.bonds + held.risky,
       noExperience: profile.investingExperience === 'none',
       paused: riskyDrops.length > 0,
     })
