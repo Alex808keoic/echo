@@ -74,7 +74,7 @@ function Insight({ analysis, onNavigate, footer }: { analysis: AxisAnalysis; onN
   return (
     <FinancialCard className="space-y-3">
       <div>
-        <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-axis-indigo/70">AXIS</p>
+        <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-axis-indigo">AXIS</p>
         <p className="mt-0.5 text-[15px] font-bold text-grafito">Lo que veo en tus números</p>
       </div>
       {analysis.basedOnDemoData && (
@@ -221,7 +221,7 @@ export function AxisScreen({ overview, onNavigate }: ScreenProps) {
         {engineNote(engine)}
       </p>
       {axis.status === 'analysis' && (
-        <button type="button" onClick={refresh} className="tap text-[12px] font-semibold text-axis-violet transition-colors hover:text-axis-indigo">
+        <button type="button" onClick={refresh} className="tap text-[12px] font-semibold text-axis-indigo transition-colors hover:underline">
           Actualizar lectura
         </button>
       )}

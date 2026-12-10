@@ -81,7 +81,7 @@ function NextStepLink({ step, onNavigate }: { step: AxisNextStep; onNavigate: Na
     <button
       type="button"
       onClick={() => step.to && onNavigate(step.to)}
-      className="mt-2 inline-flex items-center gap-1 text-[12.5px] font-bold text-axis-violet transition-colors hover:text-axis-indigo"
+      className="mt-2 inline-flex items-center gap-1 text-[12.5px] font-bold text-axis-indigo transition-colors hover:underline"
     >
       {step.label}
       <ArrowUpRight className="h-3.5 w-3.5" />
@@ -181,7 +181,7 @@ function ProposalCard({ message, memories, onResolve }: { message: ChatMessage; 
   }
   return (
     <div className="mt-3 rounded-2xl border border-axis-violet/15 bg-axis-soft p-3.5">
-      <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-axis-indigo/70">Memoria</p>
+      <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-axis-indigo">Memoria</p>
       <p className="mt-1 text-[13px] font-medium leading-snug text-grafito/85 text-pretty">
         He entendido que {lowerFirst((final ?? original).content)} ¿Quieres que lo recuerde para futuras conversaciones?
       </p>

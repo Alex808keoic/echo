@@ -62,7 +62,7 @@ export function BottomNavigation({ active, onChange }: BottomNavigationProps) {
         {tabs.map((tab) => {
           const isActive = tab.key === active
           const isAxis = tab.key === 'axis'
-          const activeColor = isAxis ? 'text-axis-violet' : 'text-finax'
+          const activeColor = isAxis ? 'text-axis-indigo' : 'text-finax'
           return (
             <button
               key={tab.key}

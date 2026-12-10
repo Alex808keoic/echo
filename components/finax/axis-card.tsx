@@ -49,7 +49,7 @@ export function AxisCard({ text, title, tone = 'lavender', onClick, extra }: Axi
       <ChevronRight
         className={cn(
           'h-5 w-5 shrink-0',
-          isLavender ? 'text-axis-violet' : 'text-finax',
+          isLavender ? 'text-axis-indigo' : 'text-finax',
         )}
       />
     </button>
