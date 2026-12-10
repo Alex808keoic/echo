@@ -107,6 +107,12 @@ function largeSumNote(cents: number, plan: AllocationPlan): string | null {
   return cents >= threshold ? LARGE_SUM_NOTE : null
 }
 
+/** «Tesla» o «Tesla» y «Bitcoin»: las inversiones arriesgadas que han caído mucho, si las hay. */
+function fallenRisky(plan: AllocationPlan): string | null {
+  const names = plan.steps.flatMap((s) => (s.kind === 'risky-drop' ? [`«${s.name}»`] : []))
+  return names.length === 0 ? null : names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`
+}
+
 function joinNotes(...notes: Array<string | null | undefined>): { note?: string } {
   const list = notes.filter((n): n is string => Boolean(n))
   return list.length > 0 ? { note: list.join(' ') } : {}
@@ -466,7 +472,8 @@ export function describeStep(step: PlanStep, plan: AllocationPlan, contextObject
       return {
         title: `Tu parte arriesgada ya es el ${step.heldPct.risky} % de lo invertido`,
         detail: `${step.gainCents > 0 ? `Ha subido mucho (ganas ${eur(step.gainCents)} sobre lo que pusiste) y ya pasa de tu tope. ` : ''}El tope es el ${Math.max(RISKY_MAX_PCT, step.targetPct.risky)} %: tu plan propone vender unos ${eur(step.sellCents)} de la parte arriesgada y pasarlos ${step.to.length === 1 ? toPart(step.to[0]) : `a lo diversificado: ${mixAmounts(step.to)}`}. Así, si se da la vuelta, no arrastra a todo lo demás. No es adivinar el mercado: es volver al riesgo que elegiste.`,
-        note: SELL_TAX_NOTE,
+        // Con una inversión arriesgada que ha caído mucho, primero revisarla (auditoría A11): no son dos consejos sueltos.
+        note: joinNotes(fallenRisky(plan) ? `Primero revisa ${fallenRisky(plan)} (otro paso de tu plan): si decides vender, puede ser justo de ahí.` : null, SELL_TAX_NOTE).note,
         action: { kind: 'review-investments', label: 'Ver mis inversiones' },
       }
     case 'rebalance-sell': {
