@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { axisHeadline, useAxis } from '@/hooks/use-axis'
 import { useAxisChat } from '@/hooks/use-axis-chat'
 import { useMarketContext } from '@/hooks/use-market-context'
@@ -13,10 +13,10 @@ import { FinancialCard } from '../card'
 import { Button } from '../button'
 import { IconButton } from '../page-header'
 import { ScreenLoading } from '../loading'
-import { SettingsIcon, LightbulbIcon, ArrowUpRight, ChevronRight } from '../icons'
+import { SettingsIcon, LightbulbIcon, ArrowUpRight, ChevronDown, ChevronRight } from '../icons'
 import type { ScreenKey } from '../bottom-navigation'
 import { cn } from '@/lib/utils'
-import { PlanPanel } from './plan-panel'
+import { PlanPanel, ProgressPanel } from './plan-panel'
 import { ToolsPanel } from './tools-panel'
 import type { ScreenProps } from './types'
 
@@ -71,21 +71,22 @@ const PRIORITY_LABEL: Record<Priority, string> = {
 function Insight({ analysis, onNavigate, footer }: { analysis: AxisAnalysis; onNavigate: Navigate; footer: ReactNode }) {
   const { data, interpretation, uncertainty, conclusion } = analysis
   const step = conclusion.nextStep
+  // A la vista, solo lo que pide atención; lo informativo, con los datos (2026-12-11: la tarjeta se hacía muy larga).
+  const others = interpretation.signals.slice(1)
+  const shown = others.filter((s) => s.priority !== 'low')
+  const extra = others.filter((s) => s.priority === 'low')
   return (
     <FinancialCard className="space-y-3">
-      <div>
-        <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-axis-indigo">AXIS</p>
-        <p className="mt-0.5 text-[15px] font-bold text-grafito">Lo que veo en tus números</p>
-      </div>
+      <p className="text-[15px] font-bold text-grafito">Lo que veo en tus números</p>
       {analysis.basedOnDemoData && (
         <p className="rounded-xl bg-axis-soft px-3 py-2 text-[12px] font-semibold text-axis-indigo">
           Sobre datos de demostración: no describe tu situación real.
         </p>
       )}
       <p className="text-[13.5px] font-medium leading-snug text-grafito/85 text-pretty">{interpretation.summary}</p>
-      {interpretation.signals.length > 1 && (
+      {shown.length > 0 && (
         <ul className="space-y-3">
-          {interpretation.signals.slice(1).map((s) => (
+          {shown.map((s) => (
             <li key={s.id} className="flex flex-col items-start gap-1 text-[12.5px] font-medium text-muted-foreground">
               <span
                 className={cn(
@@ -102,9 +103,13 @@ function Insight({ analysis, onNavigate, footer }: { analysis: AxisAnalysis; onN
           ))}
         </ul>
       )}
-      <details className="rounded-xl border border-border px-3">
-        <summary className="cursor-pointer py-2.5 text-[12.5px] font-semibold text-axis-indigo">Datos y lo que no sé</summary>
+      <details className="group rounded-xl border border-border px-3">
+        <summary className="flex cursor-pointer list-none items-center justify-between py-2.5 text-[12.5px] font-semibold text-axis-indigo [&::-webkit-details-marker]:hidden">
+          Datos y lo que no sé
+          <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
+        </summary>
         <div className="space-y-3 pb-3">
+          {extra.length > 0 && <Bullets items={extra.map((s) => s.text)} />}
           {data.facts.length > 0 && <Bullets items={data.facts} />}
           <ul className="space-y-2">
             {uncertainty.items.map((u) => (
@@ -141,12 +146,14 @@ function engineNote(engine: AxisEngineInfo | null): string {
     : `${engine.label} (sin IA). AXIS te aconseja; nunca ejecuta operaciones.`
 }
 
-export type AxisTab = 'plan' | 'herramientas' | 'conversacion'
+export type AxisTab = 'plan' | 'progreso' | 'herramientas' | 'conversacion'
 
+/** Qué hacer (Plan), cómo va (Cómo vas), consultas en cualquier momento (Herramientas) y la conversación (Chat). */
 const TABS: ReadonlyArray<{ key: AxisTab; label: string }> = [
-  { key: 'plan', label: 'Tu plan' },
+  { key: 'plan', label: 'Plan' },
+  { key: 'progreso', label: 'Cómo vas' },
   { key: 'herramientas', label: 'Herramientas' },
-  { key: 'conversacion', label: 'Conversación' },
+  { key: 'conversacion', label: 'Chat' },
 ]
 
 /**
@@ -155,19 +162,33 @@ const TABS: ReadonlyArray<{ key: AxisTab; label: string }> = [
  */
 let lastTab: AxisTab = 'plan'
 
-/** Para entrar en AXIS por una pestaña concreta (la pantalla «plan» es AXIS en «Tu plan»). */
+/** Para entrar en AXIS por una pestaña concreta (la pantalla «plan» es AXIS en «Plan»). */
 export function openAxisTab(tab: AxisTab) {
   lastTab = tab
 }
 
+/** Cada pestaña mide lo que su nombre: el fondo blanco se ajusta a la elegida («Herramientas» cabe en el móvil). */
 function AxisTabs({ value, onChange }: { value: AxisTab; onChange: (tab: AxisTab) => void }) {
+  const listRef = useRef<HTMLDivElement>(null)
+  const [box, setBox] = useState<{ left: number; width: number } | null>(null)
+  useLayoutEffect(() => {
+    const list = listRef.current
+    if (!list) return
+    const measure = () => {
+      const el = list.querySelector<HTMLElement>(`[data-tab="${value}"]`)
+      if (el) setBox({ left: el.offsetLeft, width: el.offsetWidth })
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(list)
+    return () => observer.disconnect()
+  }, [value])
   return (
-    <div role="tablist" aria-label="AXIS" className="relative isolate grid grid-cols-3 gap-1 rounded-full bg-muted p-1">
-      {/* Fondo blanco que se desliza a la pestaña elegida (un tercio sin el relleno ni los huecos). */}
+    <div ref={listRef} role="tablist" aria-label="AXIS" className="relative isolate flex gap-1 rounded-full bg-muted p-1">
       <span
         aria-hidden
-        className="slide-indicator pointer-events-none absolute inset-y-1 left-1 z-10 w-[calc((100%-16px)/3)] rounded-full bg-card shadow-[0_2px_10px_-6px_rgba(79,70,229,0.5)]"
-        style={{ transform: `translateX(calc(${TABS.findIndex((t) => t.key === value)} * (100% + 4px)))` }}
+        className="slide-indicator pointer-events-none absolute inset-y-1 left-0 z-10 rounded-full bg-card shadow-[0_2px_10px_-6px_rgba(79,70,229,0.5)]"
+        style={box ? { width: box.width, transform: `translateX(${box.left}px)` } : { opacity: 0 }}
       />
       {TABS.map((t) => {
         const active = t.key === value
@@ -176,12 +197,13 @@ function AxisTabs({ value, onChange }: { value: AxisTab; onChange: (tab: AxisTab
             key={t.key}
             type="button"
             role="tab"
+            data-tab={t.key}
             id={`axis-tab-${t.key}`}
             aria-selected={active}
             aria-controls={`axis-panel-${t.key}`}
             onClick={() => onChange(t.key)}
             className={cn(
-              'relative z-20 rounded-full py-2.5 text-[13.5px] font-bold transition-colors duration-200',
+              'relative z-20 flex-auto whitespace-nowrap rounded-full px-2 py-2.5 text-[12.5px] font-bold transition-colors duration-200 sm:text-[13.5px]',
               active ? 'text-axis-indigo' : 'text-muted-foreground',
             )}
           >
@@ -266,34 +288,27 @@ export function AxisScreen({ overview, onNavigate }: ScreenProps) {
 
   return (
     <div className="pb-8">
-      {/* Cabecera identidad AXIS */}
-      <div className="flex items-center justify-between px-5 pt-3">
-        <div className="flex items-center gap-2.5">
-          <AxisMark size={36} />
-          <div>
-            <p className="text-[17px] font-extrabold leading-none tracking-tight text-grafito">AXIS</p>
-            <p className="mt-1 text-[12px] font-medium text-muted-foreground">Tu consultor financiero</p>
-          </div>
-        </div>
-        <IconButton label="Ajustes" onClick={() => onNavigate('ajustes')}>
-          <SettingsIcon className="h-5 w-5" />
-        </IconButton>
-      </div>
-
-      {/* Saludo compacto: el símbolo de AXIS junto al saludo, sin ocupar media pantalla del móvil. */}
-      <div className="relative mt-3 flex items-center gap-4 px-5 pb-4 pt-2">
+      {/* Cabecera: una sola, con el símbolo de AXIS, el saludo y lo más importante en una frase. */}
+      <header className="relative px-5 pb-5 pt-4">
         <div
-          className="pointer-events-none absolute left-0 top-[-12px] h-[104px] w-[104px]"
+          aria-hidden
+          className="pointer-events-none absolute left-0 top-[-8px] h-[112px] w-[112px]"
           style={{ background: 'radial-gradient(closest-side, rgba(129,140,248,0.22), rgba(129,140,248,0))' }}
         />
-        <AxisMark size={56} className="relative shrink-0" />
-        <div className="relative min-w-0">
-          <h1 className="text-[22px] font-extrabold leading-tight tracking-tight text-grafito">{greeting()}</h1>
-          <p className="mt-0.5 text-[12.5px] font-medium leading-snug text-muted-foreground text-pretty">{axisHeadline(axis)}</p>
+        <div className="relative flex items-center gap-3">
+          <AxisMark size={44} className="shrink-0" />
+          <div className="min-w-0 flex-1">
+            <h1 className="text-[22px] font-extrabold leading-tight tracking-tight text-grafito">{greeting()}</h1>
+            <p className="text-[12px] font-semibold text-muted-foreground">AXIS · tu consultor financiero</p>
+          </div>
+          <IconButton label="Ajustes" onClick={() => onNavigate('ajustes')}>
+            <SettingsIcon className="h-5 w-5" />
+          </IconButton>
         </div>
-      </div>
+        <p className="relative mt-4 rounded-2xl bg-axis-soft px-4 py-3 text-[13px] font-semibold leading-snug text-axis-indigo text-pretty lg:max-w-[560px]">{axisHeadline(axis)}</p>
+      </header>
 
-      <div className="px-5 lg:max-w-[520px]">
+      <div className="px-5 lg:max-w-[560px]">
         <AxisTabs value={tab} onChange={setTab} />
       </div>
 
@@ -315,13 +330,13 @@ export function AxisScreen({ overview, onNavigate }: ScreenProps) {
         <div id="axis-panel-herramientas" role="tabpanel" aria-labelledby="axis-tab-herramientas" className="content-swap mt-5 px-5">
           <ToolsPanel overview={overview} onNavigate={navigate} />
         </div>
+      ) : tab === 'progreso' ? (
+        <div id="axis-panel-progreso" role="tabpanel" aria-labelledby="axis-tab-progreso" className="content-swap mt-5 px-5">
+          <ProgressPanel overview={overview} onNavigate={navigate} insight={insight} />
+        </div>
       ) : (
-        <div id="axis-panel-plan" role="tabpanel" aria-labelledby="axis-tab-plan" className="content-swap mt-5 space-y-5 px-5">
-          <PlanPanel
-            overview={overview}
-            onNavigate={navigate}
-            insight={insight}
-          />
+        <div id="axis-panel-plan" role="tabpanel" aria-labelledby="axis-tab-plan" className="content-swap mt-5 px-5">
+          <PlanPanel overview={overview} onNavigate={navigate} />
         </div>
       )}
     </div>

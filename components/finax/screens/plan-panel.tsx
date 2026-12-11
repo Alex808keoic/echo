@@ -5,6 +5,7 @@ import { useMonthReview, usePlanChecklist, type PlanChecklist } from '@/hooks/us
 import type { MonthReview, ReviewVerdict } from '@/lib/axis/plan/review'
 import type { SleeveKey } from '@/lib/axis/plan/mix'
 import { useSheet } from '../sheet'
+import { ChevronDown } from '../icons'
 import { PositionForm } from '../forms/position-form'
 import type { AllocationPlan } from '@/lib/axis/plan/allocation'
 import { describeStep, forecastCaption, PLAN_DISCLAIMER, planSegments, SLEEVE_EXPLANATION, type SegmentKind, type StepAction } from '@/lib/axis/plan/describe'
@@ -49,30 +50,56 @@ const SEGMENT_COLOR: Record<SegmentKind, string> = {
   debt: 'bg-grafito',
 }
 
-interface PlanPanelProps extends Pick<ScreenProps, 'overview' | 'onNavigate'> {
-  /** Lo que AXIS lee en tus números: va después de los pasos, como explicación (nunca otra recomendación). */
-  insight?: ReactNode
-}
-
-/**
- * «Tu plan»: qué hacer cada mes con lo que ahorras (`buildAllocationPlan`).
- * Es la pestaña principal de AXIS: la única recomendación que da. Calculado en
- * el dispositivo, sin IA ni mercado. Las únicas escrituras son crear el «Fondo
- * de emergencia» o ponerlo el primero, siempre con confirmación.
- */
-export function PlanPanel({ overview, onNavigate, insight }: PlanPanelProps) {
+/** Lo que comparten «Plan» y «Cómo vas»: el plan, la lista del mes, la revisión y las señales del mercado. */
+function usePlanData(overview: ScreenProps['overview']) {
   const result = useAllocationPlan(overview)
-  const cushion = useCushionActions()
   const checklist = usePlanChecklist(result?.plan, result?.decision.context.objectives, overview?.positions)
   const review = useMonthReview(overview?.axisSnapshot, result?.plan, checklist)
   const memories = useLiveQuery(listUserMemories, [], undefined)
   const market = useMarketSignals(overview, result?.plan)
-  if (!result || !overview || memories === undefined)
-    return (
-      <FinancialCard>
-        <p className="text-[13.5px] font-medium leading-snug text-muted-foreground">Preparando tu plan…</p>
-      </FinancialCard>
-    )
+  return { result, checklist, review, memories, market }
+}
+
+function Preparing() {
+  return (
+    <FinancialCard>
+      <p className="text-[13.5px] font-medium leading-snug text-muted-foreground">Preparando tu plan…</p>
+    </FinancialCard>
+  )
+}
+
+/** Título de sección: pequeño y discreto, para ordenar sin competir con las tarjetas. */
+function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 px-1">
+      <h2 className="text-[12px] font-bold uppercase tracking-[0.08em] text-muted-foreground">{children}</h2>
+      {aside}
+    </div>
+  )
+}
+
+function Disclaimer() {
+  return (
+    <p className="flex gap-2.5 rounded-2xl bg-muted px-4 py-3 text-[12px] font-medium leading-snug text-muted-foreground text-pretty">
+      <AxisMark size={16} className="mt-0.5 shrink-0" />
+      <span>{PLAN_DISCLAIMER}</span>
+    </p>
+  )
+}
+
+/**
+ * «Plan»: qué hacer este mes con lo que ahorras (`buildAllocationPlan`). Es la
+ * pestaña principal de AXIS y la única recomendación que da. Calculado en el
+ * dispositivo, sin IA ni mercado. Las únicas escrituras son crear el «Fondo de
+ * emergencia» o ponerlo el primero, siempre con confirmación.
+ *
+ * Orden (2026-12-11): primero «Este mes» (cifras, lo que hay que hacer y los avisos) y después «Paso a paso»
+ * (el detalle). En el ordenador, cada bloque en su columna; el seguimiento vive en «Cómo vas».
+ */
+export function PlanPanel({ overview, onNavigate }: Pick<ScreenProps, 'overview' | 'onNavigate'>) {
+  const { result, checklist, memories, market } = usePlanData(overview)
+  const cushion = useCushionActions()
+  if (!result || !overview || memories === undefined) return <Preparing />
   const { plan, decision } = result
   const objectives = decision.context.objectives
 
@@ -106,87 +133,147 @@ export function PlanPanel({ overview, onNavigate, insight }: PlanPanelProps) {
   }
 
   return (
-    <div className="desk-flow space-y-5">
-      {/* Primero lo de este mes; después, en «Cómo vas», el seguimiento. Las herramientas viven en su pestaña. */}
-      {checklist && checklist.items.length > 0 && <MonthChecklist checklist={checklist} positions={overview?.positions ?? []} />}
+    <div className="space-y-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
+      <section aria-label="Este mes" className="space-y-3">
+        <SectionTitle>Este mes</SectionTitle>
+        {plan.monthly && <MonthlySummary plan={plan} />}
+        {checklist && checklist.items.length > 0 && <MonthChecklist checklist={checklist} positions={overview.positions} />}
+        {checklist && !checklist.checkedIn && <MonthCheckIn checklist={checklist} memories={memories} onSimulate={() => onNavigate('simulador')} />}
+        {market.signals.length > 0 && <MarketSignalsCard signals={market.signals} onDebts={() => onNavigate('deudas')} />}
+      </section>
 
-      {plan.monthly && <MonthlySummary plan={plan} />}
-
-      <ol className="space-y-3">
-        {plan.steps.map((step, i) => {
-          const view = describeStep(step, plan, objectives)
-          const why = stepReasons(step, plan, decision.profile.fields)
-          return (
+      <section aria-label="Paso a paso" className="space-y-3">
+        <SectionTitle aside={<span className="text-[12px] font-semibold text-muted-foreground tabular-nums">{plan.steps.length === 1 ? '1 paso' : `${plan.steps.length} pasos`}</span>}>
+          Paso a paso
+        </SectionTitle>
+        <ol className="space-y-3">
+          {plan.steps.map((step, i) => (
             <li key={`${step.kind}-${i}`}>
-              <FinancialCard className="space-y-2">
-                <div className="flex gap-3">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted text-[12.5px] font-bold text-grafito">{i + 1}</span>
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <p className="text-[14.5px] font-bold leading-snug text-grafito text-pretty">{view.title}</p>
-                    {view.detail && <p className="text-[12.5px] font-medium leading-snug text-muted-foreground text-pretty">{view.detail}</p>}
-                    {view.note && <p className="rounded-xl bg-axis-soft px-3 py-2 text-[12.5px] font-semibold leading-snug text-axis-indigo text-pretty">{view.note}</p>}
-                    {view.warning && <p className="rounded-xl bg-negative/8 px-3 py-2 text-[12.5px] font-semibold leading-snug text-negative text-pretty">{view.warning}</p>}
-                  </div>
-                </div>
-                {(step.kind === 'invest-long-term' || step.kind === 'idle-money' || step.kind === 'invest-goal-money' || step.kind === 'invest-for-goals') && step.mix.length > 0 && (
-                  <ul className="space-y-2 rounded-xl bg-muted px-3 py-2.5">
-                    {/* Tras una caída fuerte, lo que se invierte ya (la mitad del dinero parado). */}
-                    {(step.kind === 'idle-money' && step.boost ? step.boost.mix : step.mix).map((p) => (
-                      <li key={p.key} className="space-y-0.5">
-                        <p className="flex items-baseline justify-between gap-3 text-[12.5px] font-bold text-grafito">
-                          <span className="min-w-0">
-                            {p.label} · {p.pct} %
-                          </span>
-                          <span className="whitespace-nowrap tabular-nums">
-                            {formatCents(p.cents)}
-                            {step.kind === 'invest-long-term' || step.kind === 'invest-for-goals' ? '/mes' : ''}
-                          </span>
-                        </p>
-                        <p className="text-[12px] font-medium leading-snug text-grafito/75 text-pretty">{SLEEVE_EXPLANATION[p.key]}</p>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {why.length > 0 && (
-                  <details className="rounded-xl border border-border px-3">
-                    <summary className="cursor-pointer py-2.5 text-[12.5px] font-semibold text-axis-indigo">¿Por qué?</summary>
-                    <ul className="list-disc space-y-1 pb-2.5 pl-4 text-[12px] font-medium leading-snug text-grafito/80 text-pretty">
-                      {why.map((w) => (
-                        <li key={w}>{w}</li>
-                      ))}
-                    </ul>
-                  </details>
-                )}
-                {view.action && (
-                  <Button variant={i === 0 ? 'primary' : 'secondary'} fullWidth onClick={() => act(view.action!.kind)}>
-                    {view.action.label}
-                  </Button>
-                )}
-              </FinancialCard>
+              <StepCard step={step} index={i} plan={plan} objectives={objectives} fields={decision.profile.fields} onAction={act} />
             </li>
-          )
-        })}
-      </ol>
-
-      {market.signals.length > 0 && <MarketSignalsCard signals={market.signals} onDebts={() => onNavigate('deudas')} />}
-
-      {checklist && !checklist.checkedIn && <MonthCheckIn checklist={checklist} memories={memories} onSimulate={() => onNavigate('simulador')} />}
-
-      <h2 className="pt-2 text-[17px] font-bold tracking-tight text-grafito">Cómo vas</h2>
-
-      {review && <MonthReviewCard review={review} onStats={() => onNavigate('estadisticas')} />}
-
-      {insight}
-
-      <ProjectionCard plan={plan} context={decision.context} safeRatePct={market.safeRatePct} longHorizon={decision.profile.fields.horizon === 'long'} />
-
-      <YearReviewCard overview={overview} plan={plan} memories={memories} onStats={() => onNavigate('estadisticas')} />
-
-      <p className="flex gap-2.5 rounded-2xl bg-muted px-4 py-3 text-[12px] font-medium leading-snug text-muted-foreground text-pretty">
-        <AxisMark size={16} className="mt-0.5 shrink-0" />
-        <span>{PLAN_DISCLAIMER}</span>
-      </p>
+          ))}
+        </ol>
+        <Disclaimer />
+      </section>
     </div>
+  )
+}
+
+/**
+ * «Cómo vas»: el seguimiento, separado de lo que hay que hacer. La revisión del mes pasado, lo que AXIS lee en tus
+ * números (explicación, nunca otra recomendación), cómo podría crecer tu patrimonio y el resumen del año.
+ */
+export function ProgressPanel({ overview, onNavigate, insight }: Pick<ScreenProps, 'overview' | 'onNavigate'> & { insight: ReactNode }) {
+  const { result, review, memories, market } = usePlanData(overview)
+  if (!result || !overview || memories === undefined) return <Preparing />
+  const { plan, decision } = result
+  return (
+    <div className="space-y-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
+      <section aria-label="Tu situación" className="space-y-3">
+        <SectionTitle>Tu situación</SectionTitle>
+        {review && <MonthReviewCard review={review} onStats={() => onNavigate('estadisticas')} />}
+        {insight}
+      </section>
+      <section aria-label="Hacia delante" className="space-y-3">
+        <SectionTitle>Hacia delante</SectionTitle>
+        <ProjectionCard plan={plan} context={decision.context} safeRatePct={market.safeRatePct} longHorizon={decision.profile.fields.horizon === 'long'} />
+        <YearReviewCard overview={overview} plan={plan} memories={memories} onStats={() => onNavigate('estadisticas')} />
+        <Disclaimer />
+      </section>
+    </div>
+  )
+}
+
+const SLEEVE_COLOR: Record<SleeveKey, string> = { 'global-equity': 'bg-axis-blue', bonds: 'bg-axis-indigo', risky: 'bg-negative' }
+
+/**
+ * Un paso del plan. A la vista: qué hacer, el aviso si lo hay, el reparto en una línea por parte y el botón. Dentro
+ * de «¿Por qué?»: las razones y qué es cada parte del reparto.
+ */
+function StepCard({
+  step,
+  index,
+  plan,
+  objectives,
+  fields,
+  onAction,
+}: {
+  step: AllocationPlan['steps'][number]
+  index: number
+  plan: AllocationPlan
+  objectives: FinancialContext['objectives']
+  fields: Parameters<typeof stepReasons>[2]
+  onAction: (kind: StepAction) => void
+}) {
+  const view = describeStep(step, plan, objectives)
+  const why = stepReasons(step, plan, fields)
+  const hasMix = (step.kind === 'invest-long-term' || step.kind === 'idle-money' || step.kind === 'invest-goal-money' || step.kind === 'invest-for-goals') && step.mix.length > 0
+  // Tras una caída fuerte, lo que se invierte ya (la mitad del dinero parado).
+  const mix = hasMix ? (step.kind === 'idle-money' && step.boost ? step.boost.mix : step.mix) : []
+  const perMonth = step.kind === 'invest-long-term' || step.kind === 'invest-for-goals'
+  return (
+    <FinancialCard className="space-y-3">
+      <div className="flex gap-3">
+        <span
+          className={cn(
+            'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[12.5px] font-bold',
+            index === 0 ? 'bg-axis-indigo text-white' : 'bg-axis-soft text-axis-indigo',
+          )}
+        >
+          {index + 1}
+        </span>
+        <div className="min-w-0 flex-1 space-y-1">
+          <p className="text-[14.5px] font-bold leading-snug text-grafito text-pretty">{view.title}</p>
+          {view.detail && <p className="text-[12.5px] font-medium leading-snug text-muted-foreground text-pretty">{view.detail}</p>}
+        </div>
+      </div>
+      {view.warning && <p className="rounded-xl bg-negative/8 px-3 py-2 text-[12.5px] font-semibold leading-snug text-negative text-pretty">{view.warning}</p>}
+      {view.note && <p className="rounded-xl bg-axis-soft px-3 py-2 text-[12.5px] font-semibold leading-snug text-axis-indigo text-pretty">{view.note}</p>}
+      {mix.length > 0 && (
+        <ul className="divide-y divide-border rounded-xl bg-muted px-3">
+          {mix.map((p) => (
+            <li key={p.key} className="flex items-center justify-between gap-3 py-2 text-[12.5px] font-semibold text-grafito">
+              <span className="flex min-w-0 items-center gap-2">
+                <span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', SLEEVE_COLOR[p.key])} />
+                <span className="min-w-0">{p.label}</span>
+                <span className="text-muted-foreground tabular-nums">{p.pct} %</span>
+              </span>
+              <span className="whitespace-nowrap font-bold tabular-nums">
+                {formatCents(p.cents)}
+                {perMonth ? '/mes' : ''}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {(why.length > 0 || mix.length > 0) && (
+        <details className="group rounded-xl border border-border px-3">
+          <summary className="flex cursor-pointer list-none items-center justify-between py-2.5 text-[12.5px] font-semibold text-axis-indigo [&::-webkit-details-marker]:hidden">
+            ¿Por qué?
+            <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="space-y-2.5 pb-3">
+            {why.length > 0 && (
+              <ul className="list-disc space-y-1 pl-4 text-[12px] font-medium leading-snug text-grafito/80 text-pretty">
+                {why.map((w) => (
+                  <li key={w}>{w}</li>
+                ))}
+              </ul>
+            )}
+            {mix.map((p) => (
+              <p key={p.key} className="text-[12px] font-medium leading-snug text-grafito/80 text-pretty">
+                <span className="font-bold text-grafito">{p.label}:</span> {SLEEVE_EXPLANATION[p.key]}
+              </p>
+            ))}
+          </div>
+        </details>
+      )}
+      {view.action && (
+        <Button variant={index === 0 ? 'primary' : 'secondary'} fullWidth onClick={() => onAction(view.action!.kind)}>
+          {view.action.label}
+        </Button>
+      )}
+    </FinancialCard>
   )
 }
 
@@ -231,7 +318,7 @@ function MonthChecklist({ checklist, positions }: { checklist: PlanChecklist; po
           )
         })}
       </ul>
-      <p className="text-[11.5px] font-medium leading-snug text-muted-foreground text-pretty">Marcar un paso no mueve dinero: es para que lleves la cuenta. Abajo tienes el detalle y el porqué de cada uno.</p>
+      <p className="text-[11.5px] font-medium leading-snug text-muted-foreground text-pretty">Marcar un paso no mueve dinero: es para que lleves la cuenta. El detalle y el porqué, en «Paso a paso».</p>
     </FinancialCard>
   )
 }
@@ -296,7 +383,7 @@ function MonthCheckIn({ checklist, memories, onSimulate }: { checklist: PlanChec
           Nada
         </Button>
         <Button fullWidth onClick={reviewProfile}>
-          Revisar mi perfil
+          Revisar perfil
         </Button>
       </div>
       <button type="button" onClick={onSimulate} className="tap text-[12.5px] font-semibold text-axis-indigo underline-offset-2 hover:underline">
@@ -350,7 +437,7 @@ function YearReviewCard({ overview, plan, memories, onStats }: { overview: Finan
           Ver tus gastos
         </Button>
         <Button variant={r.profileStale ? 'primary' : 'secondary'} fullWidth onClick={() => open('Tu perfil', <ProfileForm memories={memories} onDone={close} />)}>
-          {r.profileStale ? 'Repetir mi perfil' : 'Ver mi perfil'}
+          {r.profileStale ? 'Repetir perfil' : 'Ver perfil'}
         </Button>
       </div>
     </FinancialCard>

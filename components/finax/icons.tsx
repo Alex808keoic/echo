@@ -113,6 +113,14 @@ export function ChevronRight(props: IconProps) {
   )
 }
 
+export function ChevronDown(props: IconProps) {
+  return (
+    <Base {...props}>
+      <path d="m6 9 6 6 6-6" />
+    </Base>
+  )
+}
+
 export function ArrowUpRight(props: IconProps) {
   return (
     <Base {...props}>
