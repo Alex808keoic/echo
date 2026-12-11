@@ -129,6 +129,13 @@ describe('lo habitual de cada mes para AXIS (D-029 de AXIS)', () => {
     assert.equal(october.incomeCents, 0)
   })
 
+  it('la semana tampoco cuenta como gasto habitual lo que te devolvieron, como el mes (D-035 de AXIS)', () => {
+    const movements = [movement('2026-10-20', 'gasto', 30, { motivo: 'Cena' }), movement('2026-10-20', 'gasto', 10), movement('2026-10-28', 'ingreso', 20, { category: 'Deuda', motivo: 'Cena' })]
+    const week = buildWeeklySnapshots(input({ movements })).find((s) => s.weekStart === '2026-10-19')!
+    assert.equal(week.metrics.expense_habitual_cents?.value, 2000)
+    assert.equal(week.metrics.expense_cents?.value, 4000)
+  })
+
   it('solo viaja en la semana en curso y si se comparten ingresos y gastos', () => {
     const movements = [movement('2026-09-01', 'ingreso', 1500), movement('2026-10-27', 'gasto', 5)]
     const weeks = buildWeeklySnapshots(input({ movements }))

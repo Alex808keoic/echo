@@ -42,7 +42,7 @@ function sum(list: readonly Movement[]): number {
   return list.reduce((total, m) => total + m.amountCents, 0)
 }
 
-function weekMetrics(weekStart: string, input: SnapshotInput): Partial<Record<FinaxMetric, MetricValue>> {
+function weekMetrics(weekStart: string, input: SnapshotInput, reimbursed: ReadonlyMap<string, number>): Partial<Record<FinaxMetric, MetricValue>> {
   const { data, today } = input
   const weekEnd = shiftedISO(weekStart, 6)
   const isCurrent = weekStart === mondayOf(today)
@@ -53,7 +53,9 @@ function weekMetrics(weekStart: string, input: SnapshotInput): Partial<Record<Fi
   const all: Record<FinaxMetric, () => MetricValue> = {
     income_cents: () => ({ value: sum(inWeek.filter((m) => m.type === 'ingreso')) }),
     expense_cents: () => ({ value: sum(expenses) }),
-    expense_habitual_cents: () => ({ value: sum(expenses.filter((m) => !isOneOff(m))) }),
+    // Como el mes (`monthlyHabitual`): lo que te devolvieron de un gasto no es gasto tuyo. Sin restarlo, AXIS veía 60 € a la semana
+    // en noviembre cuando el mes decía 28 € (D-035 de AXIS).
+    expense_habitual_cents: () => ({ value: Math.max(0, sum(expenses.filter((m) => !isOneOff(m))) - expenses.reduce((t, m) => t + (isOneOff(m) ? 0 : reimbursed.get(m.id) ?? 0), 0)) }),
     wealth_cents: () => {
       // La misma curva que la gráfica de patrimonio: su último punto dentro de la semana.
       const points = buildWealthSeries(data.initialBalanceCents, data.movements, data.positions, today).filter((p) => p.date <= weekEnd)
@@ -136,6 +138,7 @@ export function monthlyHabitualOf(movements: readonly Movement[], today: string)
 
 export function buildWeeklySnapshots(input: SnapshotInput): Snapshot[] {
   const current = mondayOf(input.today)
+  const reimbursed = reimbursedExpenses(input.data.movements.filter((m) => m.date <= input.today))
   const snapshots: Snapshot[] = []
   for (let week = firstWeek(input); week <= current; week = shiftedISO(week, 7)) {
     snapshots.push({
@@ -145,7 +148,7 @@ export function buildWeeklySnapshots(input: SnapshotInput): Snapshot[] {
       weekStart: week,
       complete: shiftedISO(week, 6) < input.today,
       generatedAt: input.generatedAt,
-      metrics: weekMetrics(week, input),
+      metrics: weekMetrics(week, input, reimbursed),
       goals: week === current ? currentGoals(input) : [],
       // La gráfica de patrimonio de Finax, punto por punto, para que AXIS dibuje exactamente la misma.
       ...(week === current && input.metrics.includes('wealth_cents')
