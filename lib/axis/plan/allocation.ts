@@ -232,8 +232,11 @@ export type PlanStep =
     }
   /** La prioridad que declaraste no va la primera del reparto (después del colchón). */
   | { kind: 'follow-priority'; objectiveId: string; rank: number; aheadIds: string[] }
-  /** Notas de AXIS que el plan todavía no puede usar: hay que convertirlas en datos o descartarlas. */
-  | { kind: 'review-notes'; count: number }
+  /**
+   * Notas de AXIS (`note-auto.ts`): `count`, las que no entiende; `suggestions`, las que chocan con una respuesta de
+   * «Tu perfil»; `estimated`, las que ya cuentan con un importe que AXIS ha estimado (solo informativo).
+   */
+  | { kind: 'review-notes'; count: number; suggestions?: Array<{ noteId: string; text: string }>; estimated?: number }
   /** Datos que parecen mal apuntados (`plan/data-checks.ts`): se avisa y decide el usuario; nunca cambia importes. */
   | { kind: 'check-data'; issues: DataIssue[] }
   /**
@@ -513,6 +516,10 @@ function overspendsUsualIncome(current: PeriodStats, closedMonths: readonly Clos
 export interface PlanOptions {
   /** Notas de AXIS (memorias sin dato) que el usuario no ha convertido ni descartado. Solo las conoce el dispositivo. */
   pendingNotes?: number
+  /** Notas que chocan con una respuesta tuya de «Tu perfil» (`noteCounts`). */
+  noteSuggestions?: Array<{ noteId: string; text: string }>
+  /** Notas que ya cuentan con un importe estimado por AXIS. */
+  estimatedNotes?: number
   /** Datos que parecen mal apuntados (`checkData`). Solo los conoce el dispositivo: el contexto no lleva los movimientos. */
   dataIssues?: DataIssue[]
   /** Inflación de referencia (plan/inflation.ts): solo cambia textos, nunca importes. */
@@ -575,7 +582,16 @@ function buildPlanCore(decision: AxisDecision, options: PlanOptions): Allocation
   // Datos que parecen mal apuntados y notas sin convertir: van en todos los planes, también en los bloqueados.
   const notesStep: PlanStep[] = [
     ...(options.dataIssues && options.dataIssues.length > 0 ? [{ kind: 'check-data' as const, issues: options.dataIssues }] : []),
-    ...(options.pendingNotes && options.pendingNotes > 0 ? [{ kind: 'review-notes' as const, count: options.pendingNotes }] : []),
+    ...((options.pendingNotes ?? 0) > 0 || (options.noteSuggestions?.length ?? 0) > 0 || (options.estimatedNotes ?? 0) > 0
+      ? [
+          {
+            kind: 'review-notes' as const,
+            count: options.pendingNotes ?? 0,
+            ...(options.noteSuggestions && options.noteSuggestions.length > 0 ? { suggestions: options.noteSuggestions } : {}),
+            ...(options.estimatedNotes ? { estimated: options.estimatedNotes } : {}),
+          },
+        ]
+      : []),
   ]
   const ids = new Set(decision.signals.map((s) => s.id))
   const noLongTerm = (reason: LongTermReason) => ({ pct: 0, monthlyCents: 0, reason })

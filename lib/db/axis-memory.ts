@@ -14,6 +14,7 @@
 import type { AxisAnalysis, AxisMemory } from '../axis/types'
 import { memoriesForModel } from '../axis/chat/memory'
 import { profileFactsOf } from '../axis/profile/derive'
+import { noteProfileFacts, readNotesForPlan } from '../axis/plan/note-auto'
 import { db } from './db'
 
 export const AXIS_MEMORY_KEY = 'memory' as const
@@ -28,7 +29,8 @@ export interface AxisMemoryEntry {
 export async function getAxisMemory(): Promise<AxisMemory | null> {
   const [entry, userMemories] = await Promise.all([db.axisMemory.get(AXIS_MEMORY_KEY), db.axisMemories.toArray()])
   if (!entry && userMemories.length === 0) return null
-  const profileFacts = profileFactsOf(userMemories)
+  // Más los datos de perfil que aportan tus notas, solo donde no respondiste nada en «Tu perfil» (2026-12-11).
+  const profileFacts = [...profileFactsOf(userMemories), ...noteProfileFacts(readNotesForPlan({ memories: userMemories, now: Date.now() }))]
   return {
     ...(entry?.memory ?? {}),
     ...(userMemories.length > 0 ? { userMemories: memoriesForModel(userMemories) } : {}),

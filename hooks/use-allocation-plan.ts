@@ -4,7 +4,7 @@ import { useMemo } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { buildFinancialContext } from '@/lib/axis/context'
 import { decide } from '@/lib/axis/core/decision'
-import { pendingPlanNotes } from '@/lib/axis/chat/memory'
+import { noteCounts } from '@/lib/axis/plan/note-auto'
 import { buildAllocationPlan, type AllocationPlan } from '@/lib/axis/plan/allocation'
 import { checkPlan } from '@/lib/axis/plan/invariants'
 import { checkData } from '@/lib/axis/plan/data-checks'
@@ -32,7 +32,8 @@ export function useAllocationPlan(overview: FinancialOverview | undefined): { pl
     // Datos que parecen mal apuntados: solo el dispositivo tiene los movimientos (el contexto no los lleva).
     const { movements, recurring, objectives } = overview.axisSnapshot
     const dataIssues = checkData({ movements, recurring, objectives, memories, asOf: decision.context.asOf })
-    const plan = buildAllocationPlan(decision, { pendingNotes: pendingPlanNotes(memories).length, dataIssues, ...marketPlanOptions(market) })
+    const notes = noteCounts(overview.noteUses)
+    const plan = buildAllocationPlan(decision, { pendingNotes: notes.unread, noteSuggestions: notes.suggestions, estimatedNotes: notes.estimated, dataIssues, ...marketPlanOptions(market) })
     // En desarrollo, las reglas de asesor sobre el plan real: cualquier incoherencia sale en la consola.
     if (process.env.NODE_ENV !== 'production') {
       const violations = checkPlan(plan, decision)

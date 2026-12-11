@@ -157,7 +157,7 @@ export function memoryUsage(fact: MemoryFact | undefined, planIgnored = false, p
       if (planChange) return `Ya cuenta en tu plan: ${planChange.charAt(0).toLowerCase()}${planChange.slice(1)}${/[.!?]$/.test(planChange) ? '' : '.'} AXIS también la usa como contexto cuando conversa contigo.`
       return planIgnored
         ? 'AXIS puede usar esta información como contexto cuando conversa contigo. Has indicado que no cuenta para tu plan.'
-        : 'AXIS puede usar esta información como contexto cuando conversa contigo, pero tu plan no cambia con texto libre: conviértela en un dato para que cuente.'
+        : 'AXIS la usa como contexto cuando conversa contigo y la interpreta para tu plan: si entiende qué cambia, cuenta sola.'
     case 'recurringIncome':
       return 'AXIS lo usa como previsión: estima cuánto tardarías en alcanzar tus objetivos y te avisa si en el mes no hay ingresos registrados. Mientras te falten meses con datos, tu plan lo usa para un plan provisional. No se suma a tu saldo ni a tus ingresos registrados; cuando recibas el dinero, regístralo en Movimientos.'
     case 'minLiquidity':

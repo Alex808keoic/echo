@@ -18,6 +18,7 @@ import { MemoryForm } from '../forms/memory-form'
 import { ConvertNoteForm } from '../forms/convert-note-form'
 import { NoteImpact } from '../note-impact'
 import { useFinancialOverview } from '@/hooks/use-financial-overview'
+import { NOTE_USE_LABEL, type NoteUse } from '@/lib/axis/plan/note-auto'
 import { ProfileForm } from '../forms/profile-form'
 import { deriveProfile } from '@/lib/axis/profile/derive'
 import { answeredCount, PROFILE_QUESTIONS } from '@/lib/axis/profile/questionnaire'
@@ -88,7 +89,17 @@ export function MemoryScreen({ onBack }: ScreenProps) {
       ) : (
         <>
           {facts.length > 0 && <Section title="Datos que tengo en cuenta" items={facts} onEdit={openEdit} onDelete={confirmDelete} />}
-          {notes.length > 0 && <Section title="Notas" items={notes} onEdit={openEdit} onDelete={confirmDelete} onConvert={openConvert} onTogglePlan={togglePlan} />}
+          {notes.length > 0 && (
+            <Section
+              title="Notas"
+              items={notes}
+              onEdit={openEdit}
+              onDelete={confirmDelete}
+              onConvert={openConvert}
+              onTogglePlan={togglePlan}
+              noteUses={new Map((overview?.noteUses ?? []).map((u) => [u.noteId, u]))}
+            />
+          )}
           <Button variant="secondary" fullWidth onClick={openNew} icon={<PlusIcon className="h-4 w-4" />}>
             Añadir memoria
           </Button>
@@ -114,24 +125,46 @@ interface SectionProps {
   /** Solo en las notas: convertirlas en un dato para el plan, o marcar que no cuentan. */
   onConvert?: (m: UserMemory) => void
   onTogglePlan?: (m: UserMemory) => void
+  /** Qué hace AXIS con cada nota (2026-12-11: las que entiende cuentan solas). */
+  noteUses?: ReadonlyMap<string, NoteUse>
 }
 
-function Section({ title, items, onEdit, onDelete, onConvert, onTogglePlan }: SectionProps) {
+const NOTE_USE_TONE: Record<NoteUse['status'], string> = {
+  applied: 'bg-finax-soft text-finax-dark',
+  matches: 'bg-finax-soft text-finax-dark',
+  suggests: 'bg-axis-soft text-axis-indigo',
+  context: 'bg-muted text-muted-foreground',
+  unread: 'bg-negative/8 text-negative',
+}
+
+/** El botón de cada nota: decirle qué es si no la entiende, o confirmar el importe que ha estimado. */
+const NOTE_ACTION: Partial<Record<NoteUse['status'], string>> = { unread: 'Decirle qué es', applied: 'Confirmar o ajustar' }
+
+function Section({ title, items, onEdit, onDelete, onConvert, onTogglePlan, noteUses }: SectionProps) {
   return (
     <section>
       <h2 className="mb-3 text-[17px] font-bold tracking-tight text-grafito">{title}</h2>
       <ul className="space-y-3">
-        {items.map((v) => (
+        {items.map((v) => {
+          const use = noteUses?.get(v.memory.id)
+          const action = use ? NOTE_ACTION[use.status] : 'Usar en tu plan'
+          return (
           <li key={v.memory.id}>
             <FinancialCard className="space-y-2">
               <p className="text-[14px] font-bold leading-snug text-grafito text-pretty">{v.title}</p>
               <p className="text-[11.5px] font-semibold text-muted-foreground">
                 {v.sourceLabel} · {memoryDate(v.memory)}
               </p>
-              <p className="text-[12.5px] font-medium leading-snug text-grafito/75 text-pretty">{v.usage}</p>
-              {onConvert && v.memory.planIgnored !== true && v.memory.planChange === undefined && (
+              {use && (
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className={`rounded-full px-2.5 py-0.5 text-[11.5px] font-bold ${NOTE_USE_TONE[use.status]}`}>{NOTE_USE_LABEL[use.status]}</span>
+                  {use.title && <span className="text-[12px] font-semibold text-grafito">{use.title}</span>}
+                </p>
+              )}
+              <p className="text-[12.5px] font-medium leading-snug text-grafito/75 text-pretty">{use ? use.summary : v.usage}</p>
+              {onConvert && action && v.memory.planIgnored !== true && v.memory.planChange === undefined && (
                 <Button variant="secondary" fullWidth onClick={() => onConvert(v.memory)}>
-                  Usar en tu plan
+                  {action}
                 </Button>
               )}
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">
@@ -156,7 +189,8 @@ function Section({ title, items, onEdit, onDelete, onConvert, onTogglePlan }: Se
               </div>
             </FinancialCard>
           </li>
-        ))}
+          )
+        })}
       </ul>
     </section>
   )

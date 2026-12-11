@@ -499,13 +499,29 @@ export function describeStep(step: PlanStep, plan: AllocationPlan, contextObject
         note: 'Mientras tanto, tu plan no mete dinero nuevo en la parte arriesgada. Lo diversificado sigue igual.',
         action: { kind: 'review-investments', label: 'Ver mis inversiones' },
       }
-    case 'review-notes':
+    case 'review-notes': {
+      // Desde el 2026-12-11 las notas cuentan solas (`note-auto.ts`): aquí solo queda lo que necesita al usuario.
+      const suggestions = step.suggestions ?? []
+      if (step.count > 0)
+        return {
+          title: step.count === 1 ? 'AXIS no entiende 1 de tus notas' : `AXIS no entiende ${step.count} de tus notas`,
+          detail: 'Las demás ya cuentan en tu plan. Dile qué es cada una (un imprevisto, un gasto que viene, un cambio de ingresos…) o márcala como que no cuenta.',
+          ...(suggestions.length > 0 ? { note: `Además, ${suggestions.length === 1 ? 'una nota no cuadra' : `${suggestions.length} notas no cuadran`} con «Tu perfil»: revísalo.` } : {}),
+          action: { kind: 'review-memories', label: 'Ver notas' },
+        }
+      if (suggestions.length > 0)
+        return {
+          title: suggestions.length === 1 ? 'Una nota no cuadra con tu perfil' : `${suggestions.length} notas no cuadran con tu perfil`,
+          detail: `${suggestions.map((s) => `${s.text}.`).join(' ')} AXIS no cambia tus respuestas por su cuenta: si ha cambiado, actualízalo.`,
+          action: { kind: 'answer-profile', label: 'Revisar mi perfil' },
+        }
+      const n = step.estimated ?? 0
       return {
-        title: step.count === 1 ? 'Tienes 1 nota que tu plan todavía no usa' : `Tienes ${step.count} notas que tu plan todavía no usa`,
-        detail:
-          'El plan solo cambia con datos concretos, no con texto libre. Convierte cada nota en un dato (ingreso, mínimo líquido, plazo, riesgo…) o en un objetivo para que cuente; si alguna no tiene que ver con tu dinero, márcala como que no cuenta.',
-        action: { kind: 'review-memories', label: 'Revisar notas' },
+        title: n === 1 ? 'Tu plan cuenta 1 nota con un importe estimado' : `Tu plan cuenta ${n} notas con importes estimados`,
+        detail: 'AXIS ha puesto un importe típico porque la nota no lo decía. Si sabes el real, apúntalo y el plan se ajusta.',
+        action: { kind: 'review-memories', label: 'Ver notas' },
       }
+    }
     case 'check-data': {
       const n = step.issues.length
       const movementsFirst = step.issues.some((i) => i.kind !== 'goal-differs-from-memory')

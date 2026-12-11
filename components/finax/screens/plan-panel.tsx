@@ -5,7 +5,11 @@ import { useMonthReview, usePlanChecklist, type PlanChecklist } from '@/hooks/us
 import type { MonthReview, ReviewVerdict } from '@/lib/axis/plan/review'
 import type { SleeveKey } from '@/lib/axis/plan/mix'
 import { useSheet } from '../sheet'
-import { ChevronDown } from '../icons'
+import { ChevronDown, ChevronRight } from '../icons'
+import { MovementDetail, MOVEMENT_DETAIL_TITLE } from '../forms/movement-detail'
+import { ObjectiveForm } from '../forms/objective-form'
+import { DebtForm } from '../forms/debt-form'
+import { InitialBalanceForm } from '../forms/initial-balance-form'
 import { PositionForm } from '../forms/position-form'
 import type { AllocationPlan } from '@/lib/axis/plan/allocation'
 import { describeStep, forecastCaption, PLAN_DISCLAIMER, planSegments, SLEEVE_EXPLANATION, type SegmentKind, type StepAction } from '@/lib/axis/plan/describe'
@@ -29,7 +33,7 @@ import { PROFILE_QUESTIONS } from '@/lib/axis/profile/questionnaire'
 import { UpdateValuesForm } from '../forms/update-values-form'
 import { useMarketSignals } from '@/hooks/use-market-signals'
 import { MarketSignalsCard } from '../market-signals-card'
-import { UPDATE_INVESTMENTS_ID } from '@/lib/axis/plan/checklist'
+import { UPDATE_INVESTMENTS_ID, type ChecklistTarget } from '@/lib/axis/plan/checklist'
 import type { Position } from '@/lib/types'
 import { reviewYear, yearsWithData } from '@/lib/axis/plan/year-review'
 import { todayISO } from '@/lib/dates'
@@ -99,6 +103,7 @@ function Disclaimer() {
 export function PlanPanel({ overview, onNavigate }: Pick<ScreenProps, 'overview' | 'onNavigate'>) {
   const { result, checklist, memories, market } = usePlanData(overview)
   const cushion = useCushionActions()
+  const { open: openSheet, close: closeSheet } = useSheet()
   if (!result || !overview || memories === undefined) return <Preparing />
   const { plan, decision } = result
   const objectives = decision.context.objectives
@@ -114,7 +119,7 @@ export function PlanPanel({ overview, onNavigate }: Pick<ScreenProps, 'overview'
         return raise?.kind === 'raise-cushion' ? cushion.raiseCushion(raise.objectiveId, raise.suggestedCents) : undefined
       }
       case 'answer-profile':
-        return onNavigate('memoria')
+        return openSheet('Tu perfil', <ProfileForm memories={memories} onDone={closeSheet} />)
       case 'register-data':
         return onNavigate('movimientos')
       case 'review-spending':
@@ -137,7 +142,7 @@ export function PlanPanel({ overview, onNavigate }: Pick<ScreenProps, 'overview'
       <section aria-label="Este mes" className="space-y-3">
         <SectionTitle>Este mes</SectionTitle>
         {plan.monthly && <MonthlySummary plan={plan} />}
-        {checklist && checklist.items.length > 0 && <MonthChecklist checklist={checklist} positions={overview.positions} />}
+        {checklist && checklist.items.length > 0 && <MonthChecklist checklist={checklist} overview={overview} memories={memories} onNavigate={onNavigate} />}
         {checklist && !checklist.checkedIn && <MonthCheckIn checklist={checklist} memories={memories} onSimulate={() => onNavigate('simulador')} />}
         {market.signals.length > 0 && <MarketSignalsCard signals={market.signals} onDebts={() => onNavigate('deudas')} />}
       </section>
@@ -279,12 +284,41 @@ function StepCard({
 
 const POSITION_NAME: Record<SleeveKey, string> = { 'global-equity': 'Renta variable global', bonds: 'Renta fija', risky: 'Parte arriesgada' }
 
-/** «Tu decisión del mes»: el plan como lista de cosas que hacer, marcables. Marcar no mueve dinero. */
-function MonthChecklist({ checklist, positions }: { checklist: PlanChecklist; positions: Position[] }) {
+/**
+ * «Tu decisión del mes»: el plan como lista de cosas que hacer, marcables. Marcar no mueve dinero. Si un paso es
+ * revisar algo concreto, tocar su texto lleva a ese dato (2026-12-11); la casilla solo marca.
+ */
+function MonthChecklist({ checklist, overview, memories, onNavigate }: { checklist: PlanChecklist; overview: FinancialOverview; memories: UserMemory[]; onNavigate: ScreenProps['onNavigate'] }) {
   const { open, close } = useSheet()
   const { items, done, doneCount, toggle } = checklist
   const register = (sleeve: SleeveKey, cents: number) =>
     open('Añadir inversión', <PositionForm initial={{ name: POSITION_NAME[sleeve], investedCents: cents, assetType: sleeve }} onDone={close} />)
+  const go = (t: ChecklistTarget) => {
+    switch (t.kind) {
+      case 'screen':
+        return onNavigate(t.screen)
+      case 'movement': {
+        const m = overview.movements.find((x) => x.id === t.id)
+        return m ? open(MOVEMENT_DETAIL_TITLE, <MovementDetail movement={m} onDone={close} />) : onNavigate('movimientos')
+      }
+      case 'objective': {
+        const o = overview.objectives.find((x) => x.id === t.id)
+        return o ? open('Editar objetivo', <ObjectiveForm objective={o} onDone={close} />) : onNavigate('objetivos')
+      }
+      case 'debt': {
+        const d = overview.debts.find((x) => x.id === t.id)
+        return d ? open('Editar deuda', <DebtForm debt={d} onDone={close} />) : onNavigate('deudas')
+      }
+      case 'position': {
+        const p = overview.positions.find((x) => x.id === t.id)
+        return p ? open('Editar inversión', <PositionForm position={p} onDone={close} />) : onNavigate('inversiones')
+      }
+      case 'initial-balance':
+        return open('Saldo inicial', <InitialBalanceForm currentCents={overview.config?.initialBalanceCents} submitLabel="Guardar" onDone={close} />)
+      case 'profile':
+        return open('Tu perfil', <ProfileForm memories={memories} onDone={close} />)
+    }
+  }
   return (
     <FinancialCard className="space-y-3">
       <div className="flex items-baseline justify-between gap-3">
@@ -298,14 +332,31 @@ function MonthChecklist({ checklist, positions }: { checklist: PlanChecklist; po
           const checked = done.has(item.id)
           // Este paso lo marca Finax al apuntar el valor de todas tus inversiones este mes.
           const auto = item.id === UPDATE_INVESTMENTS_ID
+          const textClass = cn('text-[13.5px] font-semibold leading-snug text-pretty', checked ? 'text-muted-foreground line-through' : 'text-grafito')
           return (
             <li key={item.id} className="space-y-1">
-              <label className="flex cursor-pointer items-start gap-3 py-2.5">
-                <input type="checkbox" checked={checked} disabled={auto} onChange={() => void toggle(item.id)} className="mt-0.5 h-4 w-4 shrink-0 accent-finax" />
-                <span className={cn('text-[13.5px] font-semibold leading-snug text-pretty', checked ? 'text-muted-foreground line-through' : 'text-grafito')}>{item.text}</span>
-              </label>
+              {item.target ? (
+                <div className="flex items-start gap-3 py-2.5">
+                  <input
+                    type="checkbox"
+                    aria-label={`Hecho: ${item.text}`}
+                    checked={checked}
+                    onChange={() => void toggle(item.id)}
+                    className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-finax"
+                  />
+                  <button type="button" onClick={() => go(item.target!)} className="group flex min-w-0 flex-1 items-start justify-between gap-2 text-left">
+                    <span className={cn(textClass, 'underline-offset-2 group-hover:underline')}>{item.text}</span>
+                    <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-axis-indigo" />
+                  </button>
+                </div>
+              ) : (
+                <label className="flex cursor-pointer items-start gap-3 py-2.5">
+                  <input type="checkbox" checked={checked} disabled={auto} onChange={() => void toggle(item.id)} className="mt-0.5 h-4 w-4 shrink-0 accent-finax" />
+                  <span className={textClass}>{item.text}</span>
+                </label>
+              )}
               {auto && !checked && (
-                <button type="button" onClick={() => open('Actualizar valores', <UpdateValuesForm positions={positions} onDone={close} />)} className="tap ml-7 text-[12.5px] font-semibold text-axis-indigo underline-offset-2 hover:underline">
+                <button type="button" onClick={() => open('Actualizar valores', <UpdateValuesForm positions={overview.positions} onDone={close} />)} className="tap ml-7 text-[12.5px] font-semibold text-axis-indigo underline-offset-2 hover:underline">
                   Actualizar valores
                 </button>
               )}
@@ -318,7 +369,7 @@ function MonthChecklist({ checklist, positions }: { checklist: PlanChecklist; po
           )
         })}
       </ul>
-      <p className="text-[11.5px] font-medium leading-snug text-muted-foreground text-pretty">Marcar un paso no mueve dinero: es para que lleves la cuenta. El detalle y el porqué, en «Paso a paso».</p>
+      <p className="text-[11.5px] font-medium leading-snug text-muted-foreground text-pretty">Marcar un paso no mueve dinero: es para que lleves la cuenta. Los que tienen flecha te llevan al dato que hay que revisar.</p>
     </FinancialCard>
   )
 }

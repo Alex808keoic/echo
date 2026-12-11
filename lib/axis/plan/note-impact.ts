@@ -17,10 +17,10 @@ import { formatCents } from '../../money'
 import { extractFigures } from '../core/figures'
 import { monthKeyOf } from '../context'
 import type { ExpenseCategory } from '../../types'
-import type { MemoryFact } from '../profile/types'
+import type { Horizon, MemoryFact } from '../profile/types'
 import type { PlanAdjustment } from '../chat/types'
 
-export type NoteKind = 'imprevisto' | 'ingresos' | 'gasto-futuro' | 'prioridades' | 'situacion'
+export type NoteKind = 'imprevisto' | 'ingresos' | 'gasto-futuro' | 'prioridades' | 'situacion' | 'plazo'
 
 export const NOTE_KIND_LABEL: Record<NoteKind, string> = {
   imprevisto: 'Imprevisto',
@@ -28,6 +28,7 @@ export const NOTE_KIND_LABEL: Record<NoteKind, string> = {
   'gasto-futuro': 'Gasto que viene',
   prioridades: 'Cambio de prioridades',
   situacion: 'Situación personal',
+  plazo: 'Tu plazo',
 }
 
 /** Qué cambiaría en tus datos (sin importe todavía). */
@@ -426,7 +427,93 @@ const TOPICS: readonly Topic[] = [
     actions: [{ kind: 'one-off-expense', category: 'Otros', motivo: 'Imprevisto' }],
     goalName: 'Imprevisto',
   },
+  // Lo que todavía no cambia tus números (2026-12-11): se entiende, pero no suma nada.
+  {
+    id: 'aspiration',
+    kind: 'situacion',
+    test: /\b(cuanto mas dinero|lo maximo (posible|que pueda)|maximizar|tener mas dinero|ahorrar (todo )?lo (que pueda|maximo)|no preocuparme (tanto )?(del|por el) dinero)\b/,
+    title: 'Quieres que tu dinero crezca lo más posible',
+    meaning: 'Es lo que ya busca tu plan, con el riesgo y el plazo de tu perfil: no cambia tus números.',
+    actions: [],
+  },
 ]
+
+/**
+ * Ingresos que esperas pero aún no cobras («espero que me suban la paga», «planeo hacer trabajos»): prudencia de
+ * asesor, no cuentan hasta que lleguen. Va antes que los demás temas: «espero un aumento de mi paga» no es una subida.
+ */
+const FUTURE_INCOME: Topic = {
+  id: 'future-income',
+  kind: 'ingresos',
+  test: /\b(espero|planeo|pienso|quiero|me gustaria|voy a intentar|cuando (cumpla|tenga)|en el futuro|mas adelante|a los \d{1,2} anos)\b[^.]*\b(ingres\w*|paga|sueldo|salario|trabaj\w*|cobrar|ganar)\b/,
+  title: 'Ingresos que esperas más adelante',
+  meaning: 'Lo que todavía no ha pasado no cuenta: tu plan usará ese dinero cuando lo cobres. Cuando llegue, apúntalo y el plan se ajusta solo.',
+  actions: [],
+}
+
+const HORIZON_LABEL: Record<Horizon, string> = { short: 'menos de 2 años', medium: 'de 2 a 5 años', long: 'más de 5 años' }
+const HORIZON_MEANING: Record<Horizon, string> = {
+  short: 'Si necesitas el dinero en menos de 2 años, tu plan no lo pone en bolsa: va a ahorro seguro.',
+  medium: 'Si lo necesitas en unos 2 a 5 años, tu plan limita la bolsa (como mucho la mitad) para que una caída no te pille sin tiempo.',
+  long: 'Si no vas a tocar la mayor parte de tu dinero en más de 5 años, tu plazo es largo: tu plan puede invertir más a largo plazo.',
+}
+const NO_TOUCH = /\b(no (lo |la |los |las )?(tocaria|tocare|voy a tocar|pienso tocar)|no lo necesitare|largo plazo|para (mi )?jubilacion)\b/
+const MONEY_WORDS = /\b(dinero|ahorr\w*|patrimonio|objetivo|tener|invert\w*|inversion)\b/
+
+/** «En 3 años», «dentro de 3 o 4 años», «no lo tocaría»: tu plazo. Sin plazo claro, `null`. */
+function horizonReading(t: string): NoteReading | null {
+  if (!MONEY_WORDS.test(t)) return null
+  const span = t.match(/\b(?:en|dentro de|de aqui a) (\d{1,2})(?: (?:o|a|-) (\d{1,2}))? anos?\b/)
+  const years = span ? Number(span[2] ?? span[1]) : null
+  const value: Horizon | null = NO_TOUCH.test(t) ? 'long' : years === null ? null : years < 2 ? 'short' : years <= 5 ? 'medium' : 'long'
+  if (!value) return null
+  return {
+    kind: 'plazo',
+    topic: 'horizon',
+    title: `Tu plazo: ${HORIZON_LABEL[value]}`,
+    meaning: HORIZON_MEANING[value],
+    estimate: null,
+    amountCents: null,
+    amountFromNote: false,
+    amountLabel: null,
+    monthsAhead: null,
+    actions: [{ kind: 'fact', fact: { kind: 'horizon', value } }],
+  }
+}
+
+/**
+ * Las notas del chat se guardan en tercera persona («El usuario se ha quedado sin trabajo»): se pasan a primera
+ * persona antes de buscar el tema, para que valgan las mismas reglas (2026-12-11). Recibe el texto ya plegado.
+ */
+const THIRD_PERSON: ReadonlyArray<[RegExp, string]> = [
+  [/\b(el|la) usuari[oa] /g, ''],
+  [/\bse ha quedado\b/g, 'me he quedado'],
+  [/\bse queda\b/g, 'me quedo'],
+  [/\bse va a vivir\b/g, 'me voy a vivir'],
+  [/\bse va de casa\b/g, 'me voy de casa'],
+  [/\bse independiza\b/g, 'me independizo'],
+  [/\bse hace autonom/g, 'me hago autonom'],
+  [/\bes autonom/g, 'soy autonom'],
+  [/\besta en (el )?paro\b/g, 'estoy en el paro'],
+  [/\ble han\b/g, 'me han'],
+  [/\ble ha\b/g, 'me ha'],
+  [/\ble (dan|quitan|despiden|suben|bajan|toca)\b/g, 'me $1'],
+  [/\bha tenido\b/g, 'he tenido'],
+  [/\btiene\b/g, 'tengo'],
+  [/\bplanea\b/g, 'planeo'],
+  [/\bespera\b/g, 'espero'],
+  [/\bquiere\b/g, 'quiero'],
+  [/\bpiensa\b/g, 'pienso'],
+  [/\bva a\b/g, 'voy a'],
+  [/\bcobra\b/g, 'cobro'],
+  [/\bgana\b/g, 'gano'],
+  [/\bsus\b/g, 'mis'],
+  [/\bsu\b/g, 'mi'],
+]
+
+export function toFirstPerson(folded: string): string {
+  return THIRD_PERSON.reduce((t, [re, to]) => t.replace(re, to), folded)
+}
 
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 const SEASONS: Record<string, number> = { verano: 6, navidad: 11, 'semana santa': 3, primavera: 3, otono: 9 }
@@ -514,12 +601,17 @@ function priorityReading(text: string, basis: NoteBasis): NoteReading | null {
 
 /** Qué cambio parece la nota. Determinista; ante la duda, `null` (elige el usuario con `readingForChoice`). */
 export function interpretNote(text: string, basis: NoteBasis): NoteReading | null {
-  const t = fold(text).trim()
+  const t = toFirstPerson(fold(text).trim())
   if (t.length < 3) return null
-  const priority = priorityReading(text, basis)
+  if (FUTURE_INCOME.test.test(t)) return readingOf(FUTURE_INCOME, t, basis)
+  const priority = priorityReading(t, basis)
   if (priority) return priority
-  const topic = TOPICS.find((x) => x.test.test(t))
-  return topic ? readingOf(topic, text, basis) : null
+  const topic = TOPICS.find((x) => x.test.test(t) && x.id !== 'aspiration')
+  if (topic) return readingOf(topic, t, basis)
+  const horizon = horizonReading(t)
+  if (horizon) return horizon
+  const aspiration = TOPICS.find((x) => x.id === 'aspiration')!
+  return aspiration.test.test(t) ? readingOf(aspiration, t, basis) : null
 }
 
 /* ------------------------- cuando AXIS no lo entiende ------------------------ */
@@ -637,6 +729,7 @@ const shortDate = (iso: string) => {
 
 const FACT_SUMMARY: Partial<Record<MemoryFact['kind'], (f: MemoryFact) => string>> = {
   work: () => 'ahora no trabajas',
+  horizon: (f) => `tu plazo es ${f.kind === 'horizon' ? { short: 'de menos de 2 años', medium: 'de 2 a 5 años', long: 'de más de 5 años' }[f.value] : ''}`,
   dependents: () => 'alguien depende de ti',
   irregularIncome: () => 'tus ingresos cambian de un mes a otro',
   riskAttitude: (f) => (f.kind === 'riskAttitude' && f.value === 'conservative' ? 'prefieres no arriesgar' : 'perfil dinámico'),

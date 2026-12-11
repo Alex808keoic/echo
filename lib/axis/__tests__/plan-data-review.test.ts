@@ -164,7 +164,8 @@ describe('el paso «Revisa datos» en el plan', () => {
     assert.deepEqual(withIssues.monthly, without.monthly, 'los importes no cambian')
     assert.deepEqual(withIssues.steps.filter((s) => s.kind !== 'check-data'), without.steps)
     assert.equal(describeStep(step, withIssues, []).title, 'Revisa un dato que parece mal apuntado')
-    assert.ok(monthChecklist(withIssues, []).some((i) => i.id === 'check-data'))
+    // Un paso por dato dudoso, que lleva a ese dato (2026-12-11).
+    assert.ok(monthChecklist(withIssues, []).some((i) => i.id.startsWith('check-data:') && i.target !== undefined))
   })
 })
 

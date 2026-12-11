@@ -6,6 +6,7 @@ import type { FinancialOverview } from '@/hooks/use-financial-overview'
 import { useAllocationPlan } from '@/hooks/use-allocation-plan'
 import { useMarketContext } from '@/hooks/use-market-context'
 import { getAxisMemory } from '@/lib/db/axis-memory'
+import { withNoteChanges } from '@/lib/axis/plan/note-auto'
 import { setNotePlanIgnored } from '@/lib/db/axis-memories'
 import { applyNoteChanges } from '@/lib/db/note-impact'
 import { writeErrorMessage } from '@/lib/db/storage-errors'
@@ -94,8 +95,13 @@ export function NoteImpact({ overview, note, onDone, onConvertInstead }: NoteImp
   const built = reading && basis ? buildNoteChanges(reading, { amountCents, monthsAhead, objectiveId }, basis) : null
   const preview = useMemo(() => {
     if (!built?.ok || memory === undefined) return null
-    return previewNoteChanges({ snapshot: overview.axisSnapshot, memory, changes: built.changes, asOf: todayISO(), inflation: inflationFrom(market) })
-  }, [built, memory, overview.axisSnapshot, market])
+    // El «antes» sin lo que AXIS ya cuenta de esta misma nota (si no, saldría dos veces).
+    const others = overview.noteUses.filter((u) => u.noteId !== note?.id)
+    const snapshot = withNoteChanges(overview.baseAxisSnapshot, others)
+    const ownFact = note ? `note-${note.id}`.slice(0, 64) : null
+    const base = memory && ownFact && memory.profileFacts ? { ...memory, profileFacts: memory.profileFacts.filter((f) => f.id !== ownFact) } : memory
+    return previewNoteChanges({ snapshot, memory: base, changes: built.changes, asOf: todayISO(), inflation: inflationFrom(market) })
+  }, [built, memory, overview.baseAxisSnapshot, overview.noteUses, note?.id, market])
 
   if (!planned || memory === undefined) return <p className="text-[13px] font-medium text-muted-foreground">Cargando tu plan…</p>
 

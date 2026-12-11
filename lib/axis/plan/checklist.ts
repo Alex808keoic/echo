@@ -8,15 +8,50 @@ import { formatCents } from '../../money'
 import type { ObjectiveContext } from '../types'
 import { CUSHION_OBJECTIVE_NAME, EXTRAS_MIN_CENTS, type AllocationPlan } from './allocation'
 import { isSmallSplit, type MixPart, type SleeveKey } from './mix'
+import type { DataIssue } from './data-checks'
+
+/**
+ * Adónde lleva tocar un paso (2026-12-11): a los datos concretos que hay que revisar, no a una pantalla genérica
+ * cuando se sabe cuál es (un movimiento, una deuda, un objetivo, una inversión, el saldo inicial o el perfil).
+ */
+export type ChecklistTarget =
+  | { kind: 'screen'; screen: 'movimientos' | 'estadisticas' | 'objetivos' | 'deudas' | 'inversiones' | 'memoria' }
+  | { kind: 'movement'; id: string }
+  | { kind: 'objective'; id: string }
+  | { kind: 'debt'; id: string }
+  | { kind: 'position'; id: string }
+  | { kind: 'initial-balance' }
+  | { kind: 'profile' }
 
 export interface ChecklistItem {
   id: string
   text: string
+  /** Lo que hay que revisar: tocar el paso lleva ahí. */
+  target?: ChecklistTarget
   /** Para un paso de invertir: el tipo y el importe, para apuntarlo en Inversiones. */
   invest?: { sleeve: SleeveKey; cents: number }
 }
 
 const eur = (cents: number) => formatCents(cents)
+const screen = (s: Extract<ChecklistTarget, { kind: 'screen' }>['screen']): ChecklistTarget => ({ kind: 'screen', screen: s })
+/** «12/10» */
+const dayMonth = (iso: string) => `${Number(iso.slice(8, 10))}/${Number(iso.slice(5, 7))}`
+
+/** Un paso por dato dudoso, cada uno con su movimiento u objetivo (antes, uno solo para todos). */
+function dataIssueItem(issue: DataIssue): ChecklistItem {
+  switch (issue.kind) {
+    case 'loan-as-expense':
+      return { id: `check-data:${issue.movementId}`, text: `Revisa «${issue.label}» del ${dayMonth(issue.date)} (${eur(issue.cents)}): parece un préstamo apuntado como gasto`, target: { kind: 'movement', id: issue.movementId } }
+    case 'habitual-marked-one-off':
+      return { id: `check-data:${issue.movementId}`, text: `Revisa «${issue.label}» del ${dayMonth(issue.date)} (${eur(issue.cents)}): está como puntual, pero parece de cada mes`, target: { kind: 'movement', id: issue.movementId } }
+    case 'goal-differs-from-memory':
+      return {
+        id: `check-data:${issue.memoryId}`,
+        text: issue.closest ? `Revisa la meta de «${issue.closest.name}» (${eur(issue.closest.targetCents)}): le dijiste a AXIS ${eur(issue.saidCents)}` : `Le dijiste a AXIS una meta de ${eur(issue.saidCents)}, pero no tienes ese objetivo`,
+        target: issue.closest ? { kind: 'objective', id: issue.closest.objectiveId } : screen('objetivos'),
+      }
+  }
+}
 const lower = (s: string) => `${s.charAt(0).toLowerCase()}${s.slice(1)}`
 
 /**
@@ -50,13 +85,14 @@ export function monthChecklist(plan: AllocationPlan, objectives: readonly Object
   for (const s of plan.steps) {
     switch (s.kind) {
       case 'fix-negative-liquidity':
-        items.push({ id: s.kind, text: 'Revisa tu saldo inicial y tus movimientos hasta volver a tener dinero en positivo' })
+        items.push({ id: s.kind, text: 'Revisa tu saldo inicial: ¿es lo que tenías cuando empezaste a apuntar?', target: { kind: 'initial-balance' } })
+        items.push({ id: `${s.kind}:movements`, text: 'Revisa tus movimientos hasta volver a tener dinero en positivo', target: screen('movimientos') })
         break
       case 'reduce-spending':
-        items.push({ id: s.kind, text: 'Revisa en qué se va tu dinero y gasta menos de lo que ingresas' })
+        items.push({ id: s.kind, text: 'Revisa en qué se va tu dinero y gasta menos de lo que ingresas', target: screen('estadisticas') })
         break
       case 'register-data':
-        items.push({ id: s.kind, text: 'Registra todos tus movimientos del mes' })
+        items.push({ id: s.kind, text: 'Registra todos tus movimientos del mes', target: screen('movimientos') })
         break
       case 'create-cushion':
         items.push({ id: s.kind, text: `Crea tu «${CUSHION_OBJECTIVE_NAME}» de ${eur(s.targetCents)}` })
@@ -71,14 +107,14 @@ export function monthChecklist(plan: AllocationPlan, objectives: readonly Object
         items.push({ id: s.kind, text: `Deja ${eur(s.monthlyCents)} en tu cuenta para el colchón${s.starter ? ' mínimo' : ''}, sin gastarlos` })
         break
       case 'pay-debt':
-        items.push({ id: `pay-debt:${s.debtId}`, text: `Paga ${eur(s.monthlyCents)} de más de «${s.name}» (además de la cuota) y actualiza lo que queda en Deudas` })
-        if (s.lumpSumCents > 0) items.push({ id: 'pay-debt-lump', text: `Decide si devuelves ${eur(s.lumpSumCents)} de «${s.name}» de una vez con tu dinero líquido` })
+        items.push({ id: `pay-debt:${s.debtId}`, text: `Paga ${eur(s.monthlyCents)} de más de «${s.name}» (además de la cuota) y actualiza lo que queda en Deudas`, target: { kind: 'debt', id: s.debtId } })
+        if (s.lumpSumCents > 0) items.push({ id: 'pay-debt-lump', text: `Decide si devuelves ${eur(s.lumpSumCents)} de «${s.name}» de una vez con tu dinero líquido`, target: { kind: 'debt', id: s.debtId } })
         break
       case 'debt-choice':
-        items.push({ id: `debt-choice:${s.debtId}`, text: `Decide si los ${eur(s.investMonthlyCents)} del largo plazo van a invertir o a devolver antes «${s.name}»` })
+        items.push({ id: `debt-choice:${s.debtId}`, text: `Decide si los ${eur(s.investMonthlyCents)} del largo plazo van a invertir o a devolver antes «${s.name}»`, target: { kind: 'debt', id: s.debtId } })
         break
       case 'debt-load':
-        items.push({ id: s.kind, text: 'No pidas ningún préstamo nuevo este mes' })
+        items.push({ id: s.kind, text: 'No pidas ningún préstamo nuevo este mes', target: screen('deudas') })
         break
       case 'short-term-objectives':
         items.push({ id: s.kind, text: `Deja ${eur(s.monthlyCents)} en tu cuenta para ${s.objectiveIds.map((id) => `«${name(id)}»`).join(', ')}` })
@@ -132,22 +168,24 @@ export function monthChecklist(plan: AllocationPlan, objectives: readonly Object
         items.push({ id: s.kind, text: `Pasa los ${eur(s.cents)} de ${s.objectiveIds.map((id) => `«${name(id)}»`).join(', ')} a ahorro seguro y apúntalo en Inversiones` })
         break
       case 'overdue-goal':
-        items.push({ id: `overdue:${s.objectiveId}`, text: `Marca «${name(s.objectiveId)}» como conseguido o ponle otra fecha` })
+        items.push({ id: `overdue:${s.objectiveId}`, text: `Marca «${name(s.objectiveId)}» como conseguido o ponle otra fecha`, target: { kind: 'objective', id: s.objectiveId } })
         break
       case 'follow-priority':
-        items.push({ id: s.kind, text: `Decide si «${name(s.objectiveId)}» va el primero en Objetivos` })
+        items.push({ id: s.kind, text: `Decide si «${name(s.objectiveId)}» va el primero en Objetivos`, target: screen('objetivos') })
         break
       case 'confirm-horizon':
-        items.push({ id: s.kind, text: `Aclara si usarás el dinero de ${s.objectiveIds.map((id) => `«${name(id)}»`).join(', ')} en su fecha (cambia tu plazo o la marca «sigue creciendo»)` })
+        items.push({ id: s.kind, text: `Aclara si usarás el dinero de ${s.objectiveIds.map((id) => `«${name(id)}»`).join(', ')} en su fecha (cambia tu plazo o la marca «sigue creciendo»)`, ...(s.objectiveIds[0] ? { target: { kind: 'objective' as const, id: s.objectiveIds[0] } } : {}) })
         break
       case 'answer-profile':
-        items.push({ id: s.kind, text: 'Responde «Tu perfil» (4 preguntas)' })
+        items.push({ id: s.kind, text: 'Responde «Tu perfil» (4 preguntas)', target: { kind: 'profile' } })
         break
       case 'review-notes':
-        items.push({ id: s.kind, text: s.count === 1 ? 'Convierte tu nota en un dato o márcala como que no cuenta' : `Convierte tus ${s.count} notas en datos o márcalas como que no cuentan` })
+        // Las notas que AXIS entiende ya cuentan solas (2026-12-11): solo quedan las que no entiende y las que chocan con tu perfil.
+        for (const sug of s.suggestions ?? []) items.push({ id: `note-suggest:${sug.noteId}`, text: `${sug.text}: decide cuál vale`, target: { kind: 'profile' } })
+        if (s.count > 0) items.push({ id: s.kind, text: s.count === 1 ? 'Dile a AXIS qué es la nota que no entiende' : `Dile a AXIS qué son las ${s.count} notas que no entiende`, target: screen('memoria') })
         break
       case 'check-data':
-        items.push({ id: s.kind, text: s.issues.length === 1 ? 'Revisa el dato que parece mal apuntado (o déjalo si está bien)' : `Revisa los ${s.issues.length} datos que parecen mal apuntados (o déjalos si están bien)` })
+        items.push(...s.issues.map(dataIssueItem))
         break
       case 'trim-risky':
         items.push({ id: s.kind, text: `Vende unos ${eur(s.sellCents)} de la parte arriesgada y pásalos a lo diversificado` })
@@ -156,7 +194,7 @@ export function monthChecklist(plan: AllocationPlan, objectives: readonly Object
         items.push({ id: `${s.kind}:${s.from}`, text: `Pasa ${eur(s.sellCents)} de ${lower(s.from === 'bonds' ? 'Renta fija' : 'Renta variable global')} a ${lower(s.to[0]?.key === 'bonds' ? 'Renta fija' : 'Renta variable global')} (con un traspaso si son fondos)` })
         break
       case 'risky-drop':
-        items.push({ id: `risky-drop:${s.positionId}`, text: `Revisa por qué ha caído «${s.name}» antes de meterle más dinero` })
+        items.push({ id: `risky-drop:${s.positionId}`, text: `Revisa por qué ha caído «${s.name}» antes de meterle más dinero`, target: { kind: 'position', id: s.positionId } })
         break
       // «Actualiza el valor de tus inversiones» ya lo añade Finax cada mes (`UPDATE_INVESTMENTS_ITEM`).
       case 'stale-values':

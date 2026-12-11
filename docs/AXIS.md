@@ -460,6 +460,20 @@ plan igual que un dato numérico. Todo determinista; la IA no decide.
   siempre queda como alternativa).
 - Tests: `__tests__/note-impact.test.ts` (12 notas sin cifras y el recálculo) y
   `lib/db/__tests__/note-impact.test.ts` (lo guardado da el plan de la vista previa).
+- **Las notas cuentan solas** (2026-12-11, decisión del usuario; `plan/note-auto.ts`): ya no hace falta
+  «Aceptar» para que una nota cuente. `readNotesForPlan` interpreta cada nota sin convertir y le da un estado:
+  `applied` (cambia números: se suma a la copia de AXIS con la cifra de la nota o la estimada, sin escribir nada),
+  `matches` (coincide con tus datos o tu perfil), `suggests` (choca con una respuesta de «Tu perfil»: la respuesta
+  manda y el plan pide revisarla), `context` (no cambia números: ingresos que aún no cobras, «quiero lo máximo») y
+  `unread` (no la entiende). La copia (`withNoteChanges`) la hace `useFinancialOverview` una vez para toda la app
+  (`axisSnapshot`; `baseAxisSnapshot` es sin notas) y los datos de perfil de las notas entran en
+  `getAxisMemory` solo donde no hay respuesta. Prudencia: lo puntual solo si la nota es de los últimos 60 días y
+  no hay un movimiento parecido apuntado; un gasto que viene con fecha pasada o que ya es un objetivo, no; el mínimo
+  de liquidez solo con cifra escrita. El intérprete entiende también notas en tercera persona (las del chat), el
+  plazo («en 3 años», «no lo tocaría») y los ingresos futuros. «Aceptar» sigue sirviendo para fijar el importe real.
+- **Tu decisión del mes lleva a los datos** (2026-12-11): cada paso de revisar algo lleva `target`
+  (`plan/checklist.ts`): el movimiento dudoso, la deuda, el objetivo, la inversión, el saldo inicial, el perfil o
+  la pantalla que toca. Un paso por dato dudoso.
 ## Límites actuales
 
 - Motor local determinista: los textos son plantillas con cifras reales.

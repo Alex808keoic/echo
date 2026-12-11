@@ -233,7 +233,8 @@ describe('memoria · agrupación y explicaciones', () => {
     assert.match(income, /regístralo en Movimientos/)
     assert.match(memoryUsage(LIQ(50_000)), /recomendarte/)
     assert.match(memoryUsage(undefined), /contexto cuando conversa contigo/)
-    assert.match(memoryUsage(undefined), /tu plan no cambia con texto libre/)
+    // Desde el 2026-12-11 las notas que AXIS entiende cuentan solas (`note-auto.ts`).
+    assert.match(memoryUsage(undefined), /la interpreta para tu plan/)
     assert.match(memoryUsage(undefined, true), /no cuenta para tu plan/)
     assert.match(memoryUsage({ kind: 'horizon', value: 'long' }), /solo matiza/)
     assert.match(memoryUsage({ kind: 'horizon', value: 'long' }), /En tu plan decide si hay parte a largo plazo/)

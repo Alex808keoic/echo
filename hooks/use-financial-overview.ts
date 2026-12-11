@@ -18,6 +18,7 @@ import { listCashTransfers } from '@/lib/db/cash'
 import { listRecurring } from '@/lib/db/recurring'
 import { listUserMemories } from '@/lib/db/axis-memories'
 import { planAdjustmentsOf } from '@/lib/axis/chat/memory'
+import { readNotesForPlan, withNoteChanges, type NoteUse } from '@/lib/axis/plan/note-auto'
 import type { PlanAdjustment } from '@/lib/axis/chat/types'
 import { walletBalances, type WalletBalances } from '@/lib/finance/wallets'
 import {
@@ -66,7 +67,12 @@ export interface FinancialOverview {
    * tal cual: `buildFinancialContext` calcula el reparto con `allocateObjectives`
    * (la misma fuente que esta pantalla) e ignora el `currentCents` guardado.
    */
+  /** Lo que usa AXIS: tus datos más lo que cambian tus notas (`note-auto.ts`). Nunca se guarda. */
   axisSnapshot: FinancialSnapshot
+  /** Tus datos sin las notas: para enseñar el antes y el después de una nota. */
+  baseAxisSnapshot: FinancialSnapshot
+  /** Qué hace AXIS con cada nota sin convertir. */
+  noteUses: NoteUse[]
   isEmpty: boolean
 }
 
@@ -98,7 +104,10 @@ export function useFinancialOverview(): FinancialOverview | undefined {
     ) {
       return undefined
     }
-    return buildOverview(config, movements, objectives, positions, debts, cashTransfers, recurring, planAdjustmentsOf(memories))
+    const overview = buildOverview(config, movements, objectives, positions, debts, cashTransfers, recurring, planAdjustmentsOf(memories))
+    // Las notas sin cifras cuentan solas (2026-12-11): AXIS las interpreta y las suma a su copia de tus datos.
+    const noteUses = readNotesForPlan({ memories, snapshot: overview.axisSnapshot, now: Date.now() })
+    return { ...overview, baseAxisSnapshot: overview.axisSnapshot, axisSnapshot: withNoteChanges(overview.axisSnapshot, noteUses), noteUses }
   }, [config, movements, objectives, positions, debts, cashTransfers, recurring, memories])
 }
 
@@ -111,7 +120,7 @@ function buildOverview(
   cashTransfers: CashTransfer[],
   recurring: RecurringMovement[],
   planAdjustments: PlanAdjustment[] = [],
-): FinancialOverview {
+): Omit<FinancialOverview, 'baseAxisSnapshot' | 'noteUses'> {
   const initialBalanceCents = config?.initialBalanceCents ?? 0
   const liquidCents = computeLiquidCents(initialBalanceCents, movements, positions)
   const investedCents = totalValueCents(positions)
