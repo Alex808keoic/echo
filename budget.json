@@ -1,21 +1,14 @@
 {
   "version": 1,
   "month": "2026-12",
-  "monthCalls": 3,
-  "monthTokens": 16835,
-  "deepResearchThisMonth": 3,
-  "day": "2026-12-09",
+  "monthCalls": 4,
+  "monthTokens": 21616,
+  "deepResearchThisMonth": 4,
+  "day": "2026-12-12",
   "dayCalls": 1,
   "week": "2026-W50",
   "eventResearchThisWeek": 1,
   "attempts": [
-    {
-      "at": "2026-09-13T13:33:34.307Z",
-      "provider": "gemini:gemini-2.5-flash-lite",
-      "reason": "manual",
-      "ok": false,
-      "tokens": 0
-    },
     {
       "at": "2026-09-13T13:33:34.307Z",
       "provider": "groq:openai/gpt-oss-120b",
@@ -218,6 +211,13 @@
       "reason": "event",
       "ok": true,
       "tokens": 5335
+    },
+    {
+      "at": "2026-12-12T21:53:55.641Z",
+      "provider": "cloudflare:@cf/google/gemma-4-26b-a4b-it",
+      "reason": "scheduled",
+      "ok": true,
+      "tokens": 4781
     }
   ]
 }
