@@ -34,7 +34,30 @@ export type InvestingExperience = (typeof INVESTING_EXPERIENCE)[number]
 export const LOSS_CAPACITIES = ['low', 'high'] as const
 export type LossCapacity = (typeof LOSS_CAPACITIES)[number]
 
-export const MEMORY_FACT_KINDS = ['horizon', 'riskAttitude', 'minLiquidity', 'irregularIncome', 'priorities', 'recurringIncome', 'adult', 'work', 'dependents', 'investingExperience', 'lossCapacity'] as const
+/**
+ * Cuando llegue la fecha en que dices que necesitarás tu dinero, cuánto gastarás de verdad (2026-12-12, revisión como
+ * asesor: «a los 18 quiero gastar algo, pero la mayor parte seguirá invertida»). Con «una parte» o «casi nada», lo que
+ * se invierte es a largo plazo: la parte para gastar va a un objetivo con fecha (ver `reconcileProfile`).
+ */
+export const SPEND_AT_HORIZON = ['most', 'part', 'little'] as const
+export type SpendAtHorizon = (typeof SPEND_AT_HORIZON)[number]
+
+/** Solo para menores: a nombre de quién estarán sus inversiones (cambia los avisos, nunca los importes). */
+export const INVEST_ACCOUNTS = ['own', 'parents'] as const
+export type InvestAccount = (typeof INVEST_ACCOUNTS)[number]
+
+/** Fecha de nacimiento: de 1900 a hoy, `YYYY-MM-DD`. */
+const BIRTH_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/
+export function isValidBirthDate(v: unknown): v is string {
+  if (typeof v !== 'string') return false
+  const m = BIRTH_DATE_RE.exec(v)
+  if (!m) return false
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])]
+  const date = new Date(Date.UTC(y, mo - 1, d))
+  return y >= 1900 && date.getUTCFullYear() === y && date.getUTCMonth() === mo - 1 && date.getUTCDate() === d && v <= new Date().toISOString().slice(0, 10)
+}
+
+export const MEMORY_FACT_KINDS = ['horizon', 'riskAttitude', 'minLiquidity', 'irregularIncome', 'priorities', 'recurringIncome', 'adult', 'work', 'dependents', 'investingExperience', 'lossCapacity', 'birthDate', 'spendAtHorizon', 'investAccount'] as const
 export type MemoryFactKind = (typeof MEMORY_FACT_KINDS)[number]
 
 /**
@@ -75,6 +98,10 @@ export type MemoryFact =
   | { kind: 'dependents'; value: boolean }
   | { kind: 'investingExperience'; value: InvestingExperience }
   | { kind: 'lossCapacity'; value: LossCapacity }
+  /** Fecha de nacimiento (2026-12-12): con ella, la edad y la mayoría de edad salen solas y el plan apunta a tus 18. */
+  | { kind: 'birthDate'; value: string }
+  | { kind: 'spendAtHorizon'; value: SpendAtHorizon }
+  | { kind: 'investAccount'; value: InvestAccount }
 
 /**
  * Un ingreso recurrente del perfil. Es una PREVISIÓN declarada por el usuario:
@@ -101,6 +128,9 @@ export type ProfileField =
   | 'dependents'
   | 'investingExperience'
   | 'lossCapacity'
+  | 'birthDate'
+  | 'spendAtHorizon'
+  | 'investAccount'
 
 export interface ProfileConflict {
   kind: MemoryFactKind
@@ -125,6 +155,10 @@ export interface UserProfile {
   dependents?: boolean
   investingExperience?: InvestingExperience
   lossCapacity?: LossCapacity
+  /** `YYYY-MM-DD` */
+  birthDate?: string
+  spendAtHorizon?: SpendAtHorizon
+  investAccount?: InvestAccount
   /** Trazabilidad: id de la memoria que aporta cada campo (los ingresos recurrentes la llevan en cada elemento). */
   sources: Partial<Record<ProfileField, string>>
   conflicts: ProfileConflict[]
@@ -140,6 +174,13 @@ export interface DroppedPriority {
 /** Perfil contrastado con el FinancialContext: solo quita lo que los datos actuales invalidan. */
 export interface ReconciledProfile extends UserProfile {
   droppedPriorities: DroppedPriority[]
+  /**
+   * Solo si el plazo que usa el plan no es el que respondiste (2026-12-12): dijiste que gastarás solo una parte (o casi
+   * nada) cuando llegue la fecha, así que lo que se invierte es a largo plazo. Es el plazo que respondiste.
+   */
+  declaredHorizon?: Horizon
+  /** Con fecha de nacimiento: años cumplidos y el día en que cumples 18 (`YYYY-MM-DD`). */
+  age?: { years: number; adulthoodDate: string }
 }
 
 /* ------------------------- influencia en la decisión ------------------------ */
@@ -202,6 +243,12 @@ export function isValidMemoryFact(v: unknown): v is MemoryFact {
       return keys.join() === 'kind,value' && INVESTING_EXPERIENCE.includes(v.value as InvestingExperience)
     case 'lossCapacity':
       return keys.join() === 'kind,value' && LOSS_CAPACITIES.includes(v.value as LossCapacity)
+    case 'birthDate':
+      return keys.join() === 'kind,value' && isValidBirthDate(v.value)
+    case 'spendAtHorizon':
+      return keys.join() === 'kind,value' && SPEND_AT_HORIZON.includes(v.value as SpendAtHorizon)
+    case 'investAccount':
+      return keys.join() === 'kind,value' && INVEST_ACCOUNTS.includes(v.value as InvestAccount)
     case 'priorities': {
       if (keys.join() !== 'kind,objectiveIds' || !Array.isArray(v.objectiveIds)) return false
       const ids = v.objectiveIds
@@ -222,5 +269,5 @@ export function isValidMemoryFact(v: unknown): v is MemoryFact {
 }
 
 export function isEmptyProfile(p: UserProfile): boolean {
-  return p.horizon === undefined && p.riskAttitude === undefined && p.minLiquidityCents === undefined && p.irregularIncome === undefined && p.priorities === undefined && p.recurringIncomes === undefined && p.adult === undefined && p.work === undefined && p.dependents === undefined && p.investingExperience === undefined && p.lossCapacity === undefined && Object.keys(p.sources).length === 0 && p.conflicts.length === 0
+  return p.horizon === undefined && p.riskAttitude === undefined && p.minLiquidityCents === undefined && p.irregularIncome === undefined && p.priorities === undefined && p.recurringIncomes === undefined && p.adult === undefined && p.work === undefined && p.dependents === undefined && p.investingExperience === undefined && p.lossCapacity === undefined && p.birthDate === undefined && p.spendAtHorizon === undefined && p.investAccount === undefined && Object.keys(p.sources).length === 0 && p.conflicts.length === 0
 }

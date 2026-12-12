@@ -15,6 +15,7 @@ import { idealSplit } from './ideal-split'
 import { BONDS_PCT, RISKY_MAX_PCT, SLEEVES, type MixPart, type SleeveKey } from './mix'
 import { LONG_GOAL_MONTHS } from '../../finance/objectives'
 import { habitualIncomeCents, regularExpenseCents, usualExpenseMonths } from '../rules/shared'
+import { hasSpendGoal } from '../profile/derive'
 
 export type InvariantRule =
   | 'guide-matches-plan'
@@ -33,6 +34,8 @@ export type InvariantRule =
   | 'extras-have-a-rule'
   | 'saving-not-denied'
   | 'pending-goals-see-cushion'
+  | 'spend-part-has-goal'
+  | 'minor-knows-how'
 
 export interface Violation {
   rule: InvariantRule
@@ -190,6 +193,16 @@ export function checkPlan(plan: AllocationPlan, decision: AxisDecision): Violati
     if (Math.max(0, ctx.wealth.liquidCents) + TOLERANCE_CENTS < cushionNeed + goalsInCash)
       fail('pending-goals-see-cushion', `Dice que no hay objetivos pendientes con un líquido de ${ctx.wealth.liquidCents} para un colchón de ${cushionNeed} y ${goalsInCash} de objetivos.`)
   }
+
+  // 17 (2026-12-12). «Gastaré una parte»: o lo invertido va a largo plazo (la parte para gastar tiene su objetivo con
+  // fecha), o el plan propone crear ese objetivo. Nunca las dos cosas a medias.
+  if (profile.spendAtHorizon === 'part' && profile.declaredHorizon === undefined && profile.horizon !== 'long' && !plan.steps.some((s) => s.kind === 'create-spend-goal'))
+    fail('spend-part-has-goal', 'Gastará solo una parte y el plan ni separa esa parte ni propone su objetivo.')
+  if (profile.declaredHorizon !== undefined && profile.spendAtHorizon === 'part' && !hasSpendGoal(ctx)) fail('spend-part-has-goal', 'El plazo pasa a largo sin un objetivo para lo que gastará.')
+
+  // 18 (2026-12-12). Un menor al que se le propone invertir sabe cómo empezar (quién abre la cuenta y de quién es el dinero).
+  if (profile.adult === false && (inv.monthlyCents > 0 || inv.lumpCents > 0) && !plan.steps.some((s) => s.kind === 'minor-invest'))
+    fail('minor-knows-how', 'Propone invertir a un menor sin decirle cómo empezar.')
 
   return out
 }

@@ -9,9 +9,10 @@
 import { useMemo } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { listUserMemories } from '@/lib/db/axis-memories'
-import { deriveProfile } from '@/lib/axis/profile/derive'
+import { deriveProfile, isMinorOn } from '@/lib/axis/profile/derive'
+import { todayISO } from '@/lib/dates'
 
 export function useIsMinor(): boolean {
   const memories = useLiveQuery(listUserMemories, [], undefined)
-  return useMemo(() => (memories ? deriveProfile(memories).adult === false : false), [memories])
+  return useMemo(() => (memories ? isMinorOn(deriveProfile(memories), todayISO()) : false), [memories])
 }

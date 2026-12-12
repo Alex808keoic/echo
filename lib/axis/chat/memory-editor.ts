@@ -180,6 +180,12 @@ export function memoryUsage(fact: MemoryFact | undefined, planIgnored = false, p
       return 'En tu plan, sin experiencia invirtiendo no hay parte arriesgada: se empieza por lo diversificado. Se cambia desde «Tu perfil».'
     case 'lossCapacity':
       return 'En tu plan, si una caída te obligaría a cambiar tus planes, la inversión es como mucho equilibrada y sin parte arriesgada, aunque lleves bien los altibajos. Se cambia desde «Tu perfil».'
+    case 'birthDate':
+      return 'Con ella AXIS sabe tu edad y si eres mayor de edad (cambia sola al cumplir 18), y tu plan calcula cuánto tendrías a tus 18. Se cambia desde «Tu perfil».'
+    case 'spendAtHorizon':
+      return 'En tu plan decide el plazo de lo que inviertes: si gastarás solo una parte cuando llegue la fecha, esa parte va a un objetivo con fecha y lo demás se invierte a largo plazo. Se cambia desde «Tu perfil».'
+    case 'investAccount':
+      return 'AXIS no lo usa para decidir importes: solo cambia lo que te explica al invertir siendo menor (de quién es el dinero y qué pasa a los 18). Se cambia desde «Tu perfil».'
   }
 }
 

@@ -47,6 +47,9 @@ import { INVESTED_GOAL_MIN_MONTHS, LONG_GOAL_MONTHS, TO_SAFE_MONTHS, isLongGoal 
 import type { DebtContext } from '../types'
 import { RISKY_DROP_PCT, STALE_VALUE_DAYS } from './performance'
 import type { DataIssue } from './data-checks'
+import { hasSpendGoal } from '../profile/derive'
+import { projectWealth } from './projection'
+import { inflationFrom } from './inflation'
 
 export const CUSHION_OBJECTIVE_NAME = 'Fondo de emergencia'
 /**
@@ -160,6 +163,8 @@ export type PlanStep =
       noObjectives: boolean
       /** Tu perfil dice que necesitarás el dinero en 2 a 5 años: el título no dice «largo plazo». */
       mediumHorizon?: true
+      /** Largo plazo porque solo gastarás una parte al llegar la fecha (`declaredHorizon`, 2026-12-12). */
+      splitHorizon?: true
       /** Solo si tu mezcla real se aleja de la del plan: el reparto de este mes la acerca, sin vender. */
       rebalance?: { heldPct: Record<SleeveKey, number>; targetPct: Record<SleeveKey, number> }
       /** Solo si tus inversiones valen al menos un `DRAWDOWN_NOTICE_PCT` % menos de lo que aportaste. */
@@ -174,6 +179,10 @@ export type PlanStep =
       spreadMonths: number
       perMonthCents: number
       adult: boolean | null
+      /** Con el plazo de tu perfil de 2 a 5 años (la renta fija, de corto plazo). */
+      mediumHorizon?: true
+      /** Largo plazo porque solo gastarás una parte al llegar la fecha. */
+      splitHorizon?: true
       /**
        * La bolsa ha caído con fuerza en el último mes (decidido con el usuario el 2026-11-02 y confirmado el 2026-12-10 como excepción a «nunca momentos»: docs/AXIS.md):
        * se propone invertir ya la mitad (`nowCents`, repartida en `mix`) y el resto en `spreadMonths` meses.
@@ -252,6 +261,34 @@ export type PlanStep =
    * `rebalance-sell`, lo que más sobra de renta variable o renta fija pasa al otro tipo.
    */
   | { kind: 'trim-risky'; sellCents: number; to: MixPart[]; heldPct: Record<SleeveKey, number>; targetPct: Record<SleeveKey, number>; gainCents: number }
+  /**
+   * Dijiste que, al llegar la fecha, gastarás solo una parte (2026-12-12): esa parte va a un objetivo con fecha (a tus 18
+   * si nos diste tu fecha de nacimiento y eres menor) y, con él, lo demás se invierte a largo plazo. `suggestedCents`:
+   * una cuarta parte de lo que tienes por encima del colchón, para empezar; la cantidad la pones tú.
+   */
+  | { kind: 'create-spend-goal'; name: string; targetDate?: string; suggestedCents: number }
+  /** Cómo empezar a invertir siendo menor (2026-12-12): de quién es el dinero según a nombre de quién esté, y qué pasa a los 18. */
+  | { kind: 'minor-invest'; account: 'own' | 'parents' | null; adulthoodDate?: string }
+  /** Mucho dinero en efectivo (2026-12-12): no rinde nada y se pierde más fácil. `keepCents`: lo que tiene sentido llevar encima. */
+  | { kind: 'too-much-cash'; cashCents: number; keepCents: number }
+  /**
+   * Hasta tus 18 (2026-12-12, solo menores con fecha de nacimiento): cuánto tendrías siguiendo el plan, cuánto añade cada
+   * 100 € de extras al mes y lo que rendirían tus inversiones en un año normal. A esta edad, lo que ganas y ahorras pesa
+   * mucho más que dónde inviertes.
+   */
+  | {
+      kind: 'at-adulthood'
+      date: string
+      months: number
+      badCents: number
+      midCents: number
+      goodCents: number
+      contributedCents: number
+      /** Lo que rendiría en un año normal lo que tienes y vas a invertir (escenario normal, primer año). */
+      yearReturnCents: number
+      /** Lo que suman 100 € más al mes hasta tus 18, sin contar rentabilidad. */
+      per100Cents: number
+    }
   | { kind: 'rebalance-sell'; from: SleeveKey; sellCents: number; to: MixPart[]; heldPct: Record<SleeveKey, number>; targetPct: Record<SleeveKey, number> }
 
 export interface AllocationPlan {
@@ -526,6 +563,8 @@ export interface PlanOptions {
   inflation?: InflationRef
   /** Caída o subida fuerte de la bolsa en el último mes: una caída adelanta parte del dinero parado. */
   equityMove?: EquityMove | null
+  /** Lo que tienes en efectivo (`walletBalances`). Solo lo conoce el dispositivo: el contexto no lleva los traspasos. */
+  cashCents?: number
 }
 
 /** Parte del dinero parado que se adelanta tras una caída fuerte de la bolsa. */
@@ -568,8 +607,79 @@ export function spendingPaceCents(closedMonths: readonly ClosedMonth[] | undefin
 }
 
 export function buildAllocationPlan(decision: AxisDecision, options: PlanOptions = {}): AllocationPlan {
-  const plan = buildPlanCore(decision, options)
-  return options.inflation ? { ...plan, inflation: options.inflation } : plan
+  const core = buildPlanCore(decision, options)
+  const plan = options.inflation ? { ...core, inflation: options.inflation } : core
+  return withAdvisorSteps(plan, decision, options)
+}
+
+/** Efectivo que tiene sentido llevar: un mes de gasto, entre 50 y 300 €. */
+export const CASH_KEEP_MIN_CENTS = 5_000
+export const CASH_KEEP_MAX_CENTS = 30_000
+/** Solo se avisa si sobran al menos 100 € de efectivo. */
+export const CASH_EXCESS_MIN_CENTS = 10_000
+/** Pasos que van al final del plan: los nuevos se ponen delante de ellos. */
+const TAIL_KINDS = new Set<PlanStep['kind']>(['debt-load', 'forecast-basis', 'follow-priority', 'answer-profile', 'stale-values', 'check-data', 'review-notes'])
+
+/**
+ * Pasos de asesor que miran el plan ya hecho (2026-12-12, revisión con un caso real): la parte que gastarás, cómo
+ * invertir siendo menor, el efectivo y lo que tendrías a tus 18. No cambian ningún importe de los demás pasos.
+ */
+function withAdvisorSteps(plan: AllocationPlan, decision: AxisDecision, options: PlanOptions): AllocationPlan {
+  const ctx = decision.context
+  const profile = decision.profile.fields
+  const extra: PlanStep[] = []
+  const spending = plan.monthly?.spendingCents ?? 0
+  const minor = profile.adult === false
+  const adulthood = profile.age && profile.age.years < 18 && profile.age.adulthoodDate > ctx.asOf ? profile.age.adulthoodDate : undefined
+
+  // La parte para gastar, con fecha: hasta que exista, lo invertido sigue con el plazo que respondiste.
+  if (profile.spendAtHorizon === 'part' && profile.horizon !== 'long' && !hasSpendGoal(ctx)) {
+    const free = Math.max(0, ctx.wealth.liquidCents - (plan.cushion?.targetCents ?? 0))
+    extra.push({
+      kind: 'create-spend-goal',
+      name: adulthood ? 'Para gastar a los 18' : 'Para gastar',
+      ...(adulthood ? { targetDate: adulthood } : {}),
+      suggestedCents: Math.max(5_000, Math.floor((free * 0.25) / 5_000) * 5_000),
+    })
+  }
+
+  const investment = planInvestment(plan)
+  if (minor && (investment.monthlyCents > 0 || investment.lumpCents > 0 || plan.steps.some((s) => s.kind === 'extras-split' && s.weights.length > 0)))
+    extra.push({ kind: 'minor-invest', account: profile.investAccount ?? null, ...(adulthood ? { adulthoodDate: adulthood } : {}) })
+
+  const cash = validCents(options.cashCents)
+  const keepCents = Math.min(CASH_KEEP_MAX_CENTS, Math.max(CASH_KEEP_MIN_CENTS, Math.ceil(spending / 1_000) * 1_000))
+  if (cash - keepCents >= CASH_EXCESS_MIN_CENTS) extra.push({ kind: 'too-much-cash', cashCents: cash, keepCents })
+
+  if (adulthood && plan.status === 'ready' && plan.monthly) {
+    const months = monthsUntil(ctx.asOf, adulthood)
+    const inflation = plan.inflation ?? inflationFrom(null)
+    const at = projectWealth(plan, ctx, months / 12, inflation)
+    const year = projectWealth(plan, ctx, 1, inflation)
+    if (at && year && months >= 1)
+      extra.push({
+        kind: 'at-adulthood',
+        date: adulthood,
+        months,
+        badCents: at.badCents,
+        midCents: at.midCents,
+        goodCents: at.goodCents,
+        contributedCents: at.contributedCents,
+        yearReturnCents: Math.max(0, year.midCents - year.contributedCents),
+        per100Cents: 10_000 * months,
+      })
+  }
+
+  if (extra.length === 0) return plan
+  const at = plan.steps.findIndex((s) => TAIL_KINDS.has(s.kind))
+  const steps = at < 0 ? [...plan.steps, ...extra] : [...plan.steps.slice(0, at), ...extra, ...plan.steps.slice(at)]
+  return { ...plan, steps }
+}
+
+/** Meses completos entre dos fechas `YYYY-MM-DD` (como mínimo 0). */
+export function monthsUntil(from: string, to: string): number {
+  const months = (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 + Number(to.slice(5, 7)) - Number(from.slice(5, 7)) - (to.slice(8) < from.slice(8) ? 1 : 0)
+  return Math.max(0, months)
 }
 
 function buildPlanCore(decision: AxisDecision, options: PlanOptions): AllocationPlan {
@@ -904,6 +1014,7 @@ function buildPlanCore(decision: AxisDecision, options: PlanOptions): Allocation
       mix,
       noObjectives,
       ...(profile.horizon === 'medium' ? { mediumHorizon: true as const } : {}),
+      ...(profile.declaredHorizon !== undefined ? { splitHorizon: true as const } : {}),
       // Solo se explica el reequilibrio si de verdad cambia el reparto de este mes.
       ...(rebalance && plainFor && !sameMix(mix, plainFor(longTerm.monthlyCents)) ? { rebalance } : {}),
       ...(drawdownPct >= DRAWDOWN_NOTICE_PCT ? { drawdownPct } : {}),
@@ -933,6 +1044,8 @@ function buildPlanCore(decision: AxisDecision, options: PlanOptions): Allocation
       spreadMonths: IDLE_SPREAD_MONTHS,
       perMonthCents: euros(idleCents / IDLE_SPREAD_MONTHS),
       adult: profile.adult ?? null,
+      ...(!safe && profile.horizon === 'medium' ? { mediumHorizon: true as const } : {}),
+      ...(!safe && profile.declaredHorizon !== undefined ? { splitHorizon: true as const } : {}),
       // Con la bolsa más barata, se adelanta la mitad; el resto, poco a poco. Nunca el colchón ni lo de tus objetivos.
       ...(drop && !safe && mixFor && nowCents > 0
         ? { boost: { dropPct: drop.pct, label: drop.label, nowCents, mix: mixFor(nowCents), restPerMonthCents: euros((idleCents - nowCents) / IDLE_SPREAD_MONTHS) } }
@@ -971,10 +1084,10 @@ function buildPlanCore(decision: AxisDecision, options: PlanOptions): Allocation
 
   // 6b. Lo apartado en la cuenta para objetivos que no se invierten: a ahorro seguro (no baja y cuenta para ellos).
   // Solo con fecha a más de `SAFE_GOAL_MIN_MONTHS` (antes se va a gastar) o «sigue creciendo»; nunca el colchón.
+  // También los cubiertos (2026-12-12): «Para gastar a los 18» con su dinero entero seguía quieto en la cuenta.
   const safeGoals = active.filter(
     (o) =>
       !isCushionObjective(o) &&
-      !o.completed &&
       o.status !== 'achieved' &&
       !investableGoal(o, profile.horizon) &&
       (o.keepGrowing === true || (o.monthsLeft !== undefined && o.monthsLeft > SAFE_GOAL_MIN_MONTHS)) &&

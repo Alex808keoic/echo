@@ -38,6 +38,11 @@ export async function getPlanMonth(month: string): Promise<PlanChecksEntry | und
   return db.planChecks.get(month)
 }
 
+/** Todos los meses (para llevar la cuenta de lo apartado para invertir). */
+export async function listPlanChecks(): Promise<PlanChecksEntry[]> {
+  return db.planChecks.toArray()
+}
+
 export interface PlanSnapshotSyncState {
   account: 'checking' | 'signedOut' | 'signedIn'
   cloudEnabled: boolean

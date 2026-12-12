@@ -16,6 +16,7 @@ function normalize(input: MovementInput): MovementInput {
     wallet: input.wallet === 'efectivo' ? 'efectivo' : undefined,
     porDevolver: normalizeAdvance(input),
     devolucionDe: input.type === 'ingreso' && input.devolucionDe ? input.devolucionDe : undefined,
+    ultimoPago: input.type === 'gasto' && input.ultimoPago ? true : undefined,
   }
 }
 
@@ -67,8 +68,14 @@ export async function updateMovement(id: string, input: MovementInput): Promise<
     wallet: n.wallet,
     porDevolver: n.porDevolver,
     devolucionDe: n.devolucionDe,
+    ultimoPago: n.ultimoPago,
     updatedAt: Date.now(),
   })
+}
+
+/** Une una devolución suelta de «Deuda» a un adelanto (2026-12-12). Solo el enlace: el importe no cambia. */
+export async function linkReturnToAdvance(id: string, advanceId: string): Promise<void> {
+  await db.movements.update(id, { devolucionDe: advanceId, updatedAt: Date.now() })
 }
 
 export async function deleteMovement(id: string): Promise<void> {

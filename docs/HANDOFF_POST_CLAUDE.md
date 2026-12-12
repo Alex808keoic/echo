@@ -12,6 +12,37 @@
 
 ---
 
+## Revisión como asesor de un menor (2026-12-12, rama `finax-revision-alex`)
+
+Copia real de un menor de 15 años (paga de 35 €, unos 1.000 €, un trabajo suelto de 600 € y regalos de grupo que adelanta). Los casos están en `lib/axis/__tests__/revision-2026-12-12.test.ts`.
+
+- **Extras puntuales**: un ingreso de «Trabajos extra», «Ventas» o «Regalos» que no viene de «Fijos» siempre es puntual (`isExtraIncome`, `isOneOff`). Antes, un regalo de 20 € inflaba el ahorro mensual. El formulario ya no ofrece la casilla «puntual» para esos ingresos.
+- **«Era el último pago»** (`Movement.ultimoPago`): ese gasto y los anteriores con el mismo texto dejan de contar como habituales (`endedExpenses`, dentro de `reimbursedExpenses`). Además, ya no se avisa de que «se repite».
+- **Lo que te deben**: dos avisos nuevos en `checkData`.
+  - `unlinked-return`: un ingreso «Deuda» suelto que comparte palabra con un adelanto pendiente, con el botón «Es la devolución de un adelanto» en el detalle (`linkReturnToAdvance`).
+  - `old-advance`: un adelanto con más de 21 días pendiente.
+- **Perfil**: tres datos nuevos.
+  - `birthDate`: la edad sale de la fecha y manda sobre «¿Eres mayor de edad?».
+  - `spendAtHorizon`: si gastarás casi todo, una parte o casi nada cuando llegue tu plazo.
+  - `investAccount`: a nombre de quién estará la cuenta; solo se pregunta a menores.
+- **Excepción documentada a «el perfil solo quita»**: `reconcileProfile` ahora cambia `adult` (con la fecha de nacimiento) y `horizon`. El plazo pasa a `long`, guardando `declaredHorizon`, si gastarás casi nada, o una parte y ya existe un objetivo con fecha para gastar (`hasSpendGoal`).
+- **Pasos nuevos del plan** (`withAdvisorSteps`):
+  - `create-spend-goal`: propone «Para gastar a los 18».
+  - `minor-invest`: cómo empezar a invertir y qué implica cada titular de la cuenta.
+  - `too-much-cash`: mucho efectivo en casa.
+  - `at-adulthood`: cuánto tendrías a los 18, lo que suman 100 € al mes y cuánto rinde un año.
+  - Bonos solo a corto plazo cuando el plazo es medio (`SHORT_BONDS_NOTE`).
+- **Proyección**: el dinero sin destino y el de objetivos que el plan propone invertir ya crecen con su mezcla (antes se quedaban al 0 %). La tarjeta tiene la pestaña «A tus 18» para menores con fecha de nacimiento.
+- **Lo apartado para invertir** (`plan/pot.ts`), en «Tu decisión del mes»:
+  - «Llevas X € apartados (de 50 €)»: suma los meses marcados «apartar» desde la última inversión apuntada.
+  - Un aviso si marcaste que invertías y no apuntaste nada.
+- Los menores ven «Transporte» y «Suscripciones».
+- Reglas nuevas en `checkPlan`:
+  - `spend-part-has-goal`.
+  - `minor-knows-how`.
+
+---
+
 ## Fase 4: notas sin cifras que cambian el plan (2026-12-05, rama `fase-4-finax`)
 
 - «Me ha pasado algo» → «Cuéntamelo con tus palabras», y «Usar en tu plan» en las notas: AXIS interpreta la nota con reglas fijas, estima el importe y enseña «Esto cambia tu plan así» (antes/después de ahorro, inversión, líquido, colchón, patrimonio a 10 años y reparto ideal). Aceptar / Ajustar / Ignorar; nada cambia sin aceptar. Detalle en `docs/AXIS.md` («Notas sin cifras que cambian el plan»).

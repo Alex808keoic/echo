@@ -71,8 +71,8 @@ describe('categorías de gasto (2026-10-20)', () => {
     assert.equal(parseBackup(copiaGasto('Salidas')).movements[0].category, 'Restaurantes')
   })
 
-  it('un menor de edad ve las básicas más Regalos; sin edad dicha, todas', () => {
-    assert.deepEqual([...categoriesFor('gasto', { minor: true })], ['Supermercado', 'Restaurantes', 'Caprichos', 'Ropa', 'Regalos', 'Otros'])
+  it('un menor de edad ve las básicas más Transporte, Suscripciones y Regalos; sin edad dicha, todas', () => {
+    assert.deepEqual([...categoriesFor('gasto', { minor: true })], ['Supermercado', 'Restaurantes', 'Transporte', 'Suscripciones', 'Caprichos', 'Ropa', 'Regalos', 'Otros'])
     assert.deepEqual([...categoriesFor('gasto')], [...EXPENSE_CATEGORIES])
     assert.equal(EXPENSE_CATEGORIES.length, 15)
     assert.equal(EXPENSE_CATEGORIES.at(-1), 'Otros', '«Otros» siempre al final')

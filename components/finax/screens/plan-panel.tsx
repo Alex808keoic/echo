@@ -11,7 +11,7 @@ import { ObjectiveForm } from '../forms/objective-form'
 import { DebtForm } from '../forms/debt-form'
 import { InitialBalanceForm } from '../forms/initial-balance-form'
 import { PositionForm } from '../forms/position-form'
-import type { AllocationPlan } from '@/lib/axis/plan/allocation'
+import { monthsUntil, type AllocationPlan } from '@/lib/axis/plan/allocation'
 import { describeStep, forecastCaption, PLAN_DISCLAIMER, planSegments, SLEEVE_EXPLANATION, type SegmentKind, type StepAction } from '@/lib/axis/plan/describe'
 import { formatCents } from '@/lib/money'
 import { cn } from '@/lib/utils'
@@ -28,6 +28,8 @@ import { inflationFrom, inflationPhrase } from '@/lib/axis/plan/inflation'
 import type { FinancialContext } from '@/lib/axis/types'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { listUserMemories } from '@/lib/db/axis-memories'
+import { listPlanChecks } from '@/lib/db/plan-checks'
+import { investPot } from '@/lib/axis/plan/pot'
 import { ProfileForm } from '../forms/profile-form'
 import { PROFILE_QUESTIONS } from '@/lib/axis/profile/questionnaire'
 import { UpdateValuesForm } from '../forms/update-values-form'
@@ -110,6 +112,13 @@ export function PlanPanel({ overview, onNavigate }: Pick<ScreenProps, 'overview'
 
   const act = (kind: StepAction) => {
     switch (kind) {
+      case 'create-spend-goal': {
+        const s = plan.steps.find((x) => x.kind === 'create-spend-goal')
+        if (s?.kind !== 'create-spend-goal') return
+        return openSheet('Nuevo objetivo', <ObjectiveForm initial={{ name: s.name, target: String(s.suggestedCents / 100), ...(s.targetDate ? { date: s.targetDate } : {}) }} onDone={closeSheet} />)
+      }
+      case 'move-cash':
+        return onNavigate('dinero')
       case 'create-cushion':
         return cushion.createCushion(plan.cushion?.targetCents ?? 0)
       case 'move-cushion-first':
@@ -181,7 +190,13 @@ export function ProgressPanel({ overview, onNavigate, insight }: Pick<ScreenProp
       </section>
       <section aria-label="Hacia delante" className="space-y-3">
         <SectionTitle>Hacia delante</SectionTitle>
-        <ProjectionCard plan={plan} context={decision.context} safeRatePct={market.safeRatePct} longHorizon={decision.profile.fields.horizon === 'long'} />
+        <ProjectionCard
+          plan={plan}
+          context={decision.context}
+          safeRatePct={market.safeRatePct}
+          longHorizon={decision.profile.fields.horizon === 'long'}
+          adulthoodDate={decision.profile.fields.age && decision.profile.fields.age.years < 18 ? decision.profile.fields.age.adulthoodDate : undefined}
+        />
         <YearReviewCard overview={overview} plan={plan} memories={memories} onStats={() => onNavigate('estadisticas')} />
         <Disclaimer />
       </section>
@@ -291,6 +306,9 @@ const POSITION_NAME: Record<SleeveKey, string> = { 'global-equity': 'Renta varia
 function MonthChecklist({ checklist, overview, memories, onNavigate }: { checklist: PlanChecklist; overview: FinancialOverview; memories: UserMemory[]; onNavigate: ScreenProps['onNavigate'] }) {
   const { open, close } = useSheet()
   const { items, done, doneCount, toggle } = checklist
+  // Lo apartado para invertir y lo marcado como invertido sin apuntar (2026-12-12): Finax lleva la cuenta por ti.
+  const months = useLiveQuery(listPlanChecks, [], undefined)
+  const pot = months ? investPot(months, overview.positions.map((p) => p.date), todayISO().slice(0, 7)) : null
   const register = (sleeve: SleeveKey, cents: number) =>
     open('Añadir inversión', <PositionForm initial={{ name: POSITION_NAME[sleeve], investedCents: cents, assetType: sleeve }} onDone={close} />)
   const go = (t: ChecklistTarget) => {
@@ -369,10 +387,31 @@ function MonthChecklist({ checklist, overview, memories, onNavigate }: { checkli
           )
         })}
       </ul>
+      {pot && pot.cents > 0 && (
+        <p className="rounded-xl bg-muted px-3 py-2 text-[12.5px] font-semibold leading-snug text-grafito text-pretty">
+          {pot.cents >= pot.goalCents
+            ? `Llevas ${formatCents(pot.cents)} apartados para invertir: ya puedes invertirlos de una vez y apuntarlo en Inversiones.`
+            : `Llevas ${formatCents(pot.cents)} apartados para invertir (de ${formatCents(pot.goalCents)}). Cuando llegues, inviértelos de una vez.`}
+        </p>
+      )}
+      {pot && pot.unrecorded.length > 0 && (
+        <div className="space-y-1 rounded-xl bg-axis-soft px-3 py-2">
+          <p className="text-[12.5px] font-semibold leading-snug text-grafito text-pretty">
+            Marcaste que invertías en {pot.unrecorded.map(monthName).join(', ')}, pero no hay ninguna inversión apuntada desde entonces. Apúntala para que tu plan sepa que ese dinero ya no está quieto.
+          </p>
+          <button type="button" onClick={() => onNavigate('inversiones')} className="tap text-[12.5px] font-semibold text-axis-indigo underline-offset-2 hover:underline">
+            Ir a Inversiones
+          </button>
+        </div>
+      )}
       <p className="text-[11.5px] font-medium leading-snug text-muted-foreground text-pretty">Marcar un paso no mueve dinero: es para que lleves la cuenta. Los que tienen flecha te llevan al dato que hay que revisar.</p>
     </FinancialCard>
   )
 }
+
+const MONTH_NAMES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+/** «2026-11» → «noviembre» */
+const monthName = (key: string) => MONTH_NAMES[Number(key.slice(5, 7)) - 1] ?? key
 
 const VERDICT: Record<ReviewVerdict, { label: string; className: string }> = {
   'on-track': { label: 'Según el plan', className: 'bg-finax-soft text-finax-dark' },
@@ -498,12 +537,18 @@ function YearReviewCard({ overview, plan, memories, onStats }: { overview: Finan
 const YEAR_LABEL = (y: number) => `${y} años`
 
 /** «Cómo podría crecer tu patrimonio»: proyección ilustrativa del plan frente a dejarlo todo quieto. */
-function ProjectionCard({ plan, context, safeRatePct, longHorizon }: { plan: AllocationPlan; context: FinancialContext; safeRatePct: number | null; longHorizon: boolean }) {
-  // Empieza por el plazo que importa: 5 años si dijiste que necesitarás el dinero antes (2026-11-11, QA).
-  const [years, setYears] = useState<ProjectionYears>(longHorizon ? 10 : 5)
+const ADULT_LABEL = 'A tus 18'
+
+function ProjectionCard({ plan, context, safeRatePct, longHorizon, adulthoodDate }: { plan: AllocationPlan; context: FinancialContext; safeRatePct: number | null; longHorizon: boolean; adulthoodDate?: string }) {
+  // Empieza por el plazo que importa: tus 18 si eres menor (2026-12-12); si no, 5 años si dijiste que necesitarás el dinero antes (2026-11-11, QA).
+  const [choice, setChoice] = useState<ProjectionYears | 'adult'>(adulthoodDate ? 'adult' : longHorizon ? 10 : 5)
+  const toAdult = adulthoodDate && adulthoodDate > context.asOf ? monthsUntil(context.asOf, adulthoodDate) / 12 : null
+  const years = choice === 'adult' && toAdult !== null ? toAdult : choice === 'adult' ? 5 : choice
   const inflation = plan.inflation ?? inflationFrom(null)
   // El ahorro seguro crece con lo que paga hoy (tipo del BCE vigente); sin dato, con el supuesto de la Guía.
   const p = projectWealth(plan, context, years, inflation, safeRatePct ?? undefined)
+  const options = [...(toAdult !== null ? [ADULT_LABEL] : []), ...PROJECTION_YEARS.map(YEAR_LABEL)]
+  const label = choice === 'adult' && toAdult !== null ? ADULT_LABEL : YEAR_LABEL(typeof choice === 'number' ? choice : 5)
   if (!p) return null
   const row = (label: string, cents: number, strong = false) => (
     <div className="flex items-baseline justify-between gap-3">
@@ -517,7 +562,7 @@ function ProjectionCard({ plan, context, safeRatePct, longHorizon }: { plan: All
         <p className="text-[15px] font-bold text-grafito">Cómo podría crecer tu patrimonio</p>
         <p className="mt-1 text-[12.5px] font-medium leading-snug text-muted-foreground text-pretty">Con lo que tienes hoy y siguiendo este plan cada mes.</p>
       </div>
-      <FilterTabs options={PROJECTION_YEARS.map(YEAR_LABEL)} value={YEAR_LABEL(years)} onChange={(label) => setYears(Number(label.split(' ')[0]) as ProjectionYears)} size="sm" />
+      <FilterTabs options={options} value={label} onChange={(l) => setChoice(l === ADULT_LABEL ? 'adult' : (Number(l.split(' ')[0]) as ProjectionYears))} size="sm" />
       <div className="space-y-1.5">
         {row('Si va mal', p.badCents)}
         {row('Normal', p.midCents, true)}

@@ -148,6 +148,18 @@ function apply(profile: UserProfile, fact: MemoryFact, sourceId: string): void {
       profile.lossCapacity = fact.value
       profile.sources.lossCapacity = sourceId
       return
+    case 'birthDate':
+      profile.birthDate = fact.value
+      profile.sources.birthDate = sourceId
+      return
+    case 'spendAtHorizon':
+      profile.spendAtHorizon = fact.value
+      profile.sources.spendAtHorizon = sourceId
+      return
+    case 'investAccount':
+      profile.investAccount = fact.value
+      profile.sources.investAccount = sourceId
+      return
   }
 }
 
@@ -180,6 +192,9 @@ export function reconcileProfile(profile: UserProfile | ReconciledProfile, ctx: 
     ...(profile.dependents !== undefined ? { dependents: profile.dependents } : {}),
     ...(profile.investingExperience !== undefined ? { investingExperience: profile.investingExperience } : {}),
     ...(profile.lossCapacity !== undefined ? { lossCapacity: profile.lossCapacity } : {}),
+    ...(profile.birthDate !== undefined ? { birthDate: profile.birthDate } : {}),
+    ...(profile.spendAtHorizon !== undefined ? { spendAtHorizon: profile.spendAtHorizon } : {}),
+    ...(profile.investAccount !== undefined ? { investAccount: profile.investAccount } : {}),
     // Un ingreso previsto no depende de los datos actuales: se conserva tal cual (copiado).
     ...(profile.recurringIncomes !== undefined ? { recurringIncomes: profile.recurringIncomes.map((r) => ({ ...r })) } : {}),
     sources,
@@ -188,8 +203,53 @@ export function reconcileProfile(profile: UserProfile | ReconciledProfile, ctx: 
   }
   if (kept.length > 0) out.priorities = kept
   else delete out.sources.priorities
+  // Con fecha de nacimiento, la mayoría de edad sale de ella (2026-12-12): manda sobre «¿Eres mayor de edad?» y cambia sola al cumplir 18.
+  if (profile.birthDate !== undefined && /^\d{4}-\d{2}-\d{2}$/.test(ctx.asOf)) {
+    const age = ageOn(profile.birthDate, ctx.asOf)
+    out.age = { years: age, adulthoodDate: adulthoodDate(profile.birthDate) }
+    out.adult = age >= ADULT_AGE
+    if (profile.sources.birthDate) out.sources.adult = profile.sources.birthDate
+  }
+  // Plazo de lo que se invierte (2026-12-12): si al llegar la fecha gastarás solo una parte (y esa parte ya tiene su
+  // objetivo con fecha) o casi nada, el resto no se toca: es largo plazo. Idempotente: no vuelve a cambiarlo.
+  const declared = 'declaredHorizon' in profile && profile.declaredHorizon !== undefined ? profile.declaredHorizon : profile.horizon
+  if ((declared === 'short' || declared === 'medium') && (profile.spendAtHorizon === 'little' || (profile.spendAtHorizon === 'part' && hasSpendGoal(ctx)))) {
+    out.declaredHorizon = declared
+    out.horizon = 'long'
+  }
   return out
 }
+
+/** Mayoría de edad en España. */
+export const ADULT_AGE = 18
+
+/** Es menor de edad: por su fecha de nacimiento si la ha dado; si no, por lo que respondió. Sin nada, no. */
+export function isMinorOn(profile: Pick<UserProfile, 'birthDate' | 'adult'>, asOf: string): boolean {
+  return profile.birthDate !== undefined ? ageOn(profile.birthDate, asOf) < ADULT_AGE : profile.adult === false
+}
+
+/** Años cumplidos el día `asOf` (fechas `YYYY-MM-DD`). */
+export function ageOn(birthDate: string, asOf: string): number {
+  const years = Number(asOf.slice(0, 4)) - Number(birthDate.slice(0, 4))
+  return asOf.slice(5) >= birthDate.slice(5) ? years : years - 1
+}
+
+/** El día en que cumples 18 (un 29 de febrero, el 1 de marzo si ese año no es bisiesto). */
+export function adulthoodDate(birthDate: string): string {
+  const y = Number(birthDate.slice(0, 4)) + ADULT_AGE
+  const [m, d] = [Number(birthDate.slice(5, 7)), Number(birthDate.slice(8, 10))]
+  const date = new Date(Date.UTC(y, m - 1, d))
+  return date.toISOString().slice(0, 10)
+}
+
+/**
+ * Objetivo para la parte que gastarás: con fecha, que se gasta en la fecha (no «sigue creciendo»), sin conseguir y que
+ * no es el colchón. Con él, lo demás puede invertirse a largo plazo.
+ */
+export function hasSpendGoal(ctx: Pick<FinancialContext, 'objectives'>): boolean {
+  return ctx.objectives.some((o) => o.targetDate !== undefined && o.keepGrowing !== true && o.status !== 'achieved' && !isCushionName(o.name))
+}
+const isCushionName = (name: string) => name.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase() === 'fondo de emergencia'
 
 /** Perfil vacío reconciliado (lo que devuelve `reconcileProfile(EMPTY_PROFILE, ctx)`). */
 export const EMPTY_RECONCILED_PROFILE: Readonly<ReconciledProfile> = Object.freeze({ ...EMPTY_PROFILE, droppedPriorities: Object.freeze([]) as unknown as DroppedPriority[] })

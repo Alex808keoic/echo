@@ -33,7 +33,7 @@ export function useAllocationPlan(overview: FinancialOverview | undefined): { pl
     const { movements, recurring, objectives } = overview.axisSnapshot
     const dataIssues = checkData({ movements, recurring, objectives, memories, asOf: decision.context.asOf })
     const notes = noteCounts(overview.noteUses)
-    const plan = buildAllocationPlan(decision, { pendingNotes: notes.unread, noteSuggestions: notes.suggestions, estimatedNotes: notes.estimated, dataIssues, ...marketPlanOptions(market) })
+    const plan = buildAllocationPlan(decision, { pendingNotes: notes.unread, noteSuggestions: notes.suggestions, estimatedNotes: notes.estimated, dataIssues, cashCents: overview.wallets.cashCents, ...marketPlanOptions(market) })
     // En desarrollo, las reglas de asesor sobre el plan real: cualquier incoherencia sale en la consola.
     if (process.env.NODE_ENV !== 'production') {
       const violations = checkPlan(plan, decision)

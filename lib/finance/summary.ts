@@ -86,7 +86,31 @@ export function reimbursedExpenses(movements: readonly Movement[]): Map<string, 
     const already = covered.get(match.id) ?? 0
     covered.set(match.id, already + Math.min(match.amountCents - already, r.amountCents))
   }
+  // Gastos que ya no pagas (`ultimoPago`, 2026-12-12): ese y los anteriores con el mismo texto dejan de ser habituales.
+  for (const [id, cents] of endedExpenses(movements)) covered.set(id, cents)
   return covered
+}
+
+/**
+ * Gastos que ya no pagas: el marcado como `ultimoPago` y los anteriores, no puntuales, con su mismo texto (motivo o
+ * nota; sin texto, solo él). Devuelve, por id, el importe entero: no cuentan como gasto habitual.
+ */
+export function endedExpenses(movements: readonly Movement[]): Map<string, number> {
+  const out = new Map<string, number>()
+  for (const last of movements) {
+    if (last.type !== 'gasto' || last.ultimoPago !== true) continue
+    const text = ownTextOf(last)
+    for (const m of movements) {
+      if (m.type !== 'gasto' || isOneOff(m) || m.date > last.date) continue
+      if (m.id === last.id || (text.length > 0 && ownTextOf(m) === text)) out.set(m.id, m.amountCents)
+    }
+  }
+  return out
+}
+
+/** Textos (normalizados) de los gastos que ya no pagas: para no avisar de que «se repiten». */
+export function endedTexts(movements: readonly Movement[]): Set<string> {
+  return new Set(movements.filter((m) => m.type === 'gasto' && m.ultimoPago === true).map(ownTextOf).filter((t) => t.length > 0))
 }
 
 export function inMonth(movements: Movement[], monthKey: string): Movement[] {

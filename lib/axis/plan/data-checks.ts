@@ -11,8 +11,12 @@
  *     bajo de lo que es y el plan reparte un ahorro que no existe.
  *   - Objetivo distinto del que le contaste a AXIS: una memoria de objetivo con
  *     una cantidad que no tiene ningún objetivo.
+ *   - Lo que te deben (2026-12-12): una devolución de «Deuda» que no está unida a
+ *     ningún adelanto mientras tienes adelantos pendientes (el «Te deben» sale de
+ *     más), y adelantos que llevan semanas sin devolverse.
  */
-import { isAdvance, movementLabel, type Movement, type Objective, type RecurringMovement } from '../../types'
+import { CATEGORY_DEUDA, isAdvance, movementLabel, pendingAdvances, type Movement, type Objective, type RecurringMovement } from '../../types'
+import { endedTexts } from '../../finance/summary'
 import type { UserMemory } from '../chat/types'
 
 /** Meses hacia atrás que se revisan (los del gasto habitual). */
@@ -47,6 +51,10 @@ export type DataIssue =
       /** El objetivo de cantidad más parecida, si tienes alguno. */
       closest?: { objectiveId: string; name: string; targetCents: number }
     }
+  /** Ingreso de «Deuda» suelto que parece la devolución de un adelanto pendiente: únelo para que «Te deben» sea real. */
+  | { kind: 'unlinked-return'; movementId: string; label: string; cents: number; date: string; advanceIds: string[] }
+  /** Adelanto que lleva `days` días sin devolverse del todo. */
+  | { kind: 'old-advance'; movementId: string; label: string; quien?: string; pendingCents: number; date: string; days: number }
 
 export interface DataCheckInput {
   movements: readonly Movement[]
@@ -60,7 +68,67 @@ export interface DataCheckInput {
 export function checkData(input: DataCheckInput): DataIssue[] {
   const from = monthsBack(input.asOf, DATA_CHECK_MONTHS)
   const recent = input.movements.filter((m) => m.date >= from && m.date <= input.asOf && m.amountCents > 0)
-  return [...loansAsExpense(recent), ...habitualMarkedOneOff(recent, input.recurring ?? []), ...goalsDifferingFromMemory(input.objectives, input.memories)]
+  const past = input.movements.filter((m) => m.date <= input.asOf)
+  return [
+    ...loansAsExpense(recent),
+    ...habitualMarkedOneOff(recent, input.recurring ?? [], endedTexts(input.movements)),
+    ...goalsDifferingFromMemory(input.objectives, input.memories),
+    ...unlinkedReturns(past),
+    ...oldAdvances(past, input.asOf),
+  ]
+}
+
+/* ----------------------------- lo que te deben ----------------------------- */
+
+/** Días hacia atrás en los que una devolución suelta puede ser de un adelanto. */
+export const UNLINKED_RETURN_DAYS = 60
+/** Un adelanto sin devolver del todo a partir de estos días se recuerda. */
+export const OLD_ADVANCE_DAYS = 21
+
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000)
+
+function unlinkedReturns(past: readonly Movement[]): DataIssue[] {
+  const pending = pendingAdvances(past)
+  if (pending.length === 0) return []
+  return past
+    .filter((m) => m.type === 'ingreso' && m.category === CATEGORY_DEUDA && !m.devolucionDe)
+    .sort(newestFirst)
+    .flatMap((m): DataIssue[] => {
+      // Adelantos de antes (o del mismo día) y no muy lejanos, a los que aún les falta al menos lo que entró.
+      // Y que compartan alguna palabra (la nota, quién o la categoría): «Deuda Sofía» no es de «Cumple Itzae».
+      const words = wordsOf(`${m.nota ?? ''} ${m.motivo ?? ''}`)
+      const candidates = pending.filter(
+        (a) =>
+          a.movement.date <= m.date &&
+          daysBetween(a.movement.date, m.date) <= UNLINKED_RETURN_DAYS &&
+          a.pendingCents >= m.amountCents &&
+          sharesWord(words, wordsOf(`${a.movement.nota ?? ''} ${a.movement.porDevolver?.quien ?? ''} ${a.movement.category}`)),
+      )
+      return candidates.length > 0 ? [{ kind: 'unlinked-return', movementId: m.id, label: m.nota || m.motivo || movementLabel(m), cents: m.amountCents, date: m.date, advanceIds: candidates.map((a) => a.movement.id) }] : []
+    })
+    .slice(0, MAX_PER_KIND)
+}
+
+/** Palabras de 4 letras o más, sin las que dicen que es una devolución. */
+const IGNORED_WORDS = new Set(['deuda', 'devolucion', 'devuelto', 'devuelve', 'dinero', 'pago'])
+const wordsOf = (text: string): string[] => normalize(text).split(/[^a-z0-9ñ]+/).filter((w) => w.length >= 4 && !IGNORED_WORDS.has(w))
+/** Una palabra en común, o una que empieza como otra («regalo» y «regalos»). */
+const sharesWord = (a: readonly string[], b: readonly string[]) => a.some((x) => b.some((y) => x.startsWith(y) || y.startsWith(x)))
+
+function oldAdvances(past: readonly Movement[], asOf: string): DataIssue[] {
+  return pendingAdvances(past)
+    .map((a) => ({ a, days: daysBetween(a.movement.date, asOf) }))
+    .filter(({ days }) => days >= OLD_ADVANCE_DAYS)
+    .slice(0, MAX_PER_KIND)
+    .map(({ a, days }) => ({
+      kind: 'old-advance' as const,
+      movementId: a.movement.id,
+      label: a.movement.nota || movementLabel(a.movement),
+      ...(a.movement.porDevolver?.quien ? { quien: a.movement.porDevolver.quien } : {}),
+      pendingCents: a.pendingCents,
+      date: a.movement.date,
+      days,
+    }))
 }
 
 /* ----------------------------- préstamos ----------------------------- */
@@ -87,7 +155,7 @@ function loansAsExpense(recent: readonly Movement[]): DataIssue[] {
 
 /* -------------------------- habitual como puntual -------------------------- */
 
-function habitualMarkedOneOff(recent: readonly Movement[], recurring: readonly RecurringMovement[]): DataIssue[] {
+function habitualMarkedOneOff(recent: readonly Movement[], recurring: readonly RecurringMovement[], ended: ReadonlySet<string>): DataIssue[] {
   const fixedIds = new Set(recurring.filter((r) => r.type === 'gasto').map((r) => r.id))
   const expenses = recent.filter((m) => m.type === 'gasto')
   const seen = new Set<string>()
@@ -101,6 +169,8 @@ function habitualMarkedOneOff(recent: readonly Movement[], recurring: readonly R
     const own = ownText(m)
     const seenKey = own ?? `#${m.id}`
     if (seen.has(seenKey)) continue
+    // Ya no lo pagas («Último pago»): que se repitiera antes da igual (2026-12-12).
+    if (own !== null && ended.has(own)) continue
     const reason: 'subscription' | 'fixed' | 'repeats' | null =
       m.recurringId !== undefined && fixedIds.has(m.recurringId)
         ? 'fixed'

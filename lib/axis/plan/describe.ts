@@ -13,7 +13,7 @@ import { idleLossSentence, inflationPhrase } from './inflation'
 import type { DataIssue } from './data-checks'
 
 /** Lo que la pantalla puede hacer desde un paso. */
-export type StepAction = 'create-cushion' | 'move-cushion-first' | 'raise-cushion' | 'answer-profile' | 'register-data' | 'review-spending' | 'review-money' | 'review-objectives' | 'review-memories' | 'review-debts' | 'review-investments'
+export type StepAction = 'create-spend-goal' | 'move-cash' | 'create-cushion' | 'move-cushion-first' | 'raise-cushion' | 'answer-profile' | 'register-data' | 'review-spending' | 'review-money' | 'review-objectives' | 'review-memories' | 'review-debts' | 'review-investments'
 
 export interface StepView {
   title: string
@@ -86,6 +86,17 @@ function minorNote(adult: boolean | null, mix: readonly MixPart[]): { note?: str
   const risky = mix.some((p) => p.key === 'risky') ? ' Las plataformas de acciones sueltas y de criptomonedas suelen exigir tener 18 años.' : ''
   return { note: `Como eres menor de edad, esta parte tendría que hacerla un adulto a tu nombre (por ejemplo, tus padres o tutores).${risky}` }
 }
+
+/**
+ * Renta fija con un plazo de 2 a 5 años (2026-12-12): un fondo de bonos «normal» tiene una duración de 6 o 7 años y
+ * puede caer un 15 % en un mal año (2022). Para ese plazo, corto plazo o ahorro seguro, que rinden parecido.
+ */
+export const SHORT_BONDS_NOTE =
+  'En la renta fija, con tu plazo, elige bonos de corto plazo (de 1 a 3 años) o déjalo en ahorro seguro (cuenta remunerada o fondo monetario): rinden parecido y no caen como un fondo de bonos a largo plazo, que en un mal año puede bajar un 15 %.'
+
+/** Lo invertido va a largo plazo porque solo gastarás una parte cuando llegue la fecha (`declaredHorizon`). */
+export const SPLIT_HORIZON_NOTE =
+  'En tu perfil dijiste que necesitarás tu dinero en unos años, pero que entonces gastarás solo una parte: esa parte ya tiene su objetivo con fecha, así que lo que inviertes va a largo plazo.'
 
 /** Aportación pequeña repartida en varias partes (`isSmallSplit`): un solo fondo o juntar meses. La Guía dice lo mismo. */
 export const SMALL_SPLIT_NOTE =
@@ -286,7 +297,44 @@ export function describeStep(step: PlanStep, plan: AllocationPlan, contextObject
         title: `${eur(step.monthlyCents)} al mes ${step.mediumHorizon ? 'a medio plazo (2 a 5 años)' : 'a largo plazo'}`,
         detail: `El ${step.pct} % de lo que te sobra${why}. ${mixSentence(step.mix)}${rebalance}`,
         ...riskyWarning(step.mix),
-        ...joinNotes(drawdown, minorNote(step.adult, step.mix).note, smallSplitNote(step.mix)),
+        ...joinNotes(drawdown, step.splitHorizon ? SPLIT_HORIZON_NOTE : null, step.mediumHorizon && step.mix.some((p) => p.key === 'bonds' && p.cents > 0) ? SHORT_BONDS_NOTE : null, minorNote(step.adult, step.mix).note, smallSplitNote(step.mix)),
+      }
+    }
+    case 'create-spend-goal':
+      return {
+        title: step.targetDate ? `Aparta lo que quieras gastar a los 18` : 'Aparta la parte que vas a gastar',
+        detail: `Dijiste que, cuando llegue ese momento, gastarás solo una parte y el resto seguirá invertido. Son dos dineros distintos: crea el objetivo «${step.name}»${step.targetDate ? ` con fecha del ${shortDateYear(step.targetDate)}` : ' con la fecha en que lo gastarás'} y pon la cantidad que quieras tener para gastar (por ejemplo ${eur(step.suggestedCents)}; la decides tú). Ese dinero irá a ahorro seguro, y todo lo demás se invertirá a largo plazo, que es lo que le toca si no lo vas a tocar.`,
+        note: 'Hasta que lo crees, lo que inviertes lleva más renta fija, porque tu plan no sabe qué parte vas a gastar.',
+        action: { kind: 'create-spend-goal', label: 'Crear el objetivo' },
+      }
+    case 'minor-invest': {
+      const parents =
+        step.account === 'parents'
+          ? 'Si la cuenta está a nombre de tus padres, legalmente el dinero es suyo: las ganancias las declaran ellos y a los 18 no se puede pasar a tu nombre sin más (tendrían que venderlo, pagar impuestos por lo ganado y dártelo, y eso cuenta como una donación). Con cantidades pequeñas es poco, pero es un lío: apúntalo todo en Finax para que quede claro qué parte es tuya.'
+          : step.account === 'own'
+            ? 'A tu nombre, con tus padres como representantes, es la opción más limpia: el dinero es tuyo desde el principio y a los 18 pasa a tu control sin vender nada ni pagar impuestos por cambiarlo de nombre.'
+            : 'Lo más limpio es una cuenta a tu nombre con tus padres como representantes: el dinero es tuyo desde el principio y a los 18 pasa a tu control sin vender nada. Si la abren a su nombre, legalmente el dinero es suyo y a los 18 no se puede pasar a tu nombre sin venderlo. Dinos cuál en «Tu perfil».'
+      return {
+        title: 'Cómo empezar a invertir siendo menor',
+        detail: `1. Habla con tus padres o tutores: la cuenta la abren ellos. Varias plataformas españolas permiten cuentas de menores. 2. Busca un fondo indexado de bolsa mundial (o un fondo mixto, si tu plan lleva renta fija) con comisión total baja (menos del 0,3 % al año), de acumulación (reinvierte lo que gana) y con aportación mínima pequeña. 3. Cuando lo hagas, apúntalo en Inversiones para que tu plan lo tenga en cuenta. ${parents}`,
+        ...(step.adulthoodDate ? { note: `El ${shortDateYear(step.adulthoodDate)} cumples 18: desde entonces podrás llevarlo tú.` } : {}),
+        ...(step.account === null ? { action: { kind: 'answer-profile' as const, label: 'Responder en tu perfil' } } : {}),
+      }
+    }
+    case 'too-much-cash':
+      return {
+        title: `Tienes ${eur(step.cashCents)} en efectivo`,
+        detail: `Deja unos ${eur(step.keepCents)} para tus gastos y pasa el resto (${eur(step.cashCents - step.keepCents)}) a tu cuenta. En casa no rinde nada, se pierde con más facilidad y la inflación se lo va comiendo; en la cuenta, tu plan puede llevarlo al colchón o a invertir. Cuando lo ingreses, apúntalo como traspaso al banco en Tu dinero.`,
+        action: { kind: 'move-cash', label: 'Ver tu dinero' },
+      }
+    case 'at-adulthood': {
+      const years = Math.floor(step.months / 12)
+      const rest = step.months % 12
+      const when = years > 0 ? `${plural(years, 'año', 'años')}${rest > 0 ? ` y ${plural(rest, 'mes', 'meses')}` : ''}` : plural(rest, 'mes', 'meses')
+      return {
+        title: `A tus 18 tendrías unos ${eur(step.midCents)}`,
+        detail: `Faltan ${when} (el ${shortDateYear(step.date)}). Siguiendo este plan, en un caso normal tendrías unos ${eur(step.midCents)}; si va mal, ${eur(step.badCents)}, y si va bien, ${eur(step.goodCents)}. Habrías puesto tú ${eur(step.contributedCents)}. Cada 100 € de extras al mes que ahorres (trabajos, regalos) son ${eur(step.per100Cents)} más ese día.`,
+        note: `A tu edad, lo que más cuenta es lo que ganas y ahorras, no dónde inviertes: en un año normal, tus inversiones rendirían unos ${eur(step.yearReturnCents)}. Cualquier trabajo suelto que pase de esa cifra pesa más que toda la rentabilidad del año.`,
       }
     }
     case 'idle-money':
@@ -313,7 +361,7 @@ export function describeStep(step: PlanStep, plan: AllocationPlan, contextObject
         title: `Tienes ${eur(step.idleCents)} sin destino`,
         detail: `No lo necesitan ni tu colchón ni tus objetivos. Puedes invertirlo con la misma mezcla, de una vez o poco a poco: ${eur(step.perMonthCents)} al mes durante ${plural(step.spreadMonths, 'mes', 'meses')}. ${LUMP_SUM_NOTE} Tú eliges. De una vez sería: ${mixAmounts(step.mix)}.${loss ? ` ${loss}` : ''}`,
         ...riskyWarning(step.mix),
-        ...joinNotes(minorNote(step.adult, step.mix).note, largeSumNote(step.idleCents, plan)),
+        ...joinNotes(step.splitHorizon ? SPLIT_HORIZON_NOTE : null, step.mediumHorizon && step.mix.some((p) => p.key === 'bonds' && p.cents > 0) ? SHORT_BONDS_NOTE : null, minorNote(step.adult, step.mix).note, largeSumNote(step.idleCents, plan)),
       }
     }
     case 'invest-for-goals': {
@@ -537,6 +585,10 @@ export function describeStep(step: PlanStep, plan: AllocationPlan, contextObject
 
 /** «12/10» */
 const shortDate = (iso: string) => `${Number(iso.slice(8, 10))}/${Number(iso.slice(5, 7))}`
+/** «29/6/2029» */
+function shortDateYear(iso: string): string {
+  return `${Number(iso.slice(8, 10))}/${Number(iso.slice(5, 7))}/${iso.slice(0, 4)}`
+}
 
 /** Una frase por dato que parece mal apuntado: qué se ve, por qué importa y qué hacer. */
 export function dataIssueSentence(issue: DataIssue): string {
@@ -545,12 +597,16 @@ export function dataIssueSentence(issue: DataIssue): string {
       return `«${issue.label}» (${eur(issue.cents)}, el ${shortDate(issue.date)}) parece dinero que dejaste a alguien: si es así, edítalo y cámbialo a «Adelanto», porque no es un gasto tuyo y ${issue.oneOff ? 'aunque esté marcado como puntual, sigue contando como gasto en tus estadísticas' : 'ahora sube tu gasto habitual'}. Cuando te lo devuelvan, pulsa «Ya me lo ha devuelto» en el movimiento.`
     case 'habitual-marked-one-off': {
       const why = issue.reason === 'subscription' ? 'es una suscripción' : issue.reason === 'fixed' ? 'sale de uno de tus fijos' : 'se repite en otros meses'
-      return `«${issue.label}» (${eur(issue.cents)}, el ${shortDate(issue.date)}) está marcado como puntual, pero ${why}: si lo pagas cada mes, quítale la marca. Si no, tu plan cree que gastas menos de lo que gastas.`
+      return `«${issue.label}» (${eur(issue.cents)}, el ${shortDate(issue.date)}) está marcado como puntual, pero ${why}: si lo pagas cada mes, quítale la marca. Si no, tu plan cree que gastas menos de lo que gastas. Si ya lo has dejado, abre el último que pagaste y marca «Era el último pago».`
     }
     case 'goal-differs-from-memory':
       return issue.closest
         ? `Le contaste a AXIS «${issue.said}», pero tu objetivo «${issue.closest.name}» es de ${eur(issue.closest.targetCents)}: cambia el objetivo o la nota para que digan lo mismo.`
         : `Le contaste a AXIS «${issue.said}», pero no tienes ningún objetivo de ${eur(issue.saidCents)}: créalo para que tu plan lo tenga en cuenta, o cambia la nota.`
+    case 'unlinked-return':
+      return `«${issue.label}» (${eur(issue.cents)}, el ${shortDate(issue.date)}) parece la devolución de ${issue.advanceIds.length === 1 ? 'un adelanto que tienes pendiente' : 'alguno de tus adelantos pendientes'}, pero no está unido a él: ábrelo y pulsa «Es la devolución de un adelanto». Si no, «Te deben» cuenta como pendiente un dinero que ya te dieron.`
+    case 'old-advance':
+      return `${issue.quien ? `«${issue.quien}» te debe` : 'Te deben'} ${eur(issue.pendingCents)} de «${issue.label}» desde hace ${issue.days} días: recuérdaselo. Para la próxima, en los regalos de grupo pide el dinero antes de comprar: así no haces de banco.`
   }
 }
 

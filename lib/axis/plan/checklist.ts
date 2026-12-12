@@ -15,7 +15,7 @@ import type { DataIssue } from './data-checks'
  * cuando se sabe cuál es (un movimiento, una deuda, un objetivo, una inversión, el saldo inicial o el perfil).
  */
 export type ChecklistTarget =
-  | { kind: 'screen'; screen: 'movimientos' | 'estadisticas' | 'objetivos' | 'deudas' | 'inversiones' | 'memoria' }
+  | { kind: 'screen'; screen: 'movimientos' | 'estadisticas' | 'objetivos' | 'deudas' | 'inversiones' | 'memoria' | 'dinero' }
   | { kind: 'movement'; id: string }
   | { kind: 'objective'; id: string }
   | { kind: 'debt'; id: string }
@@ -49,6 +49,14 @@ function dataIssueItem(issue: DataIssue): ChecklistItem {
         id: `check-data:${issue.memoryId}`,
         text: issue.closest ? `Revisa la meta de «${issue.closest.name}» (${eur(issue.closest.targetCents)}): le dijiste a AXIS ${eur(issue.saidCents)}` : `Le dijiste a AXIS una meta de ${eur(issue.saidCents)}, pero no tienes ese objetivo`,
         target: issue.closest ? { kind: 'objective', id: issue.closest.objectiveId } : screen('objetivos'),
+      }
+    case 'unlinked-return':
+      return { id: `check-data:${issue.movementId}`, text: `Une «${issue.label}» del ${dayMonth(issue.date)} (${eur(issue.cents)}) al adelanto que te devolvieron`, target: { kind: 'movement', id: issue.movementId } }
+    case 'old-advance':
+      return {
+        id: `check-data:${issue.movementId}`,
+        text: `Recuérdale${issue.quien ? ` a ${issue.quien}` : ''} que te debe ${eur(issue.pendingCents)} de «${issue.label}» (hace ${issue.days} días)`,
+        target: { kind: 'movement', id: issue.movementId },
       }
   }
 }
@@ -172,6 +180,15 @@ export function monthChecklist(plan: AllocationPlan, objectives: readonly Object
         break
       case 'follow-priority':
         items.push({ id: s.kind, text: `Decide si «${name(s.objectiveId)}» va el primero en Objetivos`, target: screen('objetivos') })
+        break
+      case 'create-spend-goal':
+        items.push({ id: s.kind, text: `Crea el objetivo «${s.name}» con lo que quieras tener para gastar` })
+        break
+      case 'minor-invest':
+        items.push({ id: s.kind, text: 'Habla con tus padres o tutores para abrir la cuenta donde invertir', ...(s.account === null ? { target: { kind: 'profile' as const } } : {}) })
+        break
+      case 'too-much-cash':
+        items.push({ id: s.kind, text: `Ingresa ${eur(s.cashCents - s.keepCents)} de tu efectivo en la cuenta`, target: screen('dinero') })
         break
       case 'confirm-horizon':
         items.push({ id: s.kind, text: `Aclara si usarás el dinero de ${s.objectiveIds.map((id) => `«${name(id)}»`).join(', ')} en su fecha (cambia tu plazo o la marca «sigue creciendo»)`, ...(s.objectiveIds[0] ? { target: { kind: 'objective' as const, id: s.objectiveIds[0] } } : {}) })

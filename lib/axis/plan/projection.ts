@@ -86,6 +86,14 @@ export function projectWealth(plan: AllocationPlan, ctx: Pick<FinancialContext, 
     const moved = Math.min(toSafe, today.liquid)
     today.liquid -= moved
     today.safe += moved
+    // Lo que el plan propone invertir de una vez (dinero sin destino y lo apartado para objetivos lejanos) crece con
+    // su mezcla (2026-12-12: se quedaba en la cuenta al 0 % y «a tus 18» salía como si no invirtieras nada).
+    if ((s.kind === 'idle-money' && !s.safe) || s.kind === 'invest-goal-money')
+      for (const p of s.mix) {
+        const lump = Math.min(Math.max(0, p.cents), today.liquid)
+        today.liquid -= lump
+        today[p.key] += lump
+      }
   }
   monthly.liquid = Math.max(0, plan.monthly.savingsCents - invested)
 

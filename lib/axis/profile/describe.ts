@@ -3,7 +3,21 @@
  * al aceptar una memoria con `fact`, porque es lo que cambiará las decisiones.
  */
 import { formatCents } from '../../money'
-import type { Horizon, InvestingExperience, MemoryFact, RecurringIncomeFrequency, RiskAttitude, WorkSituation } from './types'
+import type { Horizon, InvestAccount, InvestingExperience, MemoryFact, RecurringIncomeFrequency, RiskAttitude, SpendAtHorizon, WorkSituation } from './types'
+
+const SPEND_LABEL: Record<SpendAtHorizon, string> = {
+  most: 'gastará casi todo cuando llegue la fecha',
+  part: 'gastará una parte cuando llegue la fecha; el resto seguirá invertido',
+  little: 'no gastará casi nada cuando llegue la fecha: es para seguir creciendo',
+}
+
+const ACCOUNT_LABEL: Record<InvestAccount, string> = {
+  own: 'a su nombre, con sus padres o tutores como representantes',
+  parents: 'a nombre de sus padres o de otro adulto',
+}
+
+/** «29/6/2011» */
+const dmy = (iso: string) => `${Number(iso.slice(8, 10))}/${Number(iso.slice(5, 7))}/${iso.slice(0, 4)}`
 
 const WORK_LABEL: Record<WorkSituation, string> = {
   employee: 'trabaja por cuenta ajena',
@@ -62,5 +76,11 @@ export function describeFact(fact: MemoryFact, objectiveName: (id: string) => st
       return `Experiencia invirtiendo: ${EXPERIENCE_LABEL[fact.value]}`
     case 'lossCapacity':
       return fact.value === 'low' ? 'Una pérdida le obligaría a cambiar sus planes' : 'Podría asumir una pérdida sin cambiar sus planes'
+    case 'birthDate':
+      return `Fecha de nacimiento: ${dmy(fact.value)}`
+    case 'spendAtHorizon':
+      return `Al llegar la fecha: ${SPEND_LABEL[fact.value]}`
+    case 'investAccount':
+      return `Sus inversiones, ${ACCOUNT_LABEL[fact.value]}`
   }
 }

@@ -5,7 +5,11 @@ import { evictionPreviewAll } from '@/lib/axis/chat/memory-editor'
 import { CHAT_LIMITS, type UserMemory } from '@/lib/axis/chat/types'
 import { deriveProfile } from '@/lib/axis/profile/derive'
 import { describeFact } from '@/lib/axis/profile/describe'
-import { answersFromProfile, PROFILE_QUESTIONS, profileProposals, type ProfileAnswers } from '@/lib/axis/profile/questionnaire'
+import { answersFromProfile, birthDateProposal, PROFILE_QUESTIONS, profileProposals, questionsFor, type ProfileAnswers } from '@/lib/axis/profile/questionnaire'
+import { ageOn } from '@/lib/axis/profile/derive'
+import { isValidBirthDate } from '@/lib/axis/profile/types'
+import { todayISO } from '@/lib/dates'
+import { Field, TextInput } from '../field'
 import { listUserMemories, saveMemoryProposals, touchUserMemories } from '@/lib/db/axis-memories'
 import { writeErrorMessage } from '@/lib/db/storage-errors'
 import { cn } from '@/lib/utils'
@@ -22,15 +26,22 @@ interface ProfileFormProps {
  * memorias sin confirmarlo). Ninguna pregunta es obligatoria.
  */
 export function ProfileForm({ memories, onDone }: ProfileFormProps) {
-  const current = answersFromProfile(deriveProfile(memories))
+  const profile = deriveProfile(memories)
+  const current = answersFromProfile(profile)
   const [answers, setAnswers] = useState<ProfileAnswers>(current)
+  // Fecha de nacimiento (2026-12-12): con ella, la edad sale sola y no hace falta «¿Eres mayor de edad?».
+  const [birthDate, setBirthDate] = useState(profile.birthDate ?? '')
+  const birthValid = birthDate === '' || isValidBirthDate(birthDate)
+  const adultNow = birthDate !== '' && birthValid ? ageOn(birthDate, todayISO()) >= 18 : answers.adult === undefined ? undefined : PROFILE_QUESTIONS.find((q) => q.id === 'adult')?.options[answers.adult]?.fact.value === true
+  const questions = questionsFor({ adult: adultNow }).filter((q) => !(q.id === 'adult' && birthDate !== '' && birthValid))
   const [evicting, setEvicting] = useState<UserMemory[] | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const proposals = profileProposals(answers, current)
+  const birthProposal = birthValid && birthDate !== '' ? birthDateProposal(birthDate, profile.birthDate) : null
+  const proposals = [...profileProposals(answers, current), ...(birthProposal ? [birthProposal] : [])]
   // Respuestas guardadas: si al revisarlas siguen igual, se marcan como revisadas (para el resumen del año).
-  const answered = memories.filter((m) => m.fact && PROFILE_QUESTIONS.some((q) => q.id === m.fact?.kind))
+  const answered = memories.filter((m) => m.fact && (m.fact.kind === 'birthDate' || PROFILE_QUESTIONS.some((q) => q.id === m.fact?.kind)))
   async function keep() {
     setBusy(true)
     try {
@@ -81,7 +92,10 @@ export function ProfileForm({ memories, onDone }: ProfileFormProps) {
       <p className="text-[12.5px] font-medium leading-snug text-muted-foreground text-pretty">
         Con esto AXIS podrá ajustar a ti lo que te propone. Puedes dejar sin responder lo que prefieras y cambiarlo cuando quieras.
       </p>
-      {PROFILE_QUESTIONS.map((q) => (
+      <Field label="¿Cuándo naciste?" hint="Con tu fecha de nacimiento, tu plan sabe tu edad y calcula cuánto tendrías a tus 18." error={birthValid ? undefined : 'Revisa la fecha.'}>
+        <TextInput type="date" value={birthDate} max={todayISO()} onChange={(e) => { setBirthDate(e.target.value); setEvicting(null); setSaveError(null) }} />
+      </Field>
+      {questions.map((q) => (
         <fieldset key={q.id} className="space-y-2">
           <legend className="mb-2 text-[13.5px] font-bold leading-snug text-grafito text-pretty">{q.title}</legend>
           {q.hint && <p className="-mt-1 text-[12px] font-medium leading-snug text-muted-foreground text-pretty">{q.hint}</p>}
@@ -133,7 +147,7 @@ export function ProfileForm({ memories, onDone }: ProfileFormProps) {
           Sigue todo igual
         </Button>
       ) : (
-        <Button type="submit" fullWidth disabled={busy || proposals.length === 0}>
+        <Button type="submit" fullWidth disabled={busy || proposals.length === 0 || !birthValid}>
           Guardar respuestas
         </Button>
       )}

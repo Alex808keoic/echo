@@ -14,7 +14,7 @@ import { TrashIcon } from '../icons'
 interface ObjectiveFormProps {
   objective?: Objective
   /** Valores iniciales al crear (p. ej. desde una nota de AXIS). */
-  initial?: { name?: string; target?: string }
+  initial?: { name?: string; target?: string; date?: string }
   /** Tras crear el objetivo y antes de `onDone` (p. ej. borrar la nota que lo origina). */
   onCreated?: () => Promise<void>
   onDone: () => void
@@ -33,7 +33,7 @@ interface Errors {
 export function ObjectiveForm({ objective, initial, onCreated, onDone }: ObjectiveFormProps) {
   const [name, setName] = useState(objective?.name ?? initial?.name ?? '')
   const [target, setTarget] = useState(objective ? centsToInputValue(objective.targetCents) : (initial?.target ?? ''))
-  const [date, setDate] = useState(objective?.targetDate ?? '')
+  const [date, setDate] = useState(objective?.targetDate ?? initial?.date ?? '')
   const [keepGrowing, setKeepGrowing] = useState(objective?.keepGrowing === true)
   const [errors, setErrors] = useState<Errors>({})
   const [busy, setBusy] = useState(false)

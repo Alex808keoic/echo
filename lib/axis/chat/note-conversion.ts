@@ -38,6 +38,8 @@ const RULES: ReadonlyArray<{ kind: ConversionKind; test: RegExp; needsAmount?: b
   { kind: 'minLiquidity', test: /\b(siempre|minimo|colchon|disponible\w*|reserva)\b/, needsAmount: true },
   { kind: 'irregularIncome', test: /\b(irregular\w*|variable\w*|depende|cambian?|no siempre)\b.*\bingres\w*|\bingres\w*.*\b(irregular\w*|variable\w*|cambian?)\b/ },
   { kind: 'lossCapacity', test: /\b(no (me )?puedo permitirme perder|no me lo puedo permitir|necesito ese dinero|lo necesito para vivir)\b/ },
+  // «A los 18 la mayoría de mi dinero no lo tocaría» (2026-12-12): antes que la edad y el plazo, que también encajan.
+  { kind: 'spendAtHorizon', test: /\b(no (lo|la) tocaria|no tocaria|sin tocar\w*|seguir invirtiendo|seguira invertid\w*|la mayor(ia| parte) (de mi dinero )?(no|la guardo|la dejo))\b/ },
   { kind: 'investingExperience', test: /\b(nunca he invertido|no he invertido nunca|he invertido|tengo (acciones|fondos)|experiencia invirtiendo)\b/ },
   { kind: 'riskAttitude', test: /\b(riesgo\w*|arriesga\w*|perder|bolsa|altibajos|seguro|segura)\b/ },
   { kind: 'dependents', test: /\b(hij[oa]s?|bebe|embarazad[oa]|a mi cargo|mantengo a|dependen de mi)\b/ },

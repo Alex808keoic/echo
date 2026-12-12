@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import {
   CATEGORY_DEUDA,
   categoriesFor,
+  isExtraIncome,
   requiresMotivo,
   type Category,
   type Movement,
@@ -68,6 +69,7 @@ export function MovementForm({ movement, initial, onSave, submitLabel, oneOffInc
   const [nota, setNota] = useState(start?.nota ?? '')
   const [puntual, setPuntual] = useState(start ? start.puntual === true : oneOffIncome)
   const [cash, setCash] = useState(start?.wallet === 'efectivo')
+  const [lastPayment, setLastPayment] = useState(start?.type === 'gasto' && start.ultimoPago === true)
   const [advance, setAdvance] = useState(start?.type === 'gasto' && start.porDevolver !== undefined)
   // Vacío = te lo devuelven todo.
   const [advanceAmount, setAdvanceAmount] = useState(start?.porDevolver ? centsToInputValue(start.porDevolver.cents) : '')
@@ -85,6 +87,8 @@ export function MovementForm({ movement, initial, onSave, submitLabel, oneOffInc
   const isDebtRepayment = type === 'ingreso' && category === CATEGORY_DEUDA
   const needsMotivo = category !== null && requiresMotivo(category)
   const isAdvanceForm = type === 'gasto' && advance
+  // Un trabajo suelto, una venta o un regalo ya cuentan siempre como extra (salvo que vengan de «Fijos»).
+  const isExtra = category !== null && isExtraIncome({ type, category, recurringId: start?.recurringId })
 
   // Valor por defecto inteligente: la categoría que el usuario más usa para este tipo.
   useEffect(() => {
@@ -132,7 +136,8 @@ export function MovementForm({ movement, initial, onSave, submitLabel, oneOffInc
       category,
       motivo,
       nota,
-      ...(puntual && !isDebtRepayment && !isAdvanceForm ? { puntual: true as const } : {}),
+      ...(puntual && !isDebtRepayment && !isAdvanceForm && !isExtra ? { puntual: true as const } : {}),
+      ...(type === 'gasto' && !isAdvanceForm && lastPayment ? { ultimoPago: true as const } : {}),
       ...(cash ? { wallet: 'efectivo' as const } : {}),
       ...(isAdvanceForm && advanceCents ? { porDevolver: { cents: advanceCents, ...(advanceWho.trim() ? { quien: advanceWho.trim() } : {}) } } : {}),
       // Una devolución de un adelanto sigue enlazada a él mientras siga siendo de «Deuda».
@@ -197,6 +202,10 @@ export function MovementForm({ movement, initial, onSave, submitLabel, oneOffInc
         <p className="rounded-2xl border border-border bg-background px-4 py-3 text-[12px] font-medium leading-snug text-muted-foreground text-pretty">
           Es dinero que te debían: vuelve a ti, no es un ingreso nuevo. Tu plan no lo cuenta como algo que ganas cada mes.
         </p>
+      ) : isExtra ? (
+        <p className="rounded-2xl border border-border bg-background px-4 py-3 text-[12px] font-medium leading-snug text-muted-foreground text-pretty">
+          Es un extra: cuenta en tu dinero, pero tu plan no lo toma como algo que cobras cada mes. Si te llega cada mes, apúntalo en «Fijos».
+        </p>
       ) : (
         <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-border bg-background px-4 py-3">
           <input
@@ -211,6 +220,18 @@ export function MovementForm({ movement, initial, onSave, submitLabel, oneOffInc
               {type === 'ingreso'
                 ? 'Por ejemplo, un trabajo suelto o un regalo grande. Cuenta en tu dinero, pero AXIS y tu plan no lo toman como algo de cada mes.'
                 : 'Por ejemplo, una reparación o un viaje. Cuenta en tu dinero, pero AXIS y tu plan no lo toman como algo de cada mes.'}
+            </span>
+          </span>
+        </label>
+      )}
+
+      {type === 'gasto' && !isAdvanceForm && (
+        <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-border bg-background px-4 py-3">
+          <input type="checkbox" checked={lastPayment} onChange={(e) => setLastPayment(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-finax" />
+          <span className="min-w-0">
+            <span className="block text-[13.5px] font-semibold text-grafito">Era el último pago (ya no lo pagaré)</span>
+            <span className="mt-0.5 block text-[12px] font-medium text-muted-foreground text-pretty">
+              Para algo que pagabas cada mes y has dejado, como una suscripción. Este y los anteriores con el mismo motivo o nota dejan de contar como gasto de cada mes.
             </span>
           </span>
         </label>

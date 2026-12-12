@@ -27,6 +27,7 @@ const KIND_LABELS: Record<ConversionKind, string> = {
   recurringIncome: 'Ingreso mensual',
   minLiquidity: 'Liquidez mínima',
   horizon: 'Plazo',
+  spendAtHorizon: 'Cuánto gastarás',
   riskAttitude: 'Riesgo',
   irregularIncome: 'Ingresos estables',
   adult: 'Edad',
@@ -34,6 +35,7 @@ const KIND_LABELS: Record<ConversionKind, string> = {
   dependents: 'Personas a tu cargo',
   investingExperience: 'Experiencia',
   lossCapacity: 'Pérdidas',
+  investAccount: 'A nombre de quién',
   priorities: 'Prioridad',
   objective: 'Objetivo',
 }

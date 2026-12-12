@@ -60,7 +60,7 @@ docs/                        AXIS.md · MARKET_RESEARCH.md · HANDOFF_POST_CLAUD
   Al escribir se acepta coma o punto decimal («12,50» y «12.50»).
 - Categorías cerradas (`lib/types.ts`): gasto (Supermercado, Restaurantes, Vivienda, Facturas, Transporte,
   Suscripciones, Caprichos, Ropa, Salud, Deporte, Educación, Viajes, Regalos, Seguros y banco, Otros; un menor
-  ve solo Supermercado, Restaurantes, Caprichos, Ropa, Regalos y Otros) e ingreso (Paga, Trabajos extra, Ventas,
+  ve solo Supermercado, Restaurantes, Transporte, Suscripciones, Caprichos, Ropa, Regalos y Otros) e ingreso (Paga, Trabajos extra, Ventas,
   Regalos, Deuda, Otros). «Otros» exige motivo. Nota opcional solo en el detalle.
 - Saldo inicial como punto de partida del patrimonio; no es un movimiento.
 - Inversiones manuales (activo, importe, fecha, valor actual); sin cotizaciones ni brokers.

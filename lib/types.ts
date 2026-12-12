@@ -35,13 +35,12 @@ export const EXPENSE_CATEGORIES = [
 
 /**
  * Las que solo se ofrecen a mayores de edad (o a quien no ha dicho su edad).
- * Un menor ve Supermercado, Restaurantes, Caprichos, Ropa, Regalos y Otros.
+ * Un menor ve Supermercado, Restaurantes, Transporte, Suscripciones, Caprichos, Ropa, Regalos y Otros
+ * (Transporte y Suscripciones desde el 2026-12-12: sin ellas, el tren iba a «Supermercado» y las apps a «Otros»).
  */
 export const ADULT_EXPENSE_CATEGORIES: readonly ExpenseCategory[] = Object.freeze([
   'Vivienda',
   'Facturas',
-  'Transporte',
-  'Suscripciones',
   'Salud',
   'Deporte',
   'Educación',
@@ -57,6 +56,18 @@ export const INCOME_CATEGORIES = ['Paga', 'Trabajos extra', 'Ventas', 'Regalos',
  * nunca un ingreso «de cada mes»: cuenta como puntual (`isOneOff`).
  */
 export const CATEGORY_DEUDA = 'Deuda'
+
+/**
+ * Ingresos que son extras por definición (2026-12-12, revisión como asesor: el regalo de 20 € del abuelo
+ * contaba como ingreso de cada mes y el plan proponía invertir 17 € al mes cuando sobraban 9 €). Cuentan como
+ * puntuales salvo que vengan de un movimiento fijo (`recurringId`): lo que llega cada mes se apunta en «Fijos».
+ */
+export const EXTRA_INCOME_CATEGORIES: readonly string[] = Object.freeze(['Trabajos extra', 'Ventas', 'Regalos'])
+
+/** Ingreso que es un extra (trabajo suelto, venta, regalo) y no viene de un movimiento fijo. */
+export function isExtraIncome(movement: Pick<Movement, 'type' | 'category' | 'recurringId'>): boolean {
+  return movement.type === 'ingreso' && EXTRA_INCOME_CATEGORIES.includes(movement.category) && !movement.recurringId
+}
 
 /**
  * Categorías que existieron y ya no: al leer datos antiguos (base local o
@@ -159,6 +170,12 @@ export interface Movement {
   porDevolver?: { cents: number; quien?: string }
   /** Solo en ingresos de «Deuda»: devolución del adelanto con este id (`porDevolver`). */
   devolucionDe?: string
+  /**
+   * Solo en gastos: «Era el último pago, ya no lo pagaré» (2026-12-12: una suscripción que se deja). Este gasto y los
+   * anteriores con el mismo texto (motivo o nota) dejan de contar como gasto habitual: tu plan mira lo que vas a
+   * gastar a partir de ahora. Siguen siendo dinero real. Solo se guarda cuando es `true`.
+   */
+  ultimoPago?: true
   createdAt: number
   updatedAt: number
 }
@@ -231,11 +248,12 @@ export function movementLabel(movement: Movement): string {
 }
 
 /**
- * No describe lo «de cada mes»: marcado como puntual, o un ingreso por una
- * deuda que te devuelven. Sigue siendo dinero real.
+ * No describe lo «de cada mes»: marcado como puntual, un ingreso por una
+ * deuda que te devuelven o un extra (`isExtraIncome`: trabajo suelto, venta,
+ * regalo). Sigue siendo dinero real.
  */
-export function isOneOff(movement: Pick<Movement, 'type' | 'category' | 'puntual'>): boolean {
-  return movement.puntual === true || (movement.type === 'ingreso' && movement.category === CATEGORY_DEUDA)
+export function isOneOff(movement: Pick<Movement, 'type' | 'category' | 'puntual' | 'recurringId'>): boolean {
+  return movement.puntual === true || (movement.type === 'ingreso' && movement.category === CATEGORY_DEUDA) || isExtraIncome(movement)
 }
 
 /** Aportación del movimiento al patrimonio, con signo, en céntimos. */

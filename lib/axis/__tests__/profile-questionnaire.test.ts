@@ -114,8 +114,8 @@ describe('hechos de «conocerte» (situación, personas a cargo, experiencia y p
 })
 
 describe('cuestionario · respuestas', () => {
-  it('ocho preguntas, cada opción con un hecho válido y un texto guardable', () => {
-    assert.deepEqual(PROFILE_QUESTIONS.map((q) => q.id), ['horizon', 'riskAttitude', 'lossCapacity', 'investingExperience', 'work', 'dependents', 'irregularIncome', 'adult'])
+  it('diez preguntas, cada opción con un hecho válido y un texto guardable', () => {
+    assert.deepEqual(PROFILE_QUESTIONS.map((q) => q.id), ['horizon', 'spendAtHorizon', 'riskAttitude', 'lossCapacity', 'investingExperience', 'work', 'dependents', 'irregularIncome', 'adult', 'investAccount'])
     for (const q of PROFILE_QUESTIONS) {
       for (const o of q.options) {
         assert.equal(o.fact.kind, q.id)

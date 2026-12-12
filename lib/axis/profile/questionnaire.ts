@@ -12,15 +12,19 @@
  *   dependents           ¿Alguien depende de tu dinero?
  *   irregularIncome      ¿Tus ingresos son parecidos cada mes?
  *   adult                ¿Eres mayor de edad?
+ *   spendAtHorizon       Cuando llegue ese momento, ¿cuánto gastarás? (2026-12-12)
+ *   investAccount        Solo menores: ¿a nombre de quién estarán tus inversiones? (2026-12-12)
+ *
+ * La fecha de nacimiento (`birthDate`) va aparte, con su propio campo de fecha (`birthDateProposal`).
  *
  * Nada se infiere: cada respuesta es un botón y produce exactamente un hecho.
  * Las preguntas sin responder no guardan nada; responder otra vez sustituye la
  * respuesta anterior (cada clase de hecho ocupa un solo hueco del perfil).
  */
 import type { MemoryProposal } from '../chat/types'
-import type { MemoryFact, UserProfile } from './types'
+import { isValidBirthDate, type MemoryFact, type UserProfile } from './types'
 
-export type ProfileQuestionId = 'horizon' | 'riskAttitude' | 'lossCapacity' | 'investingExperience' | 'work' | 'dependents' | 'irregularIncome' | 'adult'
+export type ProfileQuestionId = 'horizon' | 'spendAtHorizon' | 'riskAttitude' | 'lossCapacity' | 'investingExperience' | 'work' | 'dependents' | 'irregularIncome' | 'adult' | 'investAccount'
 
 export interface ProfileOption {
   label: string
@@ -34,6 +38,8 @@ export interface ProfileQuestion {
   title: string
   hint?: string
   options: readonly ProfileOption[]
+  /** Solo se pregunta a quien no es mayor de edad (o no lo ha dicho). */
+  minorOnly?: true
 }
 
 export const PROFILE_QUESTIONS: readonly ProfileQuestion[] = [
@@ -44,6 +50,16 @@ export const PROFILE_QUESTIONS: readonly ProfileQuestion[] = [
       { label: 'En menos de 2 años', fact: { kind: 'horizon', value: 'short' }, content: 'Espera necesitar el dinero que ahorra en menos de 2 años.' },
       { label: 'Entre 2 y 5 años', fact: { kind: 'horizon', value: 'medium' }, content: 'Espera necesitar el dinero que ahorra en un plazo de 2 a 5 años.' },
       { label: 'En más de 5 años', fact: { kind: 'horizon', value: 'long' }, content: 'Espera no necesitar el dinero que ahorra hasta dentro de más de 5 años.' },
+    ],
+  },
+  {
+    id: 'spendAtHorizon',
+    title: 'Y cuando llegue ese momento, ¿cuánto de ese dinero crees que gastarás?',
+    hint: 'Lo que no vayas a gastar puede invertirse a más largo plazo, aunque la fecha esté cerca.',
+    options: [
+      { label: 'Casi todo', fact: { kind: 'spendAtHorizon', value: 'most' }, content: 'Cuando llegue la fecha, gastará casi todo lo que ha ahorrado.' },
+      { label: 'Una parte; el resto seguirá invertido', fact: { kind: 'spendAtHorizon', value: 'part' }, content: 'Cuando llegue la fecha, gastará una parte; la mayor parte seguirá invertida.' },
+      { label: 'Casi nada: es para que siga creciendo', fact: { kind: 'spendAtHorizon', value: 'little' }, content: 'Cuando llegue la fecha, no gastará casi nada: quiere que siga creciendo.' },
     ],
   },
   {
@@ -111,7 +127,40 @@ export const PROFILE_QUESTIONS: readonly ProfileQuestion[] = [
       { label: 'No', fact: { kind: 'adult', value: false }, content: 'Es menor de edad.' },
     ],
   },
+  {
+    id: 'investAccount',
+    title: '¿A nombre de quién estarán tus inversiones?',
+    hint: 'Siendo menor, las abre un adulto. Cambia lo que te explicamos, no lo que te proponemos.',
+    minorOnly: true,
+    options: [
+      { label: 'A mi nombre, con mis padres como representantes', fact: { kind: 'investAccount', value: 'own' }, content: 'Sus inversiones estarán a su nombre, con sus padres o tutores como representantes.' },
+      { label: 'A nombre de mis padres o de otro adulto', fact: { kind: 'investAccount', value: 'parents' }, content: 'Sus inversiones estarán a nombre de sus padres o de otro adulto.' },
+    ],
+  },
 ]
+
+/** Las preguntas que tocan: la de menores, solo si no eres mayor de edad. */
+export function questionsFor(profile: Pick<UserProfile, 'adult'>): readonly ProfileQuestion[] {
+  return PROFILE_QUESTIONS.filter((q) => !q.minorOnly || profile.adult !== true)
+}
+
+/**
+ * Memoria a guardar con la fecha de nacimiento (`YYYY-MM-DD`), si es válida y cambia. Con ella la edad sale sola:
+ * `reconcileProfile` decide si eres mayor de edad.
+ */
+export function birthDateProposal(value: string, current: string | undefined): MemoryProposal | null {
+  if (value === current || !isValidBirthDate(value)) return null
+  const [y, m, d] = value.split('-').map(Number)
+  return {
+    content: `Nació el ${d}/${m}/${y}.`,
+    category: 'context',
+    importance: 'high',
+    confidence: 1,
+    replacesId: null,
+    fact: { kind: 'birthDate', value },
+    origin: 'manual',
+  }
+}
 
 /** Índice de la opción elegida por pregunta (`undefined` = sin responder). */
 export type ProfileAnswers = Partial<Record<ProfileQuestionId, number>>
@@ -131,13 +180,14 @@ export function answersFromProfile(profile: UserProfile): ProfileAnswers {
 
 /** Cuántas preguntas tiene respondidas el perfil. */
 export function answeredCount(profile: UserProfile): number {
-  return Object.keys(answersFromProfile(profile)).length
+  const applicable = new Set(questionsFor(profile).map((q) => q.id))
+  return Object.keys(answersFromProfile(profile)).filter((id) => applicable.has(id as ProfileQuestionId)).length
 }
 
 /** Una línea con lo respondido de «Tu perfil», para las filas que lo abren. */
 export function profileProgress(profile: UserProfile): string {
   const answered = answeredCount(profile)
-  const total = PROFILE_QUESTIONS.length
+  const total = questionsFor(profile).length
   if (answered === 0) return `${total} preguntas rápidas para conocerte: deciden tu plan.`
   if (answered === total) return 'Todas respondidas. Puedes cambiarlas cuando quieras.'
   return `${answered} de ${total} preguntas respondidas.`
@@ -157,7 +207,7 @@ export function profileProposals(answers: ProfileAnswers, current: ProfileAnswer
     return [
       {
         content: option.content,
-        category: q.id === 'horizon' || q.id === 'riskAttitude' || q.id === 'lossCapacity' ? ('preference' as const) : ('context' as const),
+        category: q.id === 'horizon' || q.id === 'spendAtHorizon' || q.id === 'riskAttitude' || q.id === 'lossCapacity' ? ('preference' as const) : ('context' as const),
         importance: 'high' as const,
         confidence: 1,
         replacesId: null,
