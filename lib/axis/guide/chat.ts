@@ -34,7 +34,7 @@ const WHICH = /\b(?:que|cual|cuales|mejor|mejores|dime|recomiend\w*|recomendar\w
 const COMPANIES = /\b(?:empresas?|companias?)\b[^.?!]{0,30}\b(?:compr|inver|inviert|consolidad|en bolsa)|\b(?:mejor|mejores|recomiend\w*|recomendar\w*)\b[^.?!]{0,30}\b(?:empresas?|companias?)\b(?![^.?!]*\btrabaj)/
 
 /** «¿qué cuenta me recomiendas?», «¿dónde guardo mis ahorros, qué cuenta?». */
-const ACCOUNT = /^(?=.*\bcuentas?\b)(?=.*\b(?:ahorr\w*|guard\w*|met[eo]|abr\w*|remunerad\w*|interes\w*|mejor|mejores|recomiend\w*)\b)/s
+const ACCOUNT = /^(?=.*\bcuentas?\b)(?=.*\b(?:ahorr\w*|guard\w*|met[eo]|abr\w*|remunerad\w*|interes\w*|mejor|mejores|recomiend\w*)\b)/
 /** Quiere comprar uno, no saber qué es. */
 const WANTS_ONE = /\b(?:compr\w*|inver\w*|inviert\w*|recomiend\w*|recomendar\w*|mejor|mejores|elij\w*|elegir\w*|coj\w*|coger\w*|exacto)\b/
 
