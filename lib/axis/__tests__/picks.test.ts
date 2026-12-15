@@ -175,6 +175,15 @@ describe('el chat responde cuál', () => {
     assert.match(text, /Otras opciones:\n- Eli Lilly .*\n- Novo Nordisk/)
   })
 
+  it('pedirlo sin «qué» también vale, y hablar de empresas por otra cosa no', () => {
+    assert.deepEqual(mainOf('Dime las mejores grandes empresas consolidadas'), ['Berkshire Hathaway (clase B)'])
+    assert.deepEqual(mainOf('Recomiéndame un fondo'), ['Fidelity MSCI World Index Fund P-ACC-EUR'])
+    for (const m of ['¿Qué empresa me cobró 20 € ayer?', '¿Cuál es la mejor empresa para trabajar?']) {
+      const i = input(m)
+      assert.equal(chatGuideOf(i.message, decide({ context: i.context, market: null, memory: i.memory })), null, m)
+    }
+  })
+
   it('el fondo de emergencia no es un fondo de inversión', () => {
     const i = input('¿Cuál es mi fondo de emergencia?')
     assert.equal(chatGuideOf(i.message, decide({ context: i.context, market: null, memory: i.memory })), null)

@@ -29,7 +29,9 @@ const hasWord = (text: string, word: string) => new RegExp(`(^|[^a-z0-9ñ])${wor
 /** Tipos con una elección por país, sector, tema… y la palabra que hace falta para hablar de ellos. */
 const VARIANT_TYPES = ['etf-region', 'etf-sector', 'etf-tematico', 'etf-factor'] as const
 const ETF_WORD = /\betfs?\b/
-const WHICH = /\b(?:que|cual|cuales)\b/
+const WHICH = /\b(?:que|cual|cuales|mejor|mejores|dime|recomiend\w*|recomendar\w*)\b/
+/** «¿qué empresa compro?», «las mejores empresas», «grandes empresas consolidadas»; no «¿qué empresa me cobró esto?» ni las de trabajar. */
+const COMPANIES = /\b(?:empresas?|companias?)\b[^.?!]{0,30}\b(?:compr|inver|inviert|consolidad|en bolsa)|\b(?:mejor|mejores|recomiend\w*|recomendar\w*)\b[^.?!]{0,30}\b(?:empresas?|companias?)\b(?![^.?!]*\btrabaj)/
 
 /** Los tipos del mensaje; «¿qué ETF de Japón?» es el ETF de un país, no uno mundial, y «¿qué empresa compro?», acciones. */
 function typesOf(message: string): ProductType[] {
@@ -45,7 +47,7 @@ function typesOf(message: string): ProductType[] {
     if (variant.length > 0) return variant.flatMap(byId)
   }
   if (named.length > 0 || !WHICH.test(text)) return named
-  if (/\b(?:empresas?|companias?)\b[^.?!]{0,30}\b(?:compr|inver|inviert)/.test(text)) return byId('acciones')
+  if (COMPANIES.test(text)) return byId('acciones')
   if (/\bfondos?\b(?! de emergencia)/.test(text)) return byId('fondo-indexado')
   return named
 }

@@ -69,7 +69,7 @@ export function planForPrompt({ plan, steps }: ChatPlan) {
 
 /** Cifras de los textos del plan (las mismas que ve el usuario en «Tu plan»): el chat puede citarlas. */
 export function planFigures({ steps }: ChatPlan): AllowedFigure[] {
-  const texts = steps.flatMap((s) => [s.title, s.detail ?? '', s.warning ?? '', s.note ?? '', ...(s.why ?? []), ...(s.picks ?? []).map((p) => p.pick.why)])
+  const texts = steps.flatMap((s) => [s.title, s.detail ?? '', s.warning ?? '', s.note ?? '', ...(s.why ?? []), ...(s.picks ?? []).flatMap((p) => [p.pick.why, ...p.pick.alternatives.map((a) => a.why)])])
   return texts.flatMap((t) =>
     extractFigures(t).flatMap((f): AllowedFigure[] => {
       const n = Number(f.key.slice(2))
