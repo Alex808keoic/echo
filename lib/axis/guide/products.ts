@@ -3,9 +3,9 @@
  * (ahorro seguro, renta fija, fondos, ETF, compañías, materias primas,
  * inmobiliario, cripto) y, dentro de cada una, TIPOS de producto.
  *
- * Explicar qué es un ETF o cómo comparar comisiones es educación financiera;
- * recomendar a una persona un producto concreto según su situación es
- * asesoramiento de inversión y exige autorización de la CNMV. Por eso:
+ * Este archivo solo habla de tipos. El producto exacto de cada uno está en
+ * guide/picks.ts (decisión de Alex del 2026-12-15, para uso personal: con otros
+ * usuarios sería asesoramiento y exige autorización de la CNMV). Aquí:
  * - El encaje con el plan (guide/fit.ts) se decide por tipo, nunca por producto.
  * - `examples` enseña qué existe dentro de un tipo (activos, índices, sectores),
  *   solo en la pantalla y siempre con el aviso de que no son recomendaciones.
@@ -72,7 +72,7 @@ type ProductTypeBase = Omit<ProductType, 'taxes' | 'liquidity' | 'protection' | 
 export const RISK_LABEL: Record<ProductRisk, string> = { 'muy-bajo': 'Muy bajo', bajo: 'Bajo', medio: 'Medio', alto: 'Alto', 'muy-alto': 'Muy alto' }
 const RISK_ORDER: readonly ProductRisk[] = ['muy-bajo', 'bajo', 'medio', 'alto', 'muy-alto']
 
-export const EXAMPLES_NOTICE = 'Son ejemplos para que sepas qué existe, no recomendaciones: Finax no te dice cuál comprar ni cuándo.'
+export const EXAMPLES_NOTICE = 'Son ejemplos para que sepas qué existe, no recomendaciones: el que elegiría AXIS está en «Cuál elegiría».'
 
 export const INVESTMENT_GROUPS: readonly InvestmentGroup[] = [
   {
@@ -1095,7 +1095,7 @@ export const OFFICIAL_LINKS = [
 
 export const AUTHORIZED_SERVICES = {
   intro:
-    'Si quieres que alguien te recomiende productos concretos para ti, tiene que hacerlo una entidad autorizada: una empresa de asesoramiento financiero, una gestora o un banco registrados en la CNMV o el Banco de España, o un gestor automatizado («robo-advisor») autorizado. Finax no recomienda entidades.',
+    'AXIS elige con reglas fijas y no es una entidad autorizada. Si quieres la opinión de un profesional, tiene que ser una empresa de asesoramiento financiero, una gestora o un banco registrados en la CNMV o el Banco de España, o un gestor automatizado («robo-advisor») autorizado.',
   checks: [
     'Que aparezca en los registros oficiales con el mismo nombre y dirección web',
     'Que te pregunten por tus conocimientos, tu situación y cuánto puedes perder antes de recomendarte nada (es obligatorio)',

@@ -42,7 +42,7 @@ describe('el modelo recibe la guía solo si se nombra un tipo de producto', () =
     assert.equal(g.tipos[0].nombre, 'ETF de índice mundial')
     assert.equal(g.tipos[0].familia, 'ETF')
     assert.equal(g.encaje_con_su_plan[0].veredicto, 'Encaja con tu parte a largo plazo')
-    assert.match(g.como_usarlo, /Nunca le digas que compre/)
+    assert.match(g.como_usarlo, /Nombra SOLO productos de «producto_elegido»/)
   })
 
   it('una pregunta sin productos: sin guía', () => {
@@ -67,7 +67,7 @@ describe('sin IA y tarjetas', () => {
     const reply = composeLocalReply(input('Estoy mirando un fondo indexado'), 'unavailable', NOW)
     assert.match(reply.text, /Sobre fondo indexado/)
     assert.match(reply.text, /Con tu plan: encaja con tu parte a largo plazo/)
-    assert.match(reply.text, /no una recomendación/)
+    assert.match(reply.text, /no por lo que vaya a subir/)
     assert.deepEqual(reply.nextStep, { label: 'Ver la guía para invertir', to: 'guia' })
   })
 

@@ -1,7 +1,7 @@
 /**
  * Textos del plan de reparto (pantalla «Tu plan» y tarjeta de Inicio). Solo
  * presentación: los importes y el orden son los de `buildAllocationPlan`.
- * Nunca nombra productos: la inversión es una categoría.
+ * Aquí la inversión es una categoría; el producto exacto lo pone guide/picks.ts.
  */
 import { formatCents } from '../../money'
 import { MIN_USUAL_EXPENSE_MONTHS } from '../rules/shared'
@@ -181,7 +181,7 @@ export function forecastCaption(plan: Pick<AllocationPlan, 'steps'>): string {
 }
 
 export const PLAN_DISCLAIMER =
-  'Es un plan orientativo con reglas generales, no asesoramiento financiero personalizado. Finax no recomienda productos concretos: cuando propone vender o adelantar dinero, es por tipos de inversión y con reglas fijas, nunca una predicción del mercado.'
+  'Es un plan orientativo con reglas generales, no asesoramiento financiero de una entidad autorizada. Los productos se eligen por coste, diversificación y plazo; cuando propone vender o adelantar dinero, es con reglas fijas, nunca una predicción del mercado.'
 
 /** Impuestos al mover dinero entre inversiones en España (regla general, a nivel de tipo). */
 export const SELL_TAX_NOTE =
@@ -316,7 +316,7 @@ export function describeStep(step: PlanStep, plan: AllocationPlan, contextObject
             : 'Lo más limpio es una cuenta a tu nombre con tus padres como representantes: el dinero es tuyo desde el principio y a los 18 pasa a tu control sin vender nada. Si la abren a su nombre, legalmente el dinero es suyo y a los 18 no se puede pasar a tu nombre sin venderlo. Dinos cuál en «Tu perfil».'
       return {
         title: 'Cómo empezar a invertir siendo menor',
-        detail: `1. Habla con tus padres o tutores: la cuenta la abren ellos. Varias plataformas españolas permiten cuentas de menores. 2. Busca un fondo indexado de bolsa mundial (o un fondo mixto, si tu plan lleva renta fija) con comisión total baja (menos del 0,3 % al año), de acumulación (reinvierte lo que gana) y con aportación mínima pequeña. 3. Cuando lo hagas, apúntalo en Inversiones para que tu plan lo tenga en cuenta. ${parents}`,
+        detail: `1. Habla con tus padres o tutores: la cuenta la abren ellos. Varias plataformas españolas permiten cuentas de menores. 2. Pide el fondo que te propone tu plan por su ISIN y comprueba que la plataforma lo tiene y desde qué importe. Si no, busca uno parecido: indexado mundial (o mixto, si tu plan lleva renta fija), comisión total baja (menos del 0,3 % al año) y de acumulación (reinvierte lo que gana). 3. Cuando lo hagas, apúntalo en Inversiones para que tu plan lo tenga en cuenta. ${parents}`,
         ...(step.adulthoodDate ? { note: `El ${shortDateYear(step.adulthoodDate)} cumples 18: desde entonces podrás llevarlo tú.` } : {}),
         ...(step.account === null ? { action: { kind: 'answer-profile' as const, label: 'Responder en tu perfil' } } : {}),
       }

@@ -110,7 +110,7 @@ describe('respuesta local (sin IA)', () => {
     const reply = composeLocalReply(investing('¿Qué hago con mi dinero?'), 'unavailable', NOW)
     assert.match(reply.text, /Tu plan de este mes/)
     assert.match(reply.text, /1\. 400,00 € al mes a largo plazo/)
-    assert.match(reply.text, /no asesoramiento financiero personalizado/)
+    assert.match(reply.text, /no asesoramiento financiero de una entidad autorizada/)
     assert.deepEqual(reply.nextStep, { label: 'Ver tu plan', to: 'plan' })
   })
 

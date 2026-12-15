@@ -176,7 +176,7 @@ describe('Tu decisión del mes', () => {
     const items = monthChecklist(s.plan, s.objectives)
     assert.deepEqual(items.map((i) => i.id), ['invest:global-equity', 'invest:bonds', 'rest-to-objectives'])
     assert.equal(items[0].text, 'Invierte 280,00 € en renta variable global diversificada y de bajo coste')
-    assert.deepEqual(items[0].invest, { sleeve: 'global-equity', cents: 28_000 })
+    assert.deepEqual(items[0].invest, { sleeve: 'global-equity', cents: 28_000, name: 'Fidelity MSCI World Index Fund P-ACC-EUR' })
     assert.equal(items[2].text, 'Deja 600,00 € en tu cuenta para tus objetivos')
   })
 

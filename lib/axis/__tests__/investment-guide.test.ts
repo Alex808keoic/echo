@@ -1,7 +1,7 @@
 /**
  * Guía para invertir: información general sobre TIPOS de producto y si un tipo
- * encaja con el plan del usuario, sin cruzar la línea del asesoramiento: nunca
- * marcas, productos ni entidades concretas, ni «cómpralo».
+ * encaja con el plan del usuario. Los textos por tipo no nombran marcas ni dicen «cómpralo»; el producto exacto
+ * de cada tipo vive aparte, en guide/picks.ts (tests en `picks.test.ts`).
  */
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
@@ -112,12 +112,13 @@ describe('sin cruzar la línea', () => {
     assert.doesNotMatch(examples, /cómpralo|te recomiendo|deberías/i)
   })
 
-  it('los ejemplos nunca llegan al chat ni al modelo', () => {
+  it('los ejemplos nunca llegan al chat ni al modelo (sí los productos elegidos, que van aparte)', () => {
     const decision = decide({ context: buildFinancialContext(snapshot({ config: config(800_000), movements: history3() }), TODAY) })
     const guide = chatGuideOf('Estoy mirando acciones de dividendo y bitcoin', decision)
     assert.ok(guide)
     assert.deepEqual(guide.types.map((t) => t.id), ['acciones-dividendo', 'cripto'])
-    const prompt = JSON.stringify(guideForPrompt(guide))
+    const { producto_elegido: _picks, ...rest } = guideForPrompt(guide)
+    const prompt = JSON.stringify(rest)
     // «Bitcoin» es el nombre del propio tipo («Bitcoin y Ethereum»); lo que no puede llegar son los ejemplos de dentro.
     const inside = guide.types.flatMap((t) => (t.examples ?? []).filter((e) => !t.name.includes(e)))
     assert.ok(inside.length > 0)

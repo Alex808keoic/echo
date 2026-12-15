@@ -18,8 +18,10 @@ import { cn } from '@/lib/utils'
 import { FinancialCard } from '../card'
 import { Button } from '../button'
 import { useCushionActions } from '../cushion-actions'
+import { stepPicks } from '@/lib/axis/guide/picks'
 import { stepReasons } from '@/lib/axis/plan/why'
 import { AxisMark } from '../axis-mark'
+import { PickBody, PickBox, PicksFootnote } from '../product-pick'
 import type { ScreenProps } from './types'
 import { useState, type ReactNode } from 'react'
 import { FilterTabs } from '../filter-tabs'
@@ -230,6 +232,10 @@ function StepCard({
   const hasMix = (step.kind === 'invest-long-term' || step.kind === 'idle-money' || step.kind === 'invest-goal-money' || step.kind === 'invest-for-goals') && step.mix.length > 0
   // Tras una caída fuerte, lo que se invierte ya (la mitad del dinero parado).
   const mix = hasMix ? (step.kind === 'idle-money' && step.boost ? step.boost.mix : step.mix) : []
+  const picks = stepPicks(step, plan)
+  // Si un paso anterior ya ha explicado estos mismos productos, basta con nombrarlos.
+  const names = picks.map((p) => p.pick.main.name)
+  const sameAs = picks.length === 0 ? -1 : plan.steps.slice(0, index).findIndex((s) => stepPicks(s, plan).map((p) => p.pick.main.name).join('|') === names.join('|'))
   const perMonth = step.kind === 'invest-long-term' || step.kind === 'invest-for-goals'
   return (
     <FinancialCard className="space-y-3">
@@ -265,6 +271,28 @@ function StepCard({
             </li>
           ))}
         </ul>
+      )}
+      {sameAs >= 0 && (
+        <PickBox title={`${picks.length === 1 ? 'El mismo producto' : 'Los mismos productos'} que en el paso ${sameAs + 1}`}>
+          <p className="text-[12.5px] font-bold leading-snug text-grafito text-pretty">{names.join(' y ')}</p>
+        </PickBox>
+      )}
+      {picks.length > 0 && sameAs < 0 && (
+        <PickBox title="Cuál elegiría">
+          {picks.map((p) => (
+            <div key={p.label} className="space-y-1">
+              <p className="flex items-baseline justify-between gap-3 text-[11.5px] font-semibold text-muted-foreground">
+                <span className="min-w-0">{p.label}</span>
+                <span className="whitespace-nowrap tabular-nums">
+                  {formatCents(p.cents)}
+                  {perMonth ? '/mes' : ''}
+                </span>
+              </p>
+              <PickBody pick={p.pick} />
+            </div>
+          ))}
+          <PicksFootnote products={picks.map((p) => p.pick.main)} />
+        </PickBox>
       )}
       {(why.length > 0 || mix.length > 0) && (
         <details className="group rounded-xl border border-border px-3">
@@ -309,8 +337,8 @@ function MonthChecklist({ checklist, overview, memories, onNavigate }: { checkli
   // Lo apartado para invertir y lo marcado como invertido sin apuntar (2026-12-12): Finax lleva la cuenta por ti.
   const months = useLiveQuery(listPlanChecks, [], undefined)
   const pot = months ? investPot(months, overview.positions.map((p) => p.date), todayISO().slice(0, 7)) : null
-  const register = (sleeve: SleeveKey, cents: number) =>
-    open('Añadir inversión', <PositionForm initial={{ name: POSITION_NAME[sleeve], investedCents: cents, assetType: sleeve }} onDone={close} />)
+  const register = (sleeve: SleeveKey, cents: number, name?: string) =>
+    open('Añadir inversión', <PositionForm initial={{ name: name ?? POSITION_NAME[sleeve], investedCents: cents, assetType: sleeve }} onDone={close} />)
   const go = (t: ChecklistTarget) => {
     switch (t.kind) {
       case 'screen':
@@ -373,13 +401,14 @@ function MonthChecklist({ checklist, overview, memories, onNavigate }: { checkli
                   <span className={textClass}>{item.text}</span>
                 </label>
               )}
+              {item.product && !checked && <p className="ml-7 select-text break-words pb-1.5 text-[12px] font-medium leading-snug text-muted-foreground text-pretty">Elegiría: {item.product}</p>}
               {auto && !checked && (
                 <button type="button" onClick={() => open('Actualizar valores', <UpdateValuesForm positions={overview.positions} onDone={close} />)} className="tap ml-7 text-[12.5px] font-semibold text-axis-indigo underline-offset-2 hover:underline">
                   Actualizar valores
                 </button>
               )}
               {checked && item.invest && (
-                <button type="button" onClick={() => register(item.invest!.sleeve, item.invest!.cents)} className="tap ml-7 text-[12.5px] font-semibold text-axis-indigo underline-offset-2 hover:underline">
+                <button type="button" onClick={() => register(item.invest!.sleeve, item.invest!.cents, item.invest!.name)} className="tap ml-7 text-[12.5px] font-semibold text-axis-indigo underline-offset-2 hover:underline">
                   Apuntarlo en Inversiones
                 </button>
               )}

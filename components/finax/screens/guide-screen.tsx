@@ -8,6 +8,8 @@ import type { AllocationPlan } from '@/lib/axis/plan/allocation'
 import { SMALL_SPLIT_NOTE } from '@/lib/axis/plan/describe'
 import { isSmallSplit } from '@/lib/axis/plan/mix'
 import { AUTHORIZED_SERVICES, EXAMPLES_NOTICE, groupRiskRange, OFFICIAL_LINKS, RISK_LABEL, type InvestmentGroupId, type ProductType } from '@/lib/axis/guide/products'
+import { mixPicks, ONE_FUND_MAX_LUMP_CENTS, pickContext, picksForType, type MixPick, type PickContext } from '@/lib/axis/guide/picks'
+import { planInvestment } from '@/lib/axis/plan/allocation'
 import { HISTORY_NOTICE } from '@/lib/axis/guide/history'
 import { isRecommended, recommendGuide, VERDICT_SHORT, type GroupFit, type GuideRecommendation } from '@/lib/axis/guide/recommend'
 import { defaultYears, monthsLabel, SCENARIO_AMOUNTS_CENTS, SCENARIO_ASSUMPTIONS, SCENARIO_NOTICE, SCENARIO_YEARS, scenarioSeries, type GrowthAssumption } from '@/lib/axis/guide/scenarios'
@@ -20,6 +22,7 @@ import { FinancialCard } from '../card'
 import { ScreenLoading } from '../loading'
 import { ArrowUpRight, ChevronRight } from '../icons'
 import { AxisMark } from '../axis-mark'
+import { PickBody, PickBox, PicksFootnote, TypePicksBox } from '../product-pick'
 import type { ScreenProps } from './types'
 
 const VERDICT_TONE: Record<FitVerdict, string> = {
@@ -61,7 +64,7 @@ function riskRangeLabel(id: InvestmentGroupId): string {
  * fondos, ETF, compañías, materias primas, inmobiliario, cripto) y, al abrir
  * una, sus tipos de producto con ejemplos de lo que existe. AXIS marca, por
  * reglas (guide/recommend.ts), qué familia y qué tipo encajan con TU plan;
- * nunca qué producto o empresa comprar.
+ * y, dentro de cada uno, qué producto exacto elegiría (guide/picks.ts).
  */
 export function GuideScreen({ overview, onNavigate, onBack }: ScreenProps) {
   const result = useAllocationPlan(overview)
@@ -78,6 +81,10 @@ export function GuideScreen({ overview, onNavigate, onBack }: ScreenProps) {
   const rec = recommendGuide(plan, decision.profile.fields)
   const estimate = investEstimate(decision, plan)
   const sleeves = sleeveGuide(plan, decision.profile.fields)
+  const context = pickContext(plan, decision.profile.fields)
+  const invested = planInvestment(plan)
+  // Lo de cada mes manda; si el plan solo invierte de una vez, esa mezcla.
+  const buys = mixPicks(invested.monthlyMix.some((p) => p.cents > 0) ? invested.monthlyMix : invested.lumpMix, context.longHorizon)
   const minor = decision.profile.fields.adult === false
   // Los escenarios empiezan con lo que tu plan invertiría en un año y con tu plazo.
   const mine: Mine = {
@@ -101,12 +108,12 @@ export function GuideScreen({ overview, onNavigate, onBack }: ScreenProps) {
       />
 
       {group ? (
-        <GroupView group={group} open={open} onToggle={(id) => setOpen(open === id ? null : id)} plan={plan} mine={mine} onPlan={() => onNavigate('plan')} />
+        <GroupView group={group} open={open} onToggle={(id) => setOpen(open === id ? null : id)} plan={plan} mine={mine} context={context} onPlan={() => onNavigate('plan')} />
       ) : (
         <>
           <EstimateCard estimate={estimate} onPlan={() => onNavigate('plan')} />
 
-          {sleeves.length > 0 ? <MixGuide sleeves={sleeves} rec={rec} onOpen={go} /> : <LeadCard rec={rec} onOpen={go} onPlan={() => onNavigate('plan')} />}
+          {sleeves.length > 0 ? <MixGuide sleeves={sleeves} buys={buys} rec={rec} onOpen={go} /> : <LeadCard rec={rec} context={context} onOpen={go} onPlan={() => onNavigate('plan')} />}
 
           <section className="space-y-2">
             <Label>Dónde se puede invertir</Label>
@@ -130,7 +137,7 @@ export function GuideScreen({ overview, onNavigate, onBack }: ScreenProps) {
           </section>
 
           <FinancialCard className="space-y-3">
-            <Label>Si quieres una recomendación concreta</Label>
+            <Label>Si quieres la opinión de un profesional</Label>
             <p className="text-[13px] font-medium leading-snug text-grafito/85 text-pretty">{AUTHORIZED_SERVICES.intro}</p>
             <p className="text-[12.5px] font-bold text-grafito">Comprueba que:</p>
             <Bullets items={AUTHORIZED_SERVICES.checks} className="text-[12.5px] font-medium leading-snug" />
@@ -155,8 +162,7 @@ export function GuideScreen({ overview, onNavigate, onBack }: ScreenProps) {
       <p className="flex gap-2.5 rounded-2xl bg-muted px-4 py-3 text-[12px] font-medium leading-snug text-muted-foreground text-pretty">
         <AxisMark size={16} className="mt-0.5 shrink-0" />
         <span>
-          Esta guía es información general. AXIS te dice qué tipo de producto encaja con tu plan, no qué producto comprar: los ejemplos solo enseñan qué existe. Finax no recomienda productos, marcas ni entidades, ni
-          cuándo comprar o vender.
+          AXIS elige con reglas fijas y datos comprobados, pero no es una entidad autorizada ni sabe qué va a subir. Antes de comprar, mira el ISIN y la comisión en tu plataforma. La decisión es tuya.
         </span>
       </p>
     </div>
@@ -220,10 +226,21 @@ function EstimateCard({ estimate, onPlan }: { estimate: InvestEstimate; onPlan: 
 }
 
 /** «Tu mezcla, parte por parte»: cada parte de tu plan, cuánto lleva y qué tipos sirven para ella. */
-function MixGuide({ sleeves, rec, onOpen }: { sleeves: SleeveGuide[]; rec: GuideRecommendation; onOpen: (id: InvestmentGroupId, typeId: string) => void }) {
+function MixGuide({ sleeves, buys, rec, onOpen }: { sleeves: SleeveGuide[]; buys: MixPick[]; rec: GuideRecommendation; onOpen: (id: InvestmentGroupId, typeId: string) => void }) {
+  // Con importes pequeños, un solo fondo mixto cubre varias partes: se enseña una vez, arriba.
+  const mixed = buys.find((b) => b.sleeves.length > 1)
+  const separateLump = mixed !== undefined && sleeves.reduce((t, s) => t + s.lumpCents, 0) > ONE_FUND_MAX_LUMP_CENTS
+  const pickOf = (s: SleeveGuide) => buys.find((b) => b.sleeves.length === 1 && b.sleeves[0] === s.key)?.pick
   return (
     <section className="space-y-2">
       <Label>Tu mezcla, parte por parte</Label>
+      {mixed && (
+        <PickBox title={separateLump ? 'Cuál elegiría para lo de cada mes' : 'Cuál elegiría para toda tu mezcla'}>
+          <PickBody pick={mixed.pick} />
+          {separateLump && <p className="text-[12.5px] font-medium leading-snug text-grafito/80 text-pretty">Lo que pongas de una vez da para un fondo por parte: los tienes en «Tu plan».</p>}
+          <PicksFootnote products={[mixed.pick.main]} />
+        </PickBox>
+      )}
       {sleeves.some((s) => s.rebalancing) && (
         <p className="px-1 text-[12px] font-medium leading-snug text-muted-foreground text-pretty">
           Lo que ya tienes invertido se ha alejado de tu mezcla: este mes lo nuevo va sobre todo a lo que falta, sin vender nada. El porcentaje es el de tu mezcla.
@@ -246,6 +263,12 @@ function MixGuide({ sleeves, rec, onOpen }: { sleeves: SleeveGuide[]; rec: Guide
           </div>
           {s.lumpCents > 0 && <p className="text-[12px] font-medium text-muted-foreground">Y {euros(s.lumpCents)} de lo que ya tienes, de una vez o poco a poco.</p>}
           <p className="text-[12.5px] font-medium leading-snug text-grafito/80 text-pretty">{s.choice}</p>
+          {pickOf(s) && (
+            <PickBox title="Cuál elegiría">
+              <PickBody pick={pickOf(s)!} />
+              <PicksFootnote products={[pickOf(s)!.main]} />
+            </PickBox>
+          )}
           {s.types.length > 0 && (
             <div className="space-y-1.5">
               <p className="text-[12px] font-semibold text-grafito/80">Tipos que sirven para esta parte</p>
@@ -275,7 +298,7 @@ function MixGuide({ sleeves, rec, onOpen }: { sleeves: SleeveGuide[]; rec: Guide
 }
 
 /** Lo que mejor encaja de toda la guía, o por qué todavía no toca invertir. */
-function LeadCard({ rec, onOpen, onPlan }: { rec: GuideRecommendation; onOpen: (id: InvestmentGroupId, typeId: string) => void; onPlan: () => void }) {
+function LeadCard({ rec, context, onOpen, onPlan }: { rec: GuideRecommendation; context: PickContext; onOpen: (id: InvestmentGroupId, typeId: string) => void; onPlan: () => void }) {
   const { lead, shortTerm } = rec
   const recommended = isRecommended(lead.fit.verdict)
   return (
@@ -296,6 +319,7 @@ function LeadCard({ rec, onOpen, onPlan }: { rec: GuideRecommendation; onOpen: (
       )}
       <VerdictPill verdict={lead.fit.verdict} text={lead.fit.headline} />
       <Bullets items={lead.fit.reasons} className="text-[13px] font-medium leading-snug" />
+      {recommended && <TypePicksBox picks={picksForType(lead.type.id, context)} recommended />}
       {recommended ? (
         <button type="button" onClick={() => onOpen(lead.group.id, lead.type.id)} className="min-h-10 w-full rounded-2xl bg-finax-dark px-4 py-2.5 text-[13.5px] font-bold text-white transition-transform active:scale-[0.98]">
           Ver {lead.group.name.toLowerCase()}
@@ -336,10 +360,11 @@ interface GroupViewProps {
   onToggle: (id: string) => void
   plan: AllocationPlan
   mine: Mine
+  context: PickContext
   onPlan: () => void
 }
 
-function GroupView({ group, open, onToggle, plan, mine, onPlan }: GroupViewProps) {
+function GroupView({ group, open, onToggle, plan, mine, context, onPlan }: GroupViewProps) {
   return (
     <>
       <FinancialCard className="space-y-3">
@@ -365,7 +390,7 @@ function GroupView({ group, open, onToggle, plan, mine, onPlan }: GroupViewProps
                 </span>
                 <ChevronRight className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200', expanded && 'rotate-90')} />
               </button>
-              {expanded && <TypeDetail type={type} fit={fit} plan={plan} mine={mine} onPlan={onPlan} />}
+              {expanded && <TypeDetail type={type} fit={fit} plan={plan} mine={mine} context={context} onPlan={onPlan} />}
             </FinancialCard>
           )
         })}
@@ -374,7 +399,7 @@ function GroupView({ group, open, onToggle, plan, mine, onPlan }: GroupViewProps
   )
 }
 
-function TypeDetail({ type, fit, plan, mine, onPlan }: { type: ProductType; fit: ProductFit; plan: AllocationPlan; mine: Mine; onPlan: () => void }) {
+function TypeDetail({ type, fit, plan, mine, context, onPlan }: { type: ProductType; fit: ProductFit; plan: AllocationPlan; mine: Mine; context: PickContext; onPlan: () => void }) {
   return (
     <div className="fade-in space-y-3 px-4 pb-4 text-[13px] font-medium leading-snug text-grafito/85">
       <p className="text-pretty">{type.what}</p>
@@ -394,6 +419,8 @@ function TypeDetail({ type, fit, plan, mine, onPlan }: { type: ProductType; fit:
           Ver tu plan →
         </button>
       </div>
+
+      <TypePicksBox picks={picksForType(type.id, context)} recommended={isRecommended(fit.verdict)} />
 
       <ScenarioSection type={type} mine={mine} />
 

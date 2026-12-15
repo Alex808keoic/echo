@@ -2,7 +2,7 @@
  * La guía con TUS números (2026-10-21): cuánto deberías invertir según lo que
  * tienes, qué tipos sirven para cada parte de tu mezcla y cuánto te cuesta la
  * diferencia de comisión entre dos opciones. Todo sale de «Tu plan» con reglas
- * fijas y siempre por TIPO de producto: nunca un producto, una entidad ni un
+ * fijas y por TIPO de producto (el producto exacto, en guide/picks.ts), nunca un
  * momento de compra. Los importes, en céntimos.
  */
 import { buildAllocationPlan, planInvestment, type AllocationPlan, type PlanStep } from '../plan/allocation'

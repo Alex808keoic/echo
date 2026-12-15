@@ -9,6 +9,7 @@ import type { ObjectiveContext } from '../types'
 import { CUSHION_OBJECTIVE_NAME, EXTRAS_MIN_CENTS, type AllocationPlan } from './allocation'
 import { isSmallSplit, type MixPart, type SleeveKey } from './mix'
 import type { DataIssue } from './data-checks'
+import { productFacts, sleevePick, stepPicks, type MixPick } from '../guide/picks'
 
 /**
  * Adónde lleva tocar un paso (2026-12-11): a los datos concretos que hay que revisar, no a una pantalla genérica
@@ -29,7 +30,9 @@ export interface ChecklistItem {
   /** Lo que hay que revisar: tocar el paso lleva ahí. */
   target?: ChecklistTarget
   /** Para un paso de invertir: el tipo y el importe, para apuntarlo en Inversiones. */
-  invest?: { sleeve: SleeveKey; cents: number }
+  invest?: { sleeve: SleeveKey; cents: number; name?: string }
+  /** Qué producto exacto elegiría AXIS para este paso (guide/picks.ts). */
+  product?: string
 }
 
 const eur = (cents: number) => formatCents(cents)
@@ -60,22 +63,27 @@ function dataIssueItem(issue: DataIssue): ChecklistItem {
       }
   }
 }
+/** «Vanguard… (ETF · ISIN … · 0,25 % al año)» */
+const productLine = (p: MixPick['pick']) => `${p.main.name} (${productFacts(p.main)})`
 const lower = (s: string) => `${s.charAt(0).toLowerCase()}${s.slice(1)}`
 
 /**
  * Aportación pequeña repartida en varias partes (`isSmallSplit`): una sola línea, como dice «Tu plan» (2026-11-08:
  * «invierte 5 € en…» y «invierte 1 € en…» contradecían la nota de un solo fondo). La parte arriesgada sigue aparte.
  */
-function togetherItems(idPrefix: string, lead: string, mix: readonly MixPart[]): ChecklistItem[] {
+function togetherItems(idPrefix: string, lead: string, mix: readonly MixPart[], picks: readonly MixPick[]): ChecklistItem[] {
+  const productOf = (key: SleeveKey) => picks.find((p) => p.sleeves.includes(key))?.pick
   const diversified = mix.filter((p) => p.cents > 0 && p.key !== 'risky')
   const total = diversified.reduce((t, p) => t + p.cents, 0)
   // La proporción de tu mezcla (los `pct`), no la de los euros redondeados de este mes (11 € → 8 € y 3 € no es 73/27).
   const pctTotal = diversified.reduce((t, p) => t + p.pct, 0)
   const equity = diversified.find((p) => p.key === 'global-equity')?.pct ?? 0
   const equityPct = pctTotal > 0 ? Math.round((equity / pctTotal) * 100) : 0
+  const mixed = productOf('global-equity')
   const items: ChecklistItem[] = [
     {
       id: `${idPrefix}:together`,
+      ...(mixed ? { product: productLine(mixed) } : {}),
       // Por debajo del mínimo de los extras, la misma regla: juntar primero (2026-11-11, QA: «invierte 4 €» chocaba con «menos de 50 €, júntalo»).
       text:
         total < EXTRAS_MIN_CENTS
@@ -83,8 +91,14 @@ function togetherItems(idPrefix: string, lead: string, mix: readonly MixPart[]):
           : `${lead} ${eur(total)} en un solo fondo mixto (unos ${equityPct} % acciones y ${100 - equityPct} % bonos) o júntalos con los de los próximos meses`,
     },
   ]
-  for (const p of mix) if (p.key === 'risky' && p.cents > 0) items.push({ id: `${idPrefix}:${p.key}`, text: `${lead} ${eur(p.cents)} en la ${lower(p.label)}`, invest: { sleeve: p.key, cents: p.cents } })
+  for (const p of mix) if (p.key === 'risky' && p.cents > 0) items.push({ id: `${idPrefix}:${p.key}`, text: `${lead} ${eur(p.cents)} en la ${lower(p.label)}`, ...investing(p, true) })
   return items
+}
+
+/** El importe para apuntarlo en Inversiones y el producto que elegiría AXIS. */
+function investing(p: MixPart, longHorizon: boolean): Pick<ChecklistItem, 'invest' | 'product'> {
+  const choice = sleevePick(p.key, longHorizon)
+  return { invest: { sleeve: p.key, cents: p.cents, name: choice.main.name }, product: productLine(choice) }
 }
 
 export function monthChecklist(plan: AllocationPlan, objectives: readonly ObjectiveContext[]): ChecklistItem[] {
@@ -129,11 +143,11 @@ export function monthChecklist(plan: AllocationPlan, objectives: readonly Object
         break
       case 'invest-long-term':
         if (isSmallSplit(s.mix)) {
-          items.push(...togetherItems('invest', 'Invierte', s.mix))
+          items.push(...togetherItems('invest', 'Invierte', s.mix, stepPicks(s, plan)))
           break
         }
         for (const p of s.mix)
-          if (p.cents > 0) items.push({ id: `invest:${p.key}`, text: `Invierte ${eur(p.cents)} en ${p.key === 'risky' ? 'la ' : ''}${lower(p.label)}`, invest: { sleeve: p.key, cents: p.cents } })
+          if (p.cents > 0) items.push({ id: `invest:${p.key}`, text: `Invierte ${eur(p.cents)} en ${p.key === 'risky' ? 'la ' : ''}${lower(p.label)}`, ...investing(p, !s.mediumHorizon) })
         break
       case 'rest-to-objectives':
         items.push({ id: s.kind, text: s.noObjectives ? `Deja ${eur(s.monthlyCents)} en tu cuenta` : `Deja ${eur(s.monthlyCents)} en tu cuenta para tus objetivos` })
@@ -141,7 +155,7 @@ export function monthChecklist(plan: AllocationPlan, objectives: readonly Object
       case 'idle-money':
         if (s.boost) {
           for (const p of s.boost.mix)
-            if (p.cents > 0) items.push({ id: `idle-now:${p.key}`, text: `Invierte ya ${eur(p.cents)} de tu dinero sin destino en ${p.key === 'risky' ? 'la ' : ''}${lower(p.label)} (la bolsa ha caído)`, invest: { sleeve: p.key, cents: p.cents } })
+            if (p.cents > 0) items.push({ id: `idle-now:${p.key}`, text: `Invierte ya ${eur(p.cents)} de tu dinero sin destino en ${p.key === 'risky' ? 'la ' : ''}${lower(p.label)} (la bolsa ha caído)`, ...investing(p, !s.mediumHorizon) })
           break
         }
         items.push({
@@ -153,12 +167,12 @@ export function monthChecklist(plan: AllocationPlan, objectives: readonly Object
         break
       case 'invest-for-goals':
         if (isSmallSplit(s.mix)) {
-          items.push(...togetherItems('goal-invest', `Para ${s.objectiveIds.map((id) => `«${name(id)}»`).join(', ')}, invierte`, s.mix))
+          items.push(...togetherItems('goal-invest', `Para ${s.objectiveIds.map((id) => `«${name(id)}»`).join(', ')}, invierte`, s.mix, stepPicks(s, plan)))
           break
         }
         for (const p of s.mix)
           if (p.cents > 0)
-            items.push({ id: `goal-invest:${p.key}`, text: `Para ${s.objectiveIds.map((id) => `«${name(id)}»`).join(', ')}, invierte ${eur(p.cents)} en ${lower(p.label)}`, invest: { sleeve: p.key, cents: p.cents } })
+            items.push({ id: `goal-invest:${p.key}`, text: `Para ${s.objectiveIds.map((id) => `«${name(id)}»`).join(', ')}, invierte ${eur(p.cents)} en ${lower(p.label)}`, ...investing(p, !s.mediumHorizon) })
         break
       case 'move-goal-to-safe':
         items.push({

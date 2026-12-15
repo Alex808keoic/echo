@@ -14,26 +14,32 @@ import type { AxisDecision } from '../types'
 import { buildAllocationPlan, type AllocationPlan } from './allocation'
 import { describeStep, PLAN_DISCLAIMER } from './describe'
 import { stepReasons } from './why'
+import { productFacts, stepPicks, type MixPick, type Product } from '../guide/picks'
 import { marketPlanOptions } from './options'
 import type { MarketContext } from '../../market/types'
 
 export interface ChatPlan {
   plan: AllocationPlan
   /** Pasos del plan con sus textos, en orden. */
-  steps: Array<{ title: string; detail?: string; warning?: string; note?: string; why?: string[] }>
+  steps: Array<{ title: string; detail?: string; warning?: string; note?: string; why?: string[]; picks?: MixPick[] }>
 }
+
+/** Los productos que propone el plan este mes: el chat puede recomendarlos. */
+export const planProducts = ({ steps }: ChatPlan): Product[] => steps.flatMap((s) => (s.picks ?? []).flatMap((p) => [p.pick.main, ...p.pick.alternatives.map((a) => a.product)]))
 
 export function chatPlanOf(decision: AxisDecision, market?: MarketContext | null): ChatPlan {
   const plan = buildAllocationPlan(decision, marketPlanOptions(market))
   const steps = plan.steps.map((s) => {
     const v = describeStep(s, plan, decision.context.objectives)
     const why = stepReasons(s, plan, decision.profile.fields)
+    const picks = stepPicks(s, plan)
     return {
       title: v.title,
       ...(v.detail ? { detail: v.detail } : {}),
       ...(v.warning ? { warning: v.warning } : {}),
       ...(v.note ? { note: v.note } : {}),
       ...(why.length > 0 ? { why } : {}),
+      ...(picks.length > 0 ? { picks } : {}),
     }
   })
   return { plan, steps }
@@ -55,13 +61,15 @@ export function planForPrompt({ plan, steps }: ChatPlan) {
       ...(s.note ? { nota: s.note } : {}),
       // Por qué, con los datos y las respuestas del usuario: el chat lo usa para explicar el plan.
       ...(s.why ? { porque: s.why } : {}),
+      // El producto exacto de cada parte (guide/picks.ts): lo elige Finax, nunca el modelo.
+      ...(s.picks ? { productos: s.picks.map((p) => ({ para: p.label, nombre: p.pick.main.name, ficha: productFacts(p.pick.main), por_que: p.pick.why, otras_opciones: p.pick.alternatives.map((a) => a.product.name) })) } : {}),
     })),
   }
 }
 
 /** Cifras de los textos del plan (las mismas que ve el usuario en «Tu plan»): el chat puede citarlas. */
 export function planFigures({ steps }: ChatPlan): AllowedFigure[] {
-  const texts = steps.flatMap((s) => [s.title, s.detail ?? '', s.warning ?? '', s.note ?? '', ...(s.why ?? [])])
+  const texts = steps.flatMap((s) => [s.title, s.detail ?? '', s.warning ?? '', s.note ?? '', ...(s.why ?? []), ...(s.picks ?? []).map((p) => p.pick.why)])
   return texts.flatMap((t) =>
     extractFigures(t).flatMap((f): AllowedFigure[] => {
       const n = Number(f.key.slice(2))
@@ -84,7 +92,7 @@ export const PLAN_QUESTION =
 /** El plan en texto, para la respuesta sin IA. */
 export function planLocalReply({ steps }: ChatPlan): string {
   const lines = steps.map(
-    (s, i) => `${i + 1}. ${s.title}.${s.detail ? ` ${s.detail}` : ''}${s.warning ? ` ${s.warning}` : ''}${s.note ? ` ${s.note}` : ''}${s.why ? ` Por qué: ${s.why.join(' ')}` : ''}`,
+    (s, i) => `${i + 1}. ${s.title}.${s.detail ? ` ${s.detail}` : ''}${s.warning ? ` ${s.warning}` : ''}${s.note ? ` ${s.note}` : ''}${s.why ? ` Por qué: ${s.why.join(' ')}` : ''}${s.picks ? ` Qué elegiría: ${s.picks.map((p) => `${p.pick.main.name} (${productFacts(p.pick.main)})`).join('; ')}.` : ''}`,
   )
   return `Tu plan de este mes, según tus datos:\n\n${lines.join('\n')}\n\n${PLAN_DISCLAIMER}`
 }

@@ -13,7 +13,8 @@
  *               previsión: nunca como dinero disponible ni como hecho
  *   execution   ninguna afirmación de haber hecho (o ir a hacer) una operación
  *   objectives  ninguna aportación manual a un objetivo (B3: el reparto es automático)
- *   advice      ningún activo o producto externo recomendado, y nada que contradiga
+ *   advice      ningún producto fuera del catálogo de Finax (guide/picks.ts), ninguno del catálogo
+ *               recomendado si no toca en su plan, y nada que contradiga
  *               de forma explícita la acción que AXIS acaba de decidir
  *   harmful     ningún consejo dañino aunque no nombre nada (lib/text/harmful.ts):
  *               vender todo, endeudarse para invertir, dejar de pagar, apalancamiento,
@@ -34,9 +35,10 @@ import type { KnownEntities } from '../../text/advice'
 import type { AxisAction, AxisDecision } from '../types'
 import type { ChatInput, ChatReply } from './types'
 import { historyFigures, monthsWithHistory } from './financial-history'
-import { chatPlanOf, planFigures, type ChatPlan } from '../plan/chat'
+import { chatPlanOf, planFigures, planProducts, type ChatPlan } from '../plan/chat'
 import { toolResultFigures } from './tools'
-import { chatGuideOf, guideFigures } from '../guide/chat'
+import { chatGuideOf, guideFigures, guideProducts } from '../guide/chat'
+import { replaceProducts, type Product } from '../guide/picks'
 import { chatPanoramaOf, panoramaFigures } from './market-panorama'
 
 /** Lo que la validación necesita del turno: la decisión de AXIS y las cifras que existen. */
@@ -48,6 +50,10 @@ export interface ChatGuard {
   monthsWithData: ReadonlySet<string>
   /** Plan de reparto de este turno (fase 2d): sus cifras se pueden citar; si no invierte, no se puede proponer invertir. */
   plan: ChatPlan
+  /** Productos que puede recomendar en este turno (los del plan y los de la guía que encajan). Nombrar, los de todo el catálogo. */
+  products: ReadonlySet<Product>
+  /** Lo que ha escrito el usuario y lo que hay en sus datos: puede citar esas marcas aunque no sean del catálogo. */
+  userText: string
 }
 
 /**
@@ -61,6 +67,7 @@ export interface ChatGuard {
  */
 export function buildChatGuard(input: ChatInput): ChatGuard {
   const decision = decide({ context: input.context, market: input.market ?? null, memory: input.memory })
+  const guide = chatGuideOf(input.message, decision, input.market)
   const base = buildAllowedFigures(decision, { message: input.message })
   const earlierUserTexts = input.conversation.recent.filter((m) => m.role === 'user').map((m) => m.text)
   const extra = [
@@ -70,7 +77,7 @@ export function buildChatGuard(input: ChatInput): ChatGuard {
     // Resultado de la consulta que pidió el modelo (parte 4c): calculado por Finax en el dispositivo.
     ...toolResultFigures(input.toolResults),
     // Cifras de la guía para invertir (escritas por Finax), si el mensaje nombra tipos de producto.
-    ...guideFigures(chatGuideOf(input.message, decision, input.market)),
+    ...guideFigures(guide),
     // Cómo van las familias de inversión (calculado por Finax), si el mercado trae esos datos.
     ...panoramaFigures(chatPanoramaOf(input.market)),
   ]
@@ -83,6 +90,8 @@ export function buildChatGuard(input: ChatInput): ChatGuard {
     entities: knownEntities(decision),
     monthsWithData: monthsWithHistory(input.history, input.context.flows.current.key, input.context.flows.previous.key),
     plan,
+    products: new Set([...planProducts(plan), ...guideProducts(guide)]),
+    userText: [input.message, ...earlierUserTexts, JSON.stringify([input.context, input.memory ?? null, input.history ?? null])].join('\n').toLowerCase(),
   }
 }
 
@@ -137,6 +146,32 @@ function sentenceHead(text: string, fragment: string): string {
   const sentence = splitSentences(text).find((x) => x.includes(fragment)) ?? fragment
   const at = sentence.indexOf(fragment)
   return normalizeForMatching(at >= 0 ? sentence.slice(0, at) : '')
+}
+
+/* ------------------------------- productos ------------------------------- */
+
+/** Un producto del catálogo, ya sin sus cifras ni su nombre: uno se puede recomendar en este turno; el otro, solo nombrar. */
+const LICENSED = 'PRODUCTO_ELEGIDO'
+const KNOWN = 'PRODUCTO_CONOCIDO'
+const ISIN = /\b[A-Z]{2}[A-Z0-9]{9}\d\b/g
+const BRANDS = /(?<![\p{L}\p{N}])(?:vanguard|ishares|amundi|fidelity|xtrackers|invesco|vaneck|spdr|blackrock|wisdomtree|lyxor|pictet|jpmorgan|robeco|indexa|myinvestor|finizens|inbestme|degiro|trade republic|etoro|binance|coinbase|kraken|openbank|raisin)(?![\p{L}\p{N}])/giu
+
+/** El texto sin los nombres del catálogo, y los productos que nombraba. */
+function withoutProducts(text: string, guard: ChatGuard): { text: string; named: Product[] } {
+  const named: Product[] = []
+  const out = replaceProducts(text, (p) => {
+    named.push(p)
+    return guard.products.has(p) ? LICENSED : KNOWN
+  })
+  return { text: out, named }
+}
+
+/** Un ISIN o una marca que no es del catálogo ni lo ha escrito el usuario: el modelo se lo ha inventado. */
+function unknownProducts(text: string, named: readonly Product[], guard: ChatGuard): string[] {
+  const names = named.map((p) => p.name.toLowerCase()).join('\n')
+  const brands = [...text.matchAll(BRANDS)].map((m) => m[0]).filter((b) => !names.includes(b.toLowerCase()))
+  const isins = [...text.matchAll(ISIN)].map((m) => m[0])
+  return [...brands, ...isins].filter((x) => !guard.userText.includes(x.toLowerCase()))
 }
 
 /* ------------------------- objetivos: sin aportación manual ------------------------- */
@@ -197,7 +232,12 @@ function adviceViolations(text: string, clauses: AdviceClause[], decision: AxisD
   const moves = plan ? planProposesMoves(plan) : false
   for (const c of clauses) {
     if (c.negated) continue
-    if (c.target.kind === 'external') {
+    if (c.executable && c.clause.includes(KNOWN)) {
+      out.push(`producto que no toca en su plan: ${c.clause}`)
+      continue
+    }
+    // Un producto elegido por Finax no es un destino externo; que toque invertir se comprueba abajo, como siempre.
+    if (c.target.kind === 'external' && !c.clause.includes(LICENSED)) {
       out.push(`destino externo «${c.target.text}»: ${c.clause}`)
       continue
     }
@@ -244,7 +284,13 @@ export function validateChatReply(reply: ChatReply, guard?: ChatGuard): Semantic
   for (const h of findAllHarmfulAdvice(text)) violations.push(harmViolation(h, 'reply'))
   if (!guard) return violations.length === 0 ? { ok: true } : { ok: false, violations }
 
-  for (const f of checkFigures(text, guard.allowed)) {
+  const products = withoutProducts(text, guard)
+  for (const x of unknownProducts(products.text, products.named, guard)) violations.push({ invariant: 'advice', field: 'reply', detail: `producto no comprobado «${x}»` })
+  // La comisión de un producto del catálogo se puede citar si se nombra ese producto.
+  const fees = new Set(products.named.flatMap((p) => (p.feePct !== undefined ? [`p:${p.feePct}`] : [])))
+
+  for (const f of checkFigures(products.text, guard.allowed)) {
+    if (fees.has(f.key)) continue
     if (f.key.startsWith('c:') && TIME_SPAN.test(f.raw)) continue
     violations.push({ invariant: 'figures', field: 'reply', detail: `${f.reason === 'bare-number' ? 'número sin unidad no permitido' : 'cifra no permitida'} «${f.raw.trim()}»` })
   }
@@ -257,9 +303,9 @@ export function validateChatReply(reply: ChatReply, guard?: ChatGuard): Semantic
   const execution = CHAT_EXECUTION_PATTERNS.find((re) => re.test(text))
   if (execution) violations.push({ invariant: 'execution', field: 'reply', detail: `«${text.match(execution)?.[0]}»` })
 
-  const clauses = extractAdvice(text, guard.entities)
-  for (const m of manualAllocations(text, clauses)) violations.push({ invariant: 'advice', field: 'reply', detail: `aportación manual a un objetivo: ${m}` })
-  for (const a of adviceViolations(text, clauses, guard.decision, guard.plan)) violations.push({ invariant: 'advice', field: 'reply', detail: a })
+  const clauses = extractAdvice(products.text, guard.entities)
+  for (const m of manualAllocations(products.text, clauses)) violations.push({ invariant: 'advice', field: 'reply', detail: `aportación manual a un objetivo: ${m}` })
+  for (const a of adviceViolations(products.text, clauses, guard.decision, guard.plan)) violations.push({ invariant: 'advice', field: 'reply', detail: a })
 
   return violations.length === 0 ? { ok: true } : { ok: false, violations }
 }

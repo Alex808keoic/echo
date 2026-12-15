@@ -12,6 +12,18 @@
 
 ---
 
+## El producto exacto de cada tipo (2026-12-15)
+
+Decisión de Alex: AXIS dice **cuál** (fondo, ETF de cada país, sector o tema, empresa…), en la guía, el plan y el chat. Anula la regla «nunca productos, solo tipos» que aparece más abajo en este documento. Sigue en pie no decir cuándo comprar o vender.
+
+- **Catálogo** (`lib/axis/guide/picks.ts`): nombre, ISIN, comisión, por qué y otras opciones para los tipos de la guía. Donde no merece la pena ninguno (apalancados, CFD, PIAS…), dice «ninguno» y propone tres en su lugar. Desde la ampliación del mismo día, cada apartado (y cada país, sector o tema) lleva **tres opciones o más**: «La mejor para ti» y en qué se diferencian las otras; «Grandes empresas» se divide por zonas y sectores.
+- **Criterios**: índice amplio, comisión baja, tamaño, acumulación y, en renta fija, el plazo del plan. Nunca la rentabilidad pasada. En los importes pequeños, el fondo mixto más parecido a la mezcla (`mixedPick`).
+- **El encaje no cambia**: si un tipo no toca, la pantalla lo dice («Si algún día quieres uno…») y el chat no puede recomendarlo.
+- **Chat**: el modelo recibe `productos` (plan) y `producto_elegido` (guía). `chat/semantic.ts` rechaza ISIN, marcas y comisiones que no sean del catálogo, y recomendar un producto conocido que no toca en el plan. «¿Qué ETF de Japón?» da solo ese.
+- **Mantenimiento**: revisar los datos y cambiar `PICKS_CHECKED`. La app avisa sola a los 180 días (45 en las ofertas de cuentas). Tests en `picks.test.ts` (dígito de control de cada ISIN, todos los tipos cubiertos).
+- **CNMV**: válido solo para uso personal. Si la app la usan otras personas, es asesoramiento y hay que quitarlo o consultarlo antes.
+- Sin comprobar: la comisión de la cartera gestionada (la pantalla pide mirarla). Las comisiones de los planes de pensiones y las condiciones de las cuentas salen de comparadores, no de la entidad.
+
 ## Revisión como asesor de un menor (2026-12-12, rama `finax-revision-alex`)
 
 Copia real de un menor de 15 años (paga de 35 €, unos 1.000 €, un trabajo suelto de 600 € y regalos de grupo que adelanta). Los casos están en `lib/axis/__tests__/revision-2026-12-12.test.ts`.
@@ -321,7 +333,7 @@ Los mensajes de commit son detallados (motivo, alcance, tests, goldens): leer
 
 ### Invariantes nuevas (además de §15)
 
-- **Nunca recomendar productos, entidades, marcas ni momentos de compra o venta.** Solo categorías y encaje con el plan. La guía tiene un test que lo comprueba. Excepción decidida por el usuario el 2026-10-17: la pantalla de la guía enseña `examples` de lo que existe (empresas, índices, criptomonedas…) con el aviso de que no son recomendaciones; nunca nombran a quien vende y nunca llegan al chat ni al modelo (tests en `investment-guide.test.ts`).
+- **(Anulada en parte el 2026-12-15: ver arriba «El producto exacto de cada tipo».)** Nunca recomendar productos, entidades, marcas ni momentos de compra o venta. Solo categorías y encaje con el plan. La guía tiene un test que lo comprueba. Excepción decidida por el usuario el 2026-10-17: la pantalla de la guía enseña `examples` de lo que existe (empresas, índices, criptomonedas…) con el aviso de que no son recomendaciones; nunca nombran a quien vende y nunca llegan al chat ni al modelo (tests en `investment-guide.test.ts`).
 - **Objetivos:** el reparto automático es la única fuente del progreso. Nada (ni AXIS, ni el chat, ni la UI) aporta a mano. Desde el 2026-10-25 el reparto incluye lo invertido para los objetivos con fecha a más de 12 meses; un mismo euro (líquido o invertido) nunca cuenta dos veces.
 - **Previsiones** (ingreso recurrente): nunca se presentan ni se suman como dinero actual.
 - **Hechos de perfil del chat:** manda el extractor determinista (`gateProposalFact`), no el modelo. `adult` solo viene del cuestionario.
@@ -334,7 +346,7 @@ Los mensajes de commit son detallados (motivo, alcance, tests, goldens): leer
   - «Tu decisión del mes» (`plan/checklist.ts`, `hooks/use-plan-checklist.ts`): el plan como lista marcable con importes; lo marcado se guarda por mes en Dexie **v6** (tabla `planChecks`, fuera del backup, se borra con «Borrar todos los datos»). Marcar no mueve dinero.
   - Tu mezcla real: `Position.assetType` (deducido del nombre si falta, `guessAssetType`). Si se aleja ≥ 10 puntos de la del plan, la aportación va a lo que falta, sin vender (`rebalanceSplit`); la parte arriesgada nunca recibe más de su peso de la aportación. Caída ≥ 15 % de lo invertido: nota tranquila, el plan no cambia.
   - «¿Por qué?» de cada paso (`plan/why.ts`) con las respuestas del cuestionario; llega al chat (`porque` en `plan_de_reparto`) y a la respuesta local.
-  - Recomendar productos concretos queda fuera: sería asesoramiento (CNMV) si la app la usaran otras personas.
+  - (Anulado el 2026-12-15.) Recomendar productos concretos queda fuera: sería asesoramiento (CNMV) si la app la usaran otras personas.
 - **Ciclo del consultor (2026-10-17):**
   - Revisión del mes anterior (`plan/review.ts`, `useMonthReview`): ahorro, inversión, pasos marcados, líquido y coste de la inflación frente a la foto del plan de ese mes (`PlannedMonth` en `planChecks`); sin foto, compara con el plan actual y lo dice.
   - Proyección del patrimonio (`plan/projection.ts`): supuestos de `guide/scenarios.ts` por tipo, percentiles 10/50/90 aplicados a la vez (abanico prudente), líquido al 0 %, «en euros de hoy» y comparación con dejarlo todo quieto.

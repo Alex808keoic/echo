@@ -1,0 +1,104 @@
+import type { ReactNode } from 'react'
+import { COMPANY_NOTICE, picksDateNote, PICKS_NOTICE, productFacts, shortName, type Option, type Product, type ProductPick, type TypePicks } from '@/lib/axis/guide/picks'
+import { todayISO } from '@/lib/dates'
+import { cn } from '@/lib/utils'
+import { ChevronDown } from './icons'
+import { AxisMark } from './axis-mark'
+
+/** Nombre y ficha (tipo, ISIN, comisión). El ISIN se puede seleccionar para copiarlo en la plataforma. */
+export function ProductLine({ product, strong = false }: { product: Product; strong?: boolean }) {
+  return (
+    <div className="min-w-0 space-y-0.5">
+      <p className={cn('break-words leading-snug text-grafito text-pretty', strong ? 'text-[14px] font-extrabold' : 'text-[12.5px] font-bold')}>{product.name}</p>
+      <p className="select-text break-words text-[11.5px] font-medium leading-snug text-muted-foreground text-pretty">{productFacts(product)}</p>
+    </div>
+  )
+}
+
+/** Las demás opciones, cada una con en qué se diferencia. */
+function Options({ title, options }: { title: string; options: readonly Option[] }) {
+  return (
+    <div className="space-y-2.5 border-t border-border pt-2.5">
+      <p className="text-[11.5px] font-semibold text-grafito/80">{title}</p>
+      {options.map(({ product, why }) => (
+        <div key={product.name} className="space-y-0.5">
+          <ProductLine product={product} />
+          <p className="text-[12px] font-medium leading-snug text-grafito/80 text-pretty">{why}</p>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Una elección: el producto, por qué ese y las otras opciones. Si el tipo no encaja con tu plan, no es «la mejor para ti». */
+export function PickBody({ pick, recommended = true }: { pick: ProductPick; recommended?: boolean }) {
+  return (
+    <div className="space-y-2">
+      <p className="w-fit rounded-full bg-axis-soft px-2.5 py-0.5 text-[11px] font-bold text-axis-indigo">{recommended ? 'La mejor para ti' : 'La que elegiría de estas'}</p>
+      <ProductLine product={pick.main} strong />
+      <p className="text-[12.5px] font-medium leading-snug text-grafito/80 text-pretty">{pick.why}</p>
+      <Options title="Otras opciones" options={pick.alternatives} />
+    </div>
+  )
+}
+
+/** Con qué criterio se elige y de cuándo son los datos. */
+export function PicksFootnote({ products }: { products: readonly Product[] }) {
+  const date = picksDateNote(todayISO(), products)
+  return (
+    <p className="text-[11.5px] font-medium leading-snug text-muted-foreground text-pretty">
+      {products[0]?.kind === 'Acción' ? COMPANY_NOTICE : PICKS_NOTICE} <span className={cn(date.stale && 'font-bold text-negative')}>{date.text}</span>
+    </p>
+  )
+}
+
+export function PickBox({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="space-y-2.5 rounded-2xl border border-axis-blue/30 bg-background/60 p-3.5">
+      <p className="flex items-center gap-1.5 text-[12px] font-bold text-axis-indigo">
+        <AxisMark size={14} />
+        {title}
+      </p>
+      {children}
+    </div>
+  )
+}
+
+/** «Cuál elegiría»: el producto exacto de un tipo de la guía; uno por país, sector o tema si los tiene. */
+export function TypePicksBox({ picks, recommended }: { picks: TypePicks; recommended: boolean }) {
+  const title = recommended ? 'Cuál elegiría' : 'Si algún día quieres uno, cuál elegiría'
+  if (picks.kind === 'none')
+    return (
+      <PickBox title="Cuál elegiría">
+        <p className="text-[12.5px] font-semibold leading-snug text-grafito text-pretty">{picks.reason}</p>
+        <Options title="En su lugar miraría, por este orden" options={picks.instead} />
+        <PicksFootnote products={picks.instead.map((x) => x.product)} />
+      </PickBox>
+    )
+  const products = picks.picks.flatMap((p) => [p.main, ...p.alternatives.map((a) => a.product)])
+  return (
+    <PickBox title={title}>
+      {picks.picks.length === 1 ? (
+        <PickBody pick={picks.picks[0]} recommended={recommended} />
+      ) : (
+        <div className="divide-y divide-border">
+          {picks.picks.map((p) => (
+            <details key={p.label} className="group" open={p.keywords.length === 0}>
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-2.5 [&::-webkit-details-marker]:hidden">
+                <span className="min-w-0">
+                  <span className="block text-[12.5px] font-bold text-grafito">{p.label}</span>
+                  <span className="block text-[11.5px] font-medium leading-snug text-muted-foreground text-pretty group-open:hidden">{[p.main, ...p.alternatives.map((a) => a.product)].map((x) => shortName(x)).join(' · ')}</span>
+                </span>
+                <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+              </summary>
+              <div className="pb-3">
+                <PickBody pick={p} recommended={recommended} />
+              </div>
+            </details>
+          ))}
+        </div>
+      )}
+      <PicksFootnote products={products} />
+    </PickBox>
+  )
+}

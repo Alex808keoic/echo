@@ -412,8 +412,8 @@ redacta y pasa la misma validación.
   qué familia y tipo encajan mejor (`recommend.ts`, por reglas). Cada tipo
   puede llevar `examples` (activos, índices, sectores; nunca quien los vende):
   solo se ven en la pantalla, con el aviso de que no son recomendaciones, y
-  nunca llegan al chat ni al modelo. AXIS recomienda familia y tipo, nunca un
-  producto o empresa concretos ni «cómpralo». Cada tipo tiene además
+  nunca llegan al chat ni al modelo. AXIS recomienda familia, tipo y, desde el
+  2026-12-15, el **producto exacto** (`picks.ts`: nombre, ISIN, comisión y por qué). Cada tipo tiene además
   escenarios ilustrativos (`scenarios.ts`: «si va mal / lo normal / si va
   bien», percentiles 10/50/90 de un modelo lognormal con supuestos fijos, más
   la caída de un año muy malo) para la cantidad y el plazo que elija el
@@ -480,8 +480,9 @@ plan igual que un dato numérico. Todo determinista; la IA no decide.
 - Sin cotizaciones en tiempo real: el mercado llega como síntesis semanal con
   fecha; nunca opina sobre rentabilidad futura, riesgo de mercado ni productos.
 - Comparación mes actual vs. mes anterior; sin medias móviles ni estacionalidad.
-- Nunca recomienda productos, entidades ni momentos de compra o venta. **Excepción decidida por Alex (2026-11-02, confirmada el 2026-12-10):** tras una caída fuerte de la bolsa (≥ 8 % en un mes), «Tu plan» adelanta la mitad del dinero que ya está sin destino; y vende la parte arriesgada que pasa de su tope. Son reglas fijas, no predicciones: los textos lo dicen («no es una predicción», «es volver al riesgo que elegiste») y nunca hablan de «buen momento»
-  (actividad regulada por la CNMV); solo categorías y encaje con el plan.
+- **Productos concretos** (decidido por Alex el 2026-12-15, anula «solo tipos»): salen únicamente de `guide/picks.ts`, elegidos con reglas fijas y comprobados en la fecha `PICKS_CHECKED`. La app es de uso personal: **si la usan otras personas o se cobra, es asesoramiento regulado por la CNMV** y hay que quitarlo o consultarlo antes.
+- Nunca recomienda momentos de compra o venta. **Excepción decidida por Alex (2026-11-02, confirmada el 2026-12-10):** tras una caída fuerte de la bolsa (≥ 8 % en un mes), «Tu plan» adelanta la mitad del dinero que ya está sin destino; y vende la parte arriesgada que pasa de su tope. Son reglas fijas, no predicciones: los textos lo dicen («no es una predicción», «es volver al riesgo que elegiste») y nunca hablan de «buen momento»
+  (actividad regulada por la CNMV).
 - Los índices de mercado en puntos («15.234,5 pts») no son cifras licenciadas:
   si el modelo los cita, se rechaza la respuesta.
 - El contador de la IA es por instancia de servidor (serverless puede tener varias); la

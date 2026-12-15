@@ -2,7 +2,7 @@
  * Qué familia y qué tipo de la guía encajan mejor con TU plan. Reutiliza el
  * encaje por tipo (guide/fit.ts) y solo ordena: el mejor veredicto gana y, a
  * igualdad, el de menos riesgo y después el orden de la guía. Determinista y
- * siempre por tipo de producto, nunca por un producto o una empresa concretos.
+ * por tipo de producto; el producto exacto de cada tipo lo pone guide/picks.ts.
  */
 import type { AllocationPlan } from '../plan/allocation'
 import type { ReconciledProfile } from '../profile/types'
