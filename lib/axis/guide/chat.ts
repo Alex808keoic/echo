@@ -5,12 +5,12 @@
  * con IA que sin ella, más el producto exacto que elegiría AXIS (guide/picks.ts, 2026-12-15).
  */
 import { extractFigures, type AllowedFigure } from '../core/figures'
-import { buildAllocationPlan } from '../plan/allocation'
+import { buildAllocationPlan, type AllocationPlan } from '../plan/allocation'
 import { marketPlanOptions } from '../plan/options'
 import type { MarketContext } from '../../market/types'
 import type { AxisDecision } from '../types'
 import { productFit, type ProductFit } from './fit'
-import { COMPANY_NOTICE, pickContext, PICKS_CHECKED, picksForType, productFacts, type Option, type Product, type TypePicks } from './picks'
+import { COMPANY_NOTICE, pickContext, PICKS_CHECKED, picksForType, productFacts, stepPicks, type Option, type Product, type TypePicks } from './picks'
 import { groupById, matchProductTypes, PRODUCT_TYPES, RISK_LABEL, type ProductType } from './products'
 import { isRecommended } from './recommend'
 
@@ -33,6 +33,11 @@ const WHICH = /\b(?:que|cual|cuales|mejor|mejores|dime|recomiend\w*|recomendar\w
 /** «¿qué empresa compro?», «las mejores empresas», «grandes empresas consolidadas»; no «¿qué empresa me cobró esto?» ni las de trabajar. */
 const COMPANIES = /\b(?:empresas?|companias?)\b[^.?!]{0,30}\b(?:compr|inver|inviert|consolidad|en bolsa)|\b(?:mejor|mejores|recomiend\w*|recomendar\w*)\b[^.?!]{0,30}\b(?:empresas?|companias?)\b(?![^.?!]*\btrabaj)/
 
+/** «¿qué cuenta me recomiendas?», «¿dónde guardo mis ahorros, qué cuenta?». */
+const ACCOUNT = /^(?=.*\bcuentas?\b)(?=.*\b(?:ahorr\w*|guard\w*|met[eo]|abr\w*|remunerad\w*|interes\w*|mejor|mejores|recomiend\w*)\b)/s
+/** Quiere comprar uno, no saber qué es. */
+const WANTS_ONE = /\b(?:compr\w*|inver\w*|inviert\w*|recomiend\w*|recomendar\w*|mejor|mejores|elij\w*|elegir\w*|coj\w*|coger\w*|exacto)\b/
+
 /** Los tipos del mensaje; «¿qué ETF de Japón?» es el ETF de un país, no uno mundial, y «¿qué empresa compro?», acciones. */
 function typesOf(message: string): ProductType[] {
   const text = fold(message)
@@ -49,6 +54,7 @@ function typesOf(message: string): ProductType[] {
   if (named.length > 0 || !WHICH.test(text)) return named
   if (COMPANIES.test(text)) return byId('acciones')
   if (/\bfondos?\b(?! de emergencia)/.test(text)) return byId('fondo-indexado')
+  if (ACCOUNT.test(text)) return byId('cuenta-deposito')
   return named
 }
 
@@ -68,10 +74,22 @@ export function guideProducts(guide: ChatGuide | null): Product[] {
   return guide.picks.flatMap((p, i) => (isRecommended(guide.fits[i].verdict) && p.kind === 'picks' ? p.picks.flatMap((x) => [x.main, ...x.alternatives.map((a) => a.product)]) : []))
 }
 
+/**
+ * «¿Qué fondo compro?» o «¿qué ETF compro?», sin decir de qué, cuando tu plan va a un solo fondo mixto: ese, para
+ * que el chat no diga un producto y «Tu plan» otro.
+ */
+function sameAsPlan(types: ProductType[], message: string, plan: AllocationPlan): ProductType[] {
+  const text = fold(message)
+  const generic = types.length === 1 && (types[0].id === 'etf' || (types[0].id === 'fondo-indexado' && !matchProductTypes(message).some((t) => t.id === 'fondo-indexado')))
+  if (!generic || !WANTS_ONE.test(text) || /\b(?:mundial|mundiales|mundo|global|indexados?)\b/.test(text)) return types
+  return plan.steps.some((s) => stepPicks(s, plan).some((p) => p.sleeves.length > 1)) ? PRODUCT_TYPES.filter((t) => t.id === 'fondo-mixto') : types
+}
+
 export function chatGuideOf(message: string, decision: AxisDecision, market?: MarketContext | null): ChatGuide | null {
-  const types = typesOf(message).slice(0, MAX_GUIDE_TYPES)
-  if (types.length === 0 || decision.level === 'none') return null
+  const asked = typesOf(message).slice(0, MAX_GUIDE_TYPES)
+  if (asked.length === 0 || decision.level === 'none') return null
   const plan = buildAllocationPlan(decision, marketPlanOptions(market))
+  const types = sameAsPlan(asked, message, plan)
   const context = pickContext(plan, decision.profile.fields)
   return { types, fits: types.map((t) => productFit(t, plan, decision.profile.fields)), picks: types.map((t) => narrowed(picksForType(t.id, context), message)) }
 }

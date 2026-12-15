@@ -31,6 +31,8 @@ export interface Product {
   feePct?: number
   /** Condiciones que caducan (cuentas). */
   offer?: string
+  /** Cómo se le llama al hablar, si no es el nombre recortado («Openbank»). */
+  alias?: string
 }
 
 const etf = (name: string, isin: string, feePct: number): Product => ({ name, kind: 'ETF', isin, feePct })
@@ -140,11 +142,11 @@ const P = {
   colonial: accion('Colonial SFL', 'ES0139140174'),
   realty: accion('Realty Income', 'US7561091049'),
   // Otros
-  openbank: other('Cuenta de ahorro de Openbank', 'Cuenta', { offer: '3,25 % TAE los 12 primeros meses, sin límite de saldo; solo clientes nuevos y activando Bizum' }),
-  tradeRepublic: other('Cuenta de Trade Republic', 'Cuenta', { offer: '4,07 % TAE hasta 20.000 € y hasta el 1 de marzo de 2027; solo clientes nuevos, con garantía de depósitos alemana' }),
+  openbank: other('Cuenta de ahorro de Openbank', 'Cuenta', { alias: 'Openbank', offer: '3,25 % TAE los 12 primeros meses, sin límite de saldo; solo clientes nuevos y activando Bizum' }),
+  tradeRepublic: other('Cuenta de Trade Republic', 'Cuenta', { alias: 'Trade Republic', offer: '4,07 % TAE hasta 20.000 € y hasta el 1 de marzo de 2027; solo clientes nuevos, con garantía de depósitos alemana' }),
   pension: other('MyInvestor Indexado Global Stock PP', 'Plan de pensiones', { code: 'N5396', feePct: 0.38 }),
   pensionAlt: other('Indexa Más Rentabilidad Acciones PP', 'Plan de pensiones', { code: 'N5138', feePct: 0.49 }),
-  indexa: other('Cartera de fondos de Indexa Capital', 'Cartera gestionada'),
+  indexa: other('Cartera de fondos de Indexa Capital', 'Cartera gestionada', { alias: 'Indexa Capital' }),
   bitcoin: other('Bitcoin', 'Criptomoneda'),
   ethereum: other('Ethereum', 'Criptomoneda'),
   bitcoinEtp: etc('CoinShares Physical Bitcoin', 'GB00BLD4ZL17', 0.15),
@@ -287,7 +289,7 @@ const P = {
   myinvestorAccount: other('Cuenta remunerada de MyInvestor', 'Cuenta', { offer: '2,5 % TAE hasta 70.000 €; solo clientes nuevos que entren antes del 31 de diciembre de 2026' }),
   pensionUs: other('MyInvestor Indexado S&P 500 PP', 'Plan de pensiones', { feePct: 0.38 }),
   myinvestor: other('Carteras indexadas de MyInvestor', 'Cartera gestionada'),
-  finizens: other('Carteras de Finizens', 'Cartera gestionada'),
+  finizens: other('Carteras de Finizens', 'Cartera gestionada', { alias: 'Finizens' }),
   solana: other('Solana (SOL)', 'Criptomoneda'),
   xrp: other('XRP', 'Criptomoneda'),
   bitcoinIshares: etc('iShares Bitcoin ETP', 'XS2940466316', 0.15),
@@ -720,7 +722,7 @@ export const shortName = (p: Product): string => p.name.replace(/ (?:UCITS ETF|I
 
 /** El nombre completo, el corto, el ISIN y el código. */
 export function productNames(p: Product): string[] {
-  return [...new Set([p.name, shortName(p), ...(p.isin ? [p.isin] : []), ...(p.code ? [p.code] : [])])]
+  return [...new Set([p.name, shortName(p), ...(p.alias ? [p.alias] : []), ...(p.isin ? [p.isin] : []), ...(p.code ? [p.code] : [])])]
 }
 
 const NAME_INDEX = ALL_PRODUCTS.flatMap((product) => productNames(product).map((name) => ({ name, product }))).sort((a, b) => b.name.length - a.name.length)

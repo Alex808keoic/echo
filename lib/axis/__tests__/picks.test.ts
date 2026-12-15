@@ -16,7 +16,7 @@ import { chatGuideOf } from '../guide/chat'
 import { ALL_PRODUCTS, stepPicks, mixPicks, mixedPick, PICKS_CHECKED, picksDateNote, picksForType, productNames, replaceProducts, sleevePick, type PickContext } from '../guide/picks'
 import { PRODUCT_TYPES } from '../guide/products'
 import { decide } from '../core/decision'
-import { CUSHION_OBJECTIVE_NAME } from '../plan/allocation'
+import { buildAllocationPlan, CUSHION_OBJECTIVE_NAME } from '../plan/allocation'
 import type { MixPart } from '../plan/mix'
 import type { PlanStep } from '../plan/allocation'
 import type { Movement } from '../../types'
@@ -175,6 +175,23 @@ describe('el chat responde cuál', () => {
     assert.match(text, /Otras opciones:\n- Eli Lilly .*\n- Novo Nordisk/)
   })
 
+  it('con importes pequeños, el chat dice el mismo fondo que «Tu plan»', () => {
+    const m = ['06', '07', '08'].flatMap((k) => [ingreso(`2026-${k}-01`, 6_000), gasto(`2026-${k}-10`, 3_000)])
+    const context = buildFinancialContext(snapshot({ config: config(20_000), movements: m, objectives: [] }), TODAY)
+    const d = decide({ context, market: null, memory: input('').memory })
+    const plan = buildAllocationPlan(d)
+    const inPlan = plan.steps.flatMap((s) => stepPicks(s, plan)).map((p) => p.pick.main.name)
+    for (const q of ['¿En qué invierto mi dinero? Dime el fondo exacto', '¿Qué fondo compro?', '¿Qué ETF compro?']) {
+      const p = chatGuideOf(q, d)!.picks[0]
+      assert.ok(p.kind === 'picks' && p.picks.length === 1 && inPlan.includes(p.picks[0].main.name), q)
+    }
+    assert.equal(chatGuideOf('¿Qué es un ETF?', d)!.types[0].id, 'etf')
+  })
+
+  it('«¿qué cuenta?» sin decir «remunerada»', () => {
+    assert.deepEqual(mainOf('¿Dónde guardo mis ahorros, qué cuenta?'), ['Cuenta de ahorro de Openbank'])
+  })
+
   it('pedirlo sin «qué» también vale, y hablar de empresas por otra cosa no', () => {
     assert.deepEqual(mainOf('Dime las mejores grandes empresas consolidadas'), ['Berkshire Hathaway (clase B)'])
     assert.deepEqual(mainOf('Recomiéndame un fondo'), ['Fidelity MSCI World Index Fund P-ACC-EUR'])
@@ -208,6 +225,11 @@ describe('el chat no puede salirse del catálogo ni del plan', () => {
   it('lo elegido por Finax pasa, con su ISIN, su comisión y el nombre corto', () => {
     ok('Yo invertiría en el fondo Fidelity MSCI World Index Fund P-ACC-EUR (ISIN IE00BYX5NX33), que cobra un 0,12 % al año.', input('¿Qué fondo me recomiendas?'))
     ok('Para renta fija, te recomiendo invertir en el Vanguard Global Bond.', input('¿Qué hago con mi ahorro?'))
+  })
+
+  it('una cuenta, también por el nombre del banco', () => {
+    ok('Yo abriría la cuenta de Openbank: paga un 3,25 % TAE los 12 primeros meses.', input('¿Qué cuenta remunerada me recomiendas?'))
+    ok('Te recomiendo guardar el dinero en Openbank.', input('¿Qué cuenta remunerada me recomiendas?'))
   })
 
   it('un producto, un ISIN o una comisión que no están: no pasan', () => {
