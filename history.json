@@ -1,5 +1,10 @@
 [
   {
+    "id": "2026-W51",
+    "generatedAt": "2026-12-17T14:32:12.942Z",
+    "overview": "El periodo se caracteriza por una subida de tipos de interés por parte del BCE de 25 puntos básicos en diciembre. Los mercados de renta variable muestran una tendencia bajista tanto en Europa como en EE. UU., mientras que el petróleo Brent ha experimentado una caída significativa del 10.34%. La inflación en España y la eurozona muestra una tendencia a la baja según los últimos datos disponibles."
+  },
+  {
     "id": "2026-W50",
     "generatedAt": "2026-12-12T21:53:55.641Z",
     "overview": "El periodo se caracteriza por una notable caída en los mercados de renta variable, especialmente en EE. UU., y una fuerte corrección en los criptoactivos. La inflación en España y la eurozona muestra una tendencia a la baja según los datos provisionales de noviembre. Por otro lado, se observa un incremento significativo en los precios de la energía, destacando el petróleo Brent y el gas natural."
@@ -33,10 +38,5 @@
     "id": "2026-W44",
     "generatedAt": "2026-10-31T11:59:09.364Z",
     "overview": "El periodo se caracteriza por la estabilidad de los tipos de interés del BCE en octubre de 2026, mientras la inflación en España muestra un avance provisional del 4,9%. En los mercados, se observa una fuerte subida del petróleo Brent y del gas natural, contrastando con una caída significativa en los activos de criptomonedas. La renta variable presenta comportamientos mixtos, con el S&P 500 al alza y el Nasdaq 100 a la baja."
-  },
-  {
-    "id": "2026-W43",
-    "generatedAt": "2026-10-24T10:40:06.059Z",
-    "overview": "El periodo se caracteriza por un incremento en la inflación tanto en España (4.9%) como en la eurozona (3.8%) según datos de septiembre. Los mercados de renta variable europea muestran una tendencia a la baja, con el IBEX 35 cayendo un 3.37% y el EURO STOXX 50 un 2.58% en sus últimos registros. Por su parte, los activos criptográficos presentan retrocesos significativos, especialmente Ether con una caída del 10.46%. La deuda pública española se situó en el 99,7% del PIB en agosto de 2026."
   }
 ]
