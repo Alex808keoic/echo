@@ -6,8 +6,18 @@
  */
 import type { AITransport } from '../ai-engine'
 import type { AxisInput, FinancialContext } from '../types'
+import { ecosystemToken } from '../../ecosystem/client'
 
 export const AXIS_API_PATH = '/api/axis'
+
+/**
+ * Cabeceras del POST: el servidor pide la sesión de Google y una suscripción (D-036 de AXIS). Sin acceso
+ * responde 401/403 sin llamar a la IA, y el cliente sigue con el motor local como ante cualquier fallo.
+ */
+export async function axisPostHeaders(): Promise<Record<string, string>> {
+  const token = await ecosystemToken().catch(() => null)
+  return token ? { 'content-type': 'application/json', authorization: `Bearer ${token}` } : { 'content-type': 'application/json' }
+}
 
 /**
  * Contexto que viaja al servidor: el `FinancialContext` sin la serie diaria
@@ -30,7 +40,7 @@ export const browserTransport: AITransport = {
   async analyze(input: AxisInput, signal: AbortSignal) {
     const res = await fetch(AXIS_API_PATH, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: await axisPostHeaders(),
       body: JSON.stringify({ context: contextForRequest(input.context), market: input.market ?? undefined, memory: input.memory }),
       signal,
     })

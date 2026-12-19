@@ -22,7 +22,7 @@ const POINTS: ReadonlyArray<{ icon: ((props: SVGProps<SVGSVGElement>) => React.R
   { icon: StatsIcon, title: 'Entiende tus gastos', text: 'En qué se va tu dinero cada mes, por categorías.' },
   { icon: TargetIcon, title: 'Tus objetivos', text: 'Un fondo de emergencia, un viaje… y cuánto te falta.' },
   { icon: null, title: 'AXIS, tu consultor', text: 'Te prepara un plan: cuánto ahorrar, cuánto invertir y en qué tipo de inversión.' },
-  { icon: ShieldIcon, title: 'Tus datos, tuyos', text: 'Se guardan en tu móvil, sin cuenta. Si entras con Google, también en tu cuenta, para tenerlos en cualquier móvil.' },
+  { icon: ShieldIcon, title: 'Tus datos, tuyos', text: 'Se guardan en tu móvil y en tu cuenta de Google, para tenerlos en cualquier móvil.' },
 ]
 
 /**
@@ -34,7 +34,7 @@ const POINTS: ReadonlyArray<{ icon: ((props: SVGProps<SVGSVGElement>) => React.R
 export function FirstRunWelcome({ overview }: { overview: Overview }) {
   const { open } = useSheet()
   const [step, setStep] = useState<0 | 1 | null>(null)
-  const { restoreWithGoogle } = useEcosystem()
+  const { restoreWithGoogle, account } = useEcosystem()
   const [restoreError, setRestoreError] = useState<string | null>(null)
   const [restoring, setRestoring] = useState(false)
 
@@ -138,7 +138,8 @@ export function FirstRunWelcome({ overview }: { overview: Overview }) {
           {step === 0 ? 'Empezar' : 'Configurar Finax'}
           <ChevronRight className="h-4 w-4" />
         </Button>
-        {step === 0 && (
+        {/* Con sesión (obligatoria para abrir Finax, D-036 de AXIS) la copia de la nube ya se buscó al entrar. */}
+        {step === 0 && account.status !== 'signedIn' && (
           <>
             <Button variant="ghost" fullWidth className="mt-2 min-h-[48px]" onClick={() => void restore()} disabled={restoring}>
               {restoring ? 'Abriendo Google…' : '¿Ya usas Finax? Entrar con Google'}

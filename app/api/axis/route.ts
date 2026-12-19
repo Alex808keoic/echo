@@ -22,6 +22,7 @@ import { isChatPayload } from '@/lib/axis/chat/validate'
 import { isChatFinancialHistory } from '@/lib/axis/chat/financial-history'
 import { isChatToolResults, type ChatToolResult } from '@/lib/axis/chat/tools'
 import type { AxisMemory, MarketContext } from '@/lib/axis/types'
+import { withAccess } from '@/lib/access/server'
 
 export const runtime = 'nodejs'
 /** El chat puede esperar a la IA hasta ~37 s (`CHAT_CHAIN_DEADLINE_MS`); la función necesita algo más. */
@@ -35,7 +36,16 @@ export async function GET() {
   return NextResponse.json({ available: languageModelFromConfig(config).available, mode: analysisModeOf(config) }, { headers: NO_STORE })
 }
 
+/**
+ * Solo con acceso (D-036 de AXIS): sesión de Google y suscripción de Whop (Finax o el Pack), o la lista
+ * blanca. Sin acceso responde 401/403 sin llamar a la IA; el cliente sigue con el motor local. El GET
+ * (¿hay IA?) no gasta nada y queda abierto.
+ */
 export async function POST(request: Request) {
+  return withAccess(request, () => answer(request))
+}
+
+async function answer(request: Request): Promise<Response> {
   const config = readAIServerConfig()
   const model = languageModelFromConfig(config)
   if (!model.available) return NextResponse.json({ error: 'ai-unavailable' }, { status: 503, headers: NO_STORE })

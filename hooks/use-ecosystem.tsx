@@ -22,9 +22,10 @@ import { buildWeeklySnapshots } from '@/lib/ecosystem/snapshot'
 import type { FinaxMetric } from '@/lib/ecosystem/sharing'
 import { deleteSharedData, ecosystemClient, hasEcosystemSignal, pushSnapshots, signInWithGoogle, signOutOfEcosystem, watchEcosystemSession } from '@/lib/ecosystem/client'
 import { finaxSyncAdapter } from '@/lib/ecosystem/finax-sync'
+import { forgetAccess } from '@/lib/access/use-access'
 import { markRestorePending, useCloudSync, type CloudSyncApi } from '@/lib/ecosystem/use-cloud-sync'
 
-export type EcosystemAccount = { status: 'checking' } | { status: 'signedOut' } | { status: 'signedIn'; email: string | null }
+export type EcosystemAccount = { status: 'checking' } | { status: 'signedOut' } | { status: 'signedIn'; email: string | null; userId: string }
 
 export interface EcosystemApi {
   account: EcosystemAccount
@@ -35,6 +36,11 @@ export interface EcosystemApi {
   /** El último envío falló (sin red o AXIS no responde). */
   failed: boolean
   signIn(): Promise<string | null>
+  /**
+   * Entrar con Google desde la pantalla de acceso (obligatorio, D-036 de AXIS). Si Finax aún no está
+   * configurado en este dispositivo, al volver se recuperan tus datos de la nube; si ya lo está, no se toca nada.
+   */
+  enter(): Promise<string | null>
   /** «¿Ya usas la app?»: entra con Google y, al volver, recupera los datos de la nube. */
   restoreWithGoogle(): Promise<string | null>
   /** Confirma qué se comparte y envía la historia completa. */
@@ -88,7 +94,7 @@ export function EcosystemProvider({ children }: { children: ReactNode }) {
     let stop: (() => void) | undefined
     void watchEcosystemSession((next) => {
       setSession(next)
-      setAccount(next ? { status: 'signedIn', email: next.user.email ?? null } : { status: 'signedOut' })
+      setAccount(next ? { status: 'signedIn', email: next.user.email ?? null, userId: next.user.id } : { status: 'signedOut' })
     })
       .then((unsubscribe) => {
         if (active) stop = unsubscribe
@@ -141,6 +147,16 @@ export function EcosystemProvider({ children }: { children: ReactNode }) {
     return failure
   }, [cloud])
 
+  // `config` es `undefined` mientras se lee y `null` si Finax aún no está configurado en este dispositivo.
+  const configured = config !== null
+  const enter = useCallback(async () => {
+    if (configured) return signInWithGoogle({ returnToSettings: false })
+    markRestorePending('finax')
+    const failure = await signInWithGoogle({ returnToSettings: false })
+    if (failure) cloud.endRestore()
+    return failure
+  }, [configured, cloud])
+
   // Si se esperaba recuperar pero al final no hay sesión (se canceló en Google), se sigue.
   const { restoring, endRestore } = cloud
   useEffect(() => {
@@ -166,11 +182,15 @@ export function EcosystemProvider({ children }: { children: ReactNode }) {
     return true
   }, [])
 
-  const signOut = useCallback(() => signOutOfEcosystem(), [])
+  // Al cerrar sesión se olvida también el acceso (el pase del servidor y el último acceso bueno del dispositivo).
+  const signOut = useCallback(async () => {
+    await forgetAccess()
+    await signOutOfEcosystem()
+  }, [])
 
   const value = useMemo<EcosystemApi>(
-    () => ({ account, sharedMetrics, lastSentAt, failed, signIn, restoreWithGoogle, share, stopSharing, signOut, cloud }),
-    [account, sharedMetrics, lastSentAt, failed, signIn, restoreWithGoogle, share, stopSharing, signOut, cloud],
+    () => ({ account, sharedMetrics, lastSentAt, failed, signIn, enter, restoreWithGoogle, share, stopSharing, signOut, cloud }),
+    [account, sharedMetrics, lastSentAt, failed, signIn, enter, restoreWithGoogle, share, stopSharing, signOut, cloud],
   )
   return <EcosystemContext.Provider value={value}>{children}</EcosystemContext.Provider>
 }

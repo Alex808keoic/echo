@@ -6,7 +6,7 @@
  * El servidor responde `{ reply: ChatReply }`: la salida del modelo ya pasó por
  * `parseChatReply` allí. Aquí solo se comprueba la forma y se entrega tal cual.
  */
-import { browserTransport, contextForRequest } from '../ai/browser-transport'
+import { axisPostHeaders, browserTransport, contextForRequest } from '../ai/browser-transport'
 import { ChatTransportError, type ChatTransport } from './engine'
 import { redactChatInput } from './secrets'
 import type { ChatInput } from './types'
@@ -21,7 +21,7 @@ export const browserChatTransport: ChatTransport = {
     const input = redactChatInput(rawInput)
     const res = await fetch('/api/axis', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: await axisPostHeaders(),
       body: JSON.stringify({
         mode: 'chat',
         context: contextForRequest(input.context),

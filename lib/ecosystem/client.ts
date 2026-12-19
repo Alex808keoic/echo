@@ -76,10 +76,32 @@ export async function watchEcosystemSession(onChange: (session: Session | null) 
   return () => data.subscription.unsubscribe()
 }
 
-export async function signInWithGoogle(): Promise<string | null> {
+/**
+ * El token de la sesión de Google, para las rutas del servidor que piden acceso (D-036 de AXIS).
+ * Sin sesión guardada no carga la librería. Fuera de `onAuthStateChange`, como manda supabase-js.
+ */
+export async function ecosystemToken(): Promise<string | null> {
+  if (!hasEcosystemSignal()) return null
+  const supabase = await client()
+  const { data } = await supabase.auth.getSession()
+  return data.session?.access_token ?? null
+}
+
+/** El usuario de la sesión guardada en este dispositivo, aunque no se haya podido renovar (sin conexión). */
+export function storedUserId(): string | null {
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(AUTH_STORAGE_KEY) ?? 'null') as { user?: { id?: unknown } } | null
+    return typeof raw?.user?.id === 'string' ? raw.user.id : null
+  } catch {
+    return null
+  }
+}
+
+/** `returnToSettings`: al volver de Google se abre Ajustes (cuando se entra desde allí). */
+export async function signInWithGoogle(options: { returnToSettings?: boolean } = {}): Promise<string | null> {
   const supabase = await client()
   try {
-    window.sessionStorage.setItem(RETURN_TO_SETTINGS_KEY, '1')
+    if (options.returnToSettings !== false) window.sessionStorage.setItem(RETURN_TO_SETTINGS_KEY, '1')
   } catch {
     // Sin sessionStorage se vuelve a Inicio; no impide conectar.
   }

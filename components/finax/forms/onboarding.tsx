@@ -42,10 +42,13 @@ const PRESETS: ReadonlyArray<{ label: string; preset: Partial<RecurringMovementI
 export function Onboarding() {
   const [step, setStep] = useState<Step>('balance')
   const { close } = useSheet()
+  // Entrar con Google es obligatorio para abrir Finax (D-036 de AXIS): con sesión, el paso de conectar sobra.
+  const { account } = useEcosystem()
+  const afterFixed: Step = account.status === 'signedIn' ? 'done' : 'axis'
 
   return (
     <div className="space-y-5">
-      {step !== 'done' && <Progress step={step} />}
+      {step !== 'done' && <Progress step={step} steps={afterFixed === 'done' ? STEPS.filter((s) => s !== 'axis') : STEPS} />}
       {step === 'balance' && (
         <section className="space-y-4">
           <StepIntro title="Tu dinero de hoy" text="¿Cuánto tienes ahora mismo en tus cuentas? Es tu punto de partida. Las inversiones no: esas se añaden en «Tu dinero»." />
@@ -53,22 +56,22 @@ export function Onboarding() {
         </section>
       )}
       {step === 'profile' && <ProfileStep onNext={() => setStep('fixed')} />}
-      {step === 'fixed' && <FixedStep onNext={() => setStep('axis')} />}
+      {step === 'fixed' && <FixedStep onNext={() => setStep(afterFixed)} />}
       {step === 'axis' && <AxisStep onSkip={() => setStep('done')} />}
       {step === 'done' && <DoneStep onClose={close} />}
     </div>
   )
 }
 
-function Progress({ step }: { step: Step }) {
-  const index = STEPS.indexOf(step)
+function Progress({ step, steps }: { step: Step; steps: readonly Step[] }) {
+  const index = steps.indexOf(step)
   return (
     <div>
       <p className="text-[12px] font-bold uppercase tracking-[0.06em] text-finax-dark">
-        Paso {index + 1} de {STEPS.length}
+        Paso {index + 1} de {steps.length}
       </p>
-      <div className="mt-2 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${STEPS.length}, minmax(0, 1fr))` }} aria-hidden>
-        {STEPS.map((s, i) => (
+      <div className="mt-2 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }} aria-hidden>
+        {steps.map((s, i) => (
           <span key={s} className={cn('h-1 rounded-full', i <= index ? 'bg-finax-dark' : 'bg-muted')} />
         ))}
       </div>

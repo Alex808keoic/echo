@@ -26,6 +26,7 @@ import { OfflineBadge } from '@/components/finax/offline-badge'
 import { isRestorePending } from '@/lib/ecosystem/use-cloud-sync'
 import { useFinancialOverview } from '@/hooks/use-financial-overview'
 import { EcosystemProvider } from '@/hooks/use-ecosystem'
+import { AccessGate } from '@/components/finax/access-gate'
 import { RETURN_TO_SETTINGS_KEY } from '@/lib/ecosystem/client'
 import { useScreenStack, type ScreenChange } from '@/lib/navigation/use-back'
 
@@ -43,7 +44,10 @@ export default function Page() {
   return (
     <SheetProvider>
       <EcosystemProvider>
-        <App />
+        {/* Entrar con Google y tener suscripción (o estar en la lista blanca) antes de abrir nada (D-036 de AXIS). */}
+        <AccessGate>
+          <App />
+        </AccessGate>
       </EcosystemProvider>
     </SheetProvider>
   )
