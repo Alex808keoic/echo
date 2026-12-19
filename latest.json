@@ -1,11 +1,11 @@
 {
   "id": "2026-W51",
   "kind": "deep",
-  "generatedAt": "2026-12-17T14:32:12.942Z",
-  "coversFrom": "2026-12-10",
-  "coversTo": "2026-12-17",
+  "generatedAt": "2026-12-19T11:44:56.168Z",
+  "coversFrom": "2026-12-12",
+  "coversTo": "2026-12-19",
   "region": "eurozone",
-  "overview": "El periodo se caracteriza por una subida de tipos de interés por parte del BCE de 25 puntos básicos en diciembre. Los mercados de renta variable muestran una tendencia bajista tanto en Europa como en EE. UU., mientras que el petróleo Brent ha experimentado una caída significativa del 10.34%. La inflación en España y la eurozona muestra una tendencia a la baja según los últimos datos disponibles.",
+  "overview": "El periodo se caracteriza por una subida de tipos de interés por parte del BCE de 25 puntos básicos, situando la facilidad de depósito en el 2.75 %. Mientras la inflación en España y la eurozona muestra una tendencia a la baja, los mercados de renta variable presentan resultados mixtos, con un notable crecimiento del Nasdaq 100 frente a una caída del IBEX 35. Los precios de las materias primas como el petróleo Brent han experimentado un descenso significativo.",
   "indicators": [
     {
       "key": "ecb-dfr",
@@ -16,7 +16,7 @@
       "asOf": "2026-12-23",
       "changePct": 0.25,
       "source": "BCE",
-      "fetchedAt": "2026-12-18T14:13:07.547Z"
+      "fetchedAt": "2026-12-19T11:44:56.188Z"
     },
     {
       "key": "euribor-12m",
@@ -27,7 +27,7 @@
       "asOf": "2026-12-17",
       "changePct": 0.008,
       "source": "Banco de España",
-      "fetchedAt": "2026-12-18T14:13:07.547Z"
+      "fetchedAt": "2026-12-19T11:44:56.188Z"
     },
     {
       "key": "ine-ipc",
@@ -38,7 +38,7 @@
       "asOf": "2026-11",
       "changePct": -0.9,
       "source": "INE",
-      "fetchedAt": "2026-12-18T14:13:07.547Z"
+      "fetchedAt": "2026-12-19T11:44:56.188Z"
     },
     {
       "key": "ea-hicp",
@@ -49,8 +49,8 @@
       "asOf": "2026-11",
       "changePct": -0.3,
       "source": "Eurostat",
-      "publishedAt": "2026-12-17T10:00:00.000Z",
-      "fetchedAt": "2026-12-18T14:13:07.547Z"
+      "fetchedAt": "2026-12-19T11:44:56.188Z",
+      "publishedAt": "2026-12-17T10:00:00.000Z"
     },
     {
       "key": "ibex",
@@ -62,199 +62,7 @@
       "changePct": -1.81,
       "changeDays": 28,
       "source": "Banco de España",
-      "fetchedAt": "2026-12-18T14:13:07.547Z"
-    },
-    {
-      "key": "fed-funds",
-      "label": "Fed · tipo de fondos federales",
-      "group": "rate",
-      "value": 3.88,
-      "unit": "%",
-      "asOf": "2026-11",
-      "changePct": 0,
-      "changeDays": 31,
-      "source": "FRED",
-      "fetchedAt": "2026-12-18T14:13:07.547Z"
-    },
-    {
-      "key": "spx",
-      "label": "S&P 500",
-      "group": "index",
-      "value": 6974.08,
-      "unit": "pts",
-      "asOf": "2026-12-16",
-      "changePct": -4.77,
-      "changeDays": 28,
-      "source": "FRED",
-      "fetchedAt": "2026-12-18T14:13:07.547Z"
-    },
-    {
-      "key": "ndq",
-      "label": "Nasdaq 100",
-      "group": "index",
-      "value": 27406.29,
-      "unit": "pts",
-      "asOf": "2026-12-17",
-      "changePct": 3.35,
-      "changeDays": 28,
-      "source": "FRED",
-      "fetchedAt": "2026-12-18T14:13:07.547Z"
-    },
-    {
-      "key": "brent",
-      "label": "Petróleo Brent (dólares por barril)",
-      "group": "commodity",
-      "value": 83.33,
-      "unit": "USD",
-      "asOf": "2026-12-15",
-      "changePct": -10.34,
-      "changeDays": 28,
-      "source": "FRED",
-      "fetchedAt": "2026-12-18T14:13:07.547Z"
-    },
-    {
-      "key": "us-10y",
-      "label": "Bono a 10 años de EE. UU.",
-      "group": "bond",
-      "value": 4.9,
-      "unit": "%",
-      "asOf": "2026-12-16",
-      "changePct": -0.17,
-      "changeDays": 28,
-      "source": "FRED",
-      "fetchedAt": "2026-12-18T14:13:07.547Z"
-    },
-    {
-      "key": "eu-hy",
-      "label": "Bonos de empresas europeas de alto rendimiento",
-      "group": "bond",
-      "value": 6.71,
-      "unit": "%",
-      "asOf": "2026-12-16",
-      "changePct": 0.11,
-      "changeDays": 28,
-      "source": "FRED",
-      "fetchedAt": "2026-12-18T14:13:07.547Z"
-    },
-    {
-      "key": "copper",
-      "label": "Cobre (dólares por tonelada, media mensual)",
-      "group": "commodity",
-      "value": 13108.56,
-      "unit": "USD",
-      "asOf": "2026-11",
-      "changePct": -9.65,
-      "changeDays": 31,
-      "source": "FRED",
-      "fetchedAt": "2026-12-18T14:13:07.547Z"
-    },
-    {
-      "key": "gas-eu",
-      "label": "Gas natural en Europa (dólares por MMBtu, media mensual)",
-      "group": "commodity",
-      "value": 28.43,
-      "unit": "USD",
-      "asOf": "2026-11",
-      "changePct": -0.7,
-      "changeDays": 31,
-      "source": "FRED",
-      "fetchedAt": "2026-12-18T14:13:07.547Z"
-    },
-    {
-      "key": "es-10y",
-      "label": "Bono a 10 años de España (media mensual)",
-      "group": "bond",
-      "value": 3.89,
-      "unit": "%",
-      "asOf": "2026-11",
-      "changePct": -0.18,
-      "changeDays": 31,
-      "source": "BCE",
-      "fetchedAt": "2026-12-18T14:13:07.547Z"
-    },
-    {
-      "key": "ine-ipv",
-      "label": "Precio de la vivienda en España (interanual)",
-      "group": "housing",
-      "value": 11.9,
-      "unit": "%",
-      "asOf": "2026-Q3",
-      "changePct": -0.3,
-      "changeDays": 91,
-      "source": "INE",
-      "fetchedAt": "2026-12-18T14:13:07.547Z"
-    },
-    {
-      "key": "es-deposit-1y",
-      "label": "Depósitos a plazo hasta 1 año (hogares, media)",
-      "group": "rate",
-      "value": 2.39,
-      "unit": "%",
-      "asOf": "2026-10",
-      "changePct": 0.09,
-      "changeDays": 30,
-      "source": "Banco de España",
-      "fetchedAt": "2026-12-18T14:13:07.547Z"
-    },
-    {
-      "key": "es-deposit-sight",
-      "label": "Cuentas a la vista (hogares, media)",
-      "group": "rate",
-      "value": 0.17,
-      "unit": "%",
-      "asOf": "2026-10",
-      "changePct": 0.01,
-      "changeDays": 30,
-      "source": "Banco de España",
-      "fetchedAt": "2026-12-18T14:13:07.547Z"
-    },
-    {
-      "key": "es-letras-1y",
-      "label": "Letras del Tesoro a 1 año",
-      "group": "rate",
-      "value": 3.01,
-      "unit": "%",
-      "asOf": "2026-12-16",
-      "changePct": -0.08,
-      "changeDays": 28,
-      "source": "Banco de España",
-      "fetchedAt": "2026-12-18T14:13:07.547Z"
-    },
-    {
-      "key": "gold",
-      "label": "Oro (dólares por onza)",
-      "group": "commodity",
-      "value": 3635.35,
-      "unit": "USD",
-      "asOf": "2026-12-18",
-      "changePct": 2.36,
-      "source": "gold-api.com",
-      "fetchedAt": "2026-12-18T14:13:07.547Z",
-      "changeDays": 28
-    },
-    {
-      "key": "btc",
-      "label": "Bitcoin (euros)",
-      "group": "crypto",
-      "value": 41009,
-      "unit": "EUR",
-      "asOf": "2026-12-18",
-      "changePct": -27.36,
-      "changeDays": 28,
-      "source": "CoinGecko",
-      "fetchedAt": "2026-12-18T14:13:07.547Z"
-    },
-    {
-      "key": "eth",
-      "label": "Ether (euros)",
-      "group": "crypto",
-      "value": 1329,
-      "unit": "EUR",
-      "asOf": "2026-12-18",
-      "changePct": -17,
-      "changeDays": 28,
-      "source": "CoinGecko",
-      "fetchedAt": "2026-12-18T14:13:07.547Z"
+      "fetchedAt": "2026-12-19T11:44:56.188Z"
     },
     {
       "key": "stoxx50",
@@ -266,7 +74,103 @@
       "changePct": 0.11,
       "changeDays": 31,
       "source": "BCE",
-      "fetchedAt": "2026-12-18T14:13:07.547Z"
+      "fetchedAt": "2026-12-19T11:44:56.188Z"
+    },
+    {
+      "key": "fed-funds",
+      "label": "Fed · tipo de fondos federales",
+      "group": "rate",
+      "value": 3.88,
+      "unit": "%",
+      "asOf": "2026-11",
+      "changePct": 0,
+      "changeDays": 31,
+      "source": "FRED",
+      "fetchedAt": "2026-12-19T11:44:56.188Z"
+    },
+    {
+      "key": "spx",
+      "label": "S&P 500",
+      "group": "index",
+      "value": 7196.6,
+      "unit": "pts",
+      "asOf": "2026-12-17",
+      "changePct": 0.29,
+      "changeDays": 28,
+      "source": "FRED",
+      "fetchedAt": "2026-12-19T11:44:56.188Z"
+    },
+    {
+      "key": "ndq",
+      "label": "Nasdaq 100",
+      "group": "index",
+      "value": 27826.76,
+      "unit": "pts",
+      "asOf": "2026-12-18",
+      "changePct": 11.18,
+      "changeDays": 28,
+      "source": "FRED",
+      "fetchedAt": "2026-12-19T11:44:56.188Z"
+    },
+    {
+      "key": "brent",
+      "label": "Petróleo Brent (dólares por barril)",
+      "group": "commodity",
+      "value": 83.33,
+      "unit": "USD",
+      "asOf": "2026-12-15",
+      "changePct": -10.34,
+      "changeDays": 28,
+      "source": "FRED",
+      "fetchedAt": "2026-12-19T11:44:56.188Z"
+    },
+    {
+      "key": "us-10y",
+      "label": "Bono a 10 años de EE. UU.",
+      "group": "bond",
+      "value": 4.99,
+      "unit": "%",
+      "asOf": "2026-12-17",
+      "changePct": -0.05,
+      "changeDays": 28,
+      "source": "FRED",
+      "fetchedAt": "2026-12-19T11:44:56.188Z"
+    },
+    {
+      "key": "eu-hy",
+      "label": "Bonos de empresas europeas de alto rendimiento",
+      "group": "bond",
+      "value": 6.71,
+      "unit": "%",
+      "asOf": "2026-12-17",
+      "changePct": 0.1,
+      "changeDays": 28,
+      "source": "FRED",
+      "fetchedAt": "2026-12-19T11:44:56.188Z"
+    },
+    {
+      "key": "copper",
+      "label": "Cobre (dólares por tonelada, media mensual)",
+      "group": "commodity",
+      "value": 13108.56,
+      "unit": "USD",
+      "asOf": "2026-11",
+      "changePct": -9.65,
+      "changeDays": 31,
+      "source": "FRED",
+      "fetchedAt": "2026-12-19T11:44:56.188Z"
+    },
+    {
+      "key": "gas-eu",
+      "label": "Gas natural en Europa (dólares por MMBtu, media mensual)",
+      "group": "commodity",
+      "value": 28.43,
+      "unit": "USD",
+      "asOf": "2026-11",
+      "changePct": -0.7,
+      "changeDays": 31,
+      "source": "FRED",
+      "fetchedAt": "2026-12-19T11:44:56.188Z"
     },
     {
       "key": "ea-10y",
@@ -278,44 +182,120 @@
       "changePct": -0.23,
       "changeDays": 28,
       "source": "BCE",
-      "fetchedAt": "2026-12-18T14:13:07.547Z"
+      "fetchedAt": "2026-12-19T11:44:56.188Z"
+    },
+    {
+      "key": "es-10y",
+      "label": "Bono a 10 años de España (media mensual)",
+      "group": "bond",
+      "value": 3.89,
+      "unit": "%",
+      "asOf": "2026-11",
+      "changePct": -0.18,
+      "changeDays": 31,
+      "source": "BCE",
+      "fetchedAt": "2026-12-19T11:44:56.188Z"
+    },
+    {
+      "key": "ine-ipv",
+      "label": "Precio de la vivienda en España (interanual)",
+      "group": "housing",
+      "value": 11.9,
+      "unit": "%",
+      "asOf": "2026-Q3",
+      "changePct": -0.3,
+      "changeDays": 91,
+      "source": "INE",
+      "fetchedAt": "2026-12-19T11:44:56.188Z"
+    },
+    {
+      "key": "es-deposit-1y",
+      "label": "Depósitos a plazo hasta 1 año (hogares, media)",
+      "group": "rate",
+      "value": 2.39,
+      "unit": "%",
+      "asOf": "2026-10",
+      "changePct": 0.09,
+      "changeDays": 30,
+      "source": "Banco de España",
+      "fetchedAt": "2026-12-19T11:44:56.188Z"
+    },
+    {
+      "key": "es-deposit-sight",
+      "label": "Cuentas a la vista (hogares, media)",
+      "group": "rate",
+      "value": 0.17,
+      "unit": "%",
+      "asOf": "2026-10",
+      "changePct": 0.01,
+      "changeDays": 30,
+      "source": "Banco de España",
+      "fetchedAt": "2026-12-19T11:44:56.188Z"
+    },
+    {
+      "key": "es-letras-1y",
+      "label": "Letras del Tesoro a 1 año",
+      "group": "rate",
+      "value": 3.01,
+      "unit": "%",
+      "asOf": "2026-12-16",
+      "changePct": -0.08,
+      "changeDays": 28,
+      "source": "Banco de España",
+      "fetchedAt": "2026-12-19T11:44:56.188Z"
+    },
+    {
+      "key": "gold",
+      "label": "Oro (dólares por onza)",
+      "group": "commodity",
+      "value": 3657.75,
+      "unit": "USD",
+      "asOf": "2026-12-19",
+      "changePct": 3.36,
+      "changeDays": 28,
+      "source": "gold-api.com",
+      "fetchedAt": "2026-12-19T11:44:56.188Z"
+    },
+    {
+      "key": "btc",
+      "label": "Bitcoin (euros)",
+      "group": "crypto",
+      "value": 44213,
+      "unit": "EUR",
+      "asOf": "2026-12-19",
+      "changePct": -17.52,
+      "changeDays": 28,
+      "source": "CoinGecko",
+      "fetchedAt": "2026-12-19T11:44:56.188Z"
+    },
+    {
+      "key": "eth",
+      "label": "Ether (euros)",
+      "group": "crypto",
+      "value": 1468,
+      "unit": "EUR",
+      "asOf": "2026-12-19",
+      "changePct": -0.57,
+      "changeDays": 28,
+      "source": "CoinGecko",
+      "fetchedAt": "2026-12-19T11:44:56.188Z"
     }
   ],
   "events": [
     {
       "date": "2026-12-17",
       "title": "El BCE sube los tipos 25 puntos básicos en diciembre",
-      "summary": "El Banco Central Europeo ha tomado la decisión de incrementar los tipos de interés en 25 puntos básicos durante el mes de diciembre.",
+      "summary": "El Consejo de Gobierno del BCE ha tomado decisiones de política monetaria que incluyen una subida de tipos de interés.",
       "impact": "high",
       "source": "Banco de España",
       "affects": [
         "monetary-policy"
-      ]
-    },
-    {
-      "date": "2026-12-17",
-      "title": "Comunicado de política monetaria del BCE",
-      "summary": "Christine Lagarde y Boris Vujčić han emitido declaraciones relacionadas con las decisiones de política monetaria del BCE.",
-      "impact": "high",
-      "source": "BCE",
-      "affects": [
-        "monetary-policy"
-      ]
-    },
-    {
-      "date": "2026-12-15",
-      "title": "Reducción de la deuda pública en España",
-      "summary": "La deuda de las Administraciones Públicas en septiembre de 2026 se situó en el 100,3% del PIB, lo que supone una reducción de 2,7 puntos porcentuales respecto al año anterior.",
-      "impact": "medium",
-      "source": "Banco de España",
-      "affects": [
-        "economy"
       ]
     },
     {
       "date": "2026-12-15",
       "title": "Caída pronunciada del precio del petróleo Brent",
-      "summary": "El precio del petróleo Brent ha registrado una disminución del 10.34% en los últimos 28 días, situándose en 83.33 USD por barril.",
+      "summary": "El petróleo Brent ha registrado una disminución del 10.34 % en el periodo analizado.",
       "impact": "medium",
       "source": "FRED",
       "affects": [
@@ -323,33 +303,47 @@
       ]
     },
     {
-      "date": "2026-12-10",
-      "title": "Modernización del marco de capital regulatorio en EE. UU.",
-      "summary": "Las agencias reguladoras han emitido reglas finales para modernizar el marco de capital regulatorio y mantener la solidez del sistema bancario.",
+      "date": "2026-12-18",
+      "title": "La deuda pública española se sitúa en el 98,9 % del PIB en octubre",
+      "summary": "Los datos del Banco de España indican que la deuda de las Administraciones Públicas alcanzó el 98,9 % del PIB en octubre de 2026.",
       "impact": "medium",
-      "source": "Fed",
+      "source": "Banco de España",
       "affects": [
-        "regulation"
+        "fiscal-policy"
+      ]
+    },
+    {
+      "date": "2026-12-19",
+      "title": "Corrección significativa en el mercado de criptoactivos",
+      "summary": "Bitcoin ha experimentado una caída del 17.52 % en el periodo, mientras que Ether se mantiene con un descenso leve del 0.57 %.",
+      "impact": "medium",
+      "source": "CoinGecko",
+      "affects": [
+        "crypto"
+      ]
+    },
+    {
+      "date": "2026-12-18",
+      "title": "Desaceleración de la inflación en España y la eurozona",
+      "summary": "El IPC en España bajó un 0.9 p.p. interanual en noviembre, situándose en el 4 %, mientras que la inflación en la eurozona descendió un 0.3 p.p. hasta el 3.7 %.",
+      "impact": "medium",
+      "source": "INE / Eurostat",
+      "affects": [
+        "inflation"
       ]
     }
   ],
   "trends": [
     {
-      "title": "Tendencia bajista en los mercados de renta variable",
-      "summary": "Se observa una caída generalizada en los principales índices bursátiles, con el S&P 500 bajando un 4.77% y el IBEX 35 un 3.77% en el periodo de 28 días.",
+      "title": "Divergencia en el rendimiento de la renta variable",
+      "summary": "Se observa un comportamiento opuesto entre los mercados: mientras el Nasdaq 100 ha subido un 11.18 %, el IBEX 35 ha caído un 1.81 % en el periodo.",
       "horizon": "months",
       "confidence": "media"
     },
     {
-      "title": "Desaceleración de la inflación",
-      "summary": "Los datos de inflación muestran una reducción tanto en España (-0.9 p.p. interanual) como en la eurozona (-0.3 p.p. interanual) respecto a periodos anteriores.",
+      "title": "Tendencia bajista en materias primas industriales y energéticas",
+      "summary": "Tanto el cobre (-9.65 %) como el petróleo Brent (-10.34 %) han mostrado descensos importantes en el periodo analizado.",
       "horizon": "months",
-      "confidence": "alta"
-    },
-    {
-      "title": "Corrección significativa en criptoactivos",
-      "summary": "Bitcoin y Ether han registrado caídas importantes en el periodo, con Bitcoin bajando un 26.24% y Ether un 16.64% en los últimos 28 días.",
-      "horizon": "weeks",
       "confidence": "alta"
     }
   ],
@@ -358,23 +352,22 @@
       "key": "equity-global",
       "label": "Renta Variable Global",
       "aliases": [
-        "bolsa",
         "msci world",
-        "acciones"
+        "bolsa mundial"
       ],
-      "note": "Los mercados globales muestran una tendencia negativa, con caídas tanto en el S&P 500 (-4.77%) como en el IBEX 35 (-3.77%) en los últimos 28 días.",
-      "stance": "caution"
+      "note": "El mercado global muestra resultados mixtos con el S&P 500 subiendo un 0.29 % y el Nasdaq 100 subiendo un 11.18 %.",
+      "stance": "watch"
     },
     {
       "key": "equity-europe",
       "label": "Renta Variable Europea",
       "aliases": [
         "ibex",
-        "euro stoxx 50",
-        "indexado"
+        "euro stoxx",
+        "indexado europa"
       ],
-      "note": "El IBEX 35 ha bajado un 3.77% en los últimos 28 días (dato de 2026-12-16). No se dispone de datos actualizados para el EURO STOXX 50 en el material.",
-      "stance": "caution"
+      "note": "El IBEX 35 ha bajado un 1.81 % (18838.2 pts), mientras que el EURO STOXX 50 ha subido un 0.11 % (6177.4 pts).",
+      "stance": "neutral"
     },
     {
       "key": "equity-us",
@@ -384,28 +377,28 @@
         "nasdaq",
         "bolsa americana"
       ],
-      "note": "El S&P 500 ha caído un 4.77% y el Nasdaq 100 un 3.18% en los últimos 28 días (datos de 2026-12-16).",
-      "stance": "caution"
+      "note": "Fuerte crecimiento del Nasdaq 100 (+11.18 %) frente a un ligero avance del S&P 500 (+0.29 %).",
+      "stance": "watch"
     },
     {
       "key": "bonds-gov",
-      "label": "Renta Fija Pública",
+      "label": "Bonos Gubernamentales",
       "aliases": [
         "bono",
         "tesoro",
-        "letra"
+        "renta fija"
       ],
-      "note": "El bono a 10 años de EE. UU. se sitúa en 4.84% (-0.26 p.p.) y el bono a 10 años de España en 3.89% (-0.18 p.p.). Las Letras del Tesoro a 1 año están en 3.02% (-0.08 p.p.).",
+      "note": "Las rentabilidades han bajado: Bono 10 años EE. UU. (4.99 %, -0.05 p.p.), Bono 10 años Eurozona (3.21 %, -0.23 p.p.) y Bono 10 años España (3.89 %, -0.18 p.p.). Letras del Tesoro a 1 año en 3.01 % (-0.08 p.p.).",
       "stance": "neutral"
     },
     {
       "key": "bonds-corp",
-      "label": "Renta Fija Corporativa",
+      "label": "Bonos Corporativos",
       "aliases": [
         "bono empresa",
         "high yield"
       ],
-      "note": "Los bonos de empresas europeas de alto rendimiento se sitúan en un 6.66% (+0.07 p.p.) según datos de 2026-12-15.",
+      "note": "Los bonos de empresas europeas de alto rendimiento han subido al 6.71 % (+0.1 p.p.).",
       "stance": "neutral"
     },
     {
@@ -414,30 +407,31 @@
       "aliases": [
         "cuenta remunerada",
         "depósito",
-        "cuenta a la vista"
+        "dinero"
       ],
-      "note": "Los depósitos a plazo hasta 1 año para hogares están en 2.39% (+0.09 p.p.) y las cuentas a la vista en 0.17% (+0.01 p.p.), ambos datos de octubre de 2026.",
-      "stance": "neutral"
+      "note": "La facilidad de depósito del BCE se sitúa en 2.75 % (+0.25 p.p.). Los depósitos a plazo de hogares están en 2.39 % (+0.09 p.p.) y cuentas a la vista en 0.17 % (+0.01 p.p.).",
+      "stance": "watch"
     },
     {
       "key": "gold",
       "label": "Oro",
       "aliases": [
-        "oro"
+        "oro",
+        "metal precioso"
       ],
-      "note": "El oro cotiza a 3670.64 USD por onza, con una ligera variación negativa del -0.32% en los últimos 28 días (2026-12-17).",
-      "stance": "neutral"
+      "note": "El oro ha subido un 3.36 % situándose en 3657.75 USD.",
+      "stance": "watch"
     },
     {
       "key": "crypto",
-      "label": "Criptoactivos",
+      "label": "Criptomonedas",
       "aliases": [
         "bitcoin",
-        "ether",
         "btc",
+        "ether",
         "eth"
       ],
-      "note": "Fuerte caída en el sector: Bitcoin a 42350 EUR (-26.24%) y Ether a 1349 EUR (-16.64%) en los últimos 28 días (2026-12-17).",
+      "note": "Bitcoin ha caído un 17.52 % (44213 EUR) y Ether ha bajado un 0.57 % (1468 EUR).",
       "stance": "caution"
     },
     {
@@ -448,14 +442,13 @@
         "casa",
         "sector inmobiliario"
       ],
-      "note": "El precio de la vivienda en España muestra una variación interanual del 11.9% (-0.3 p.p. respecto a hace 91 días, dato de 2026-Q3).",
+      "note": "El precio de la vivienda en España muestra una variación interanual del 11.9 % (-0.3 p.p. respecto al dato de hace 91 días).",
       "stance": "neutral"
     }
   ],
   "uncertainties": [
-    "La facilidad de depósito del BCE no tiene datos actualizados desde septiembre de 2026.",
-    "Los datos de Cobre y Gas natural en Europa son antiguos (octubre de 2026).",
-    "No se dispone de información sobre el EURO STOXX 50 en las fuentes proporcionadas."
+    "No se dispone de datos de materias primas del FMI en esta recopilación.",
+    "La evolución de la deuda pública muestra datos de septiembre y octubre, lo que impide una tendencia continua inmediata."
   ],
   "warnings": [
     "Esta síntesis no es asesoramiento financiero",
@@ -465,96 +458,101 @@
     {
       "name": "BCE · Data Portal (DFR)",
       "url": "https://data-api.ecb.europa.eu/service/data/FM/B.U2.EUR.4F.KR.DFR.LEV?format=jsondata&lastNObservations=2",
-      "retrievedAt": "2026-12-17T14:32:12.963Z",
+      "retrievedAt": "2026-12-19T11:44:56.188Z",
       "type": "official"
     },
     {
       "name": "Banco de España · mercado monetario",
       "url": "https://www.bde.es/webbe/es/estadisticas/compartido/datos/csv/ti_1_7.csv",
-      "retrievedAt": "2026-12-17T14:32:12.963Z",
+      "retrievedAt": "2026-12-19T11:44:56.188Z",
       "type": "official"
     },
     {
       "name": "BCE · Data Portal (Euríbor)",
       "url": "https://data-api.ecb.europa.eu/service/data/FM/M.U2.EUR.RT.MM.EURIBOR1YD_.HSTA?format=jsondata&lastNObservations=2",
-      "retrievedAt": "2026-12-17T14:32:12.963Z",
+      "retrievedAt": "2026-12-19T11:44:56.188Z",
       "type": "official"
     },
     {
       "name": "INE · IPC",
       "url": "https://servicios.ine.es/wstempus/js/ES/DATOS_SERIE/IPC290750?nult=2&tip=A",
-      "retrievedAt": "2026-12-17T14:32:12.963Z",
+      "retrievedAt": "2026-12-19T11:44:56.188Z",
       "type": "official"
     },
     {
       "name": "Eurostat · HICP",
       "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_minr?geo=EA&coicop18=TOTAL&unit=RCH_A&lastTimePeriod=2&format=JSON",
-      "retrievedAt": "2026-12-17T14:32:12.963Z",
+      "retrievedAt": "2026-12-19T11:44:56.188Z",
       "type": "official"
     },
     {
       "name": "Banco de España · Bolsa de Madrid",
       "url": "https://www.bde.es/webbe/es/estadisticas/compartido/datos/csv/ti_1_6.csv",
-      "retrievedAt": "2026-12-17T14:32:12.963Z",
+      "retrievedAt": "2026-12-19T11:44:56.188Z",
+      "type": "data"
+    },
+    {
+      "name": "BCE · Data Portal (EURO STOXX 50)",
+      "url": "https://data-api.ecb.europa.eu/service/data/FM/M.U2.EUR.DS.EI.DJES50I.HSTA?format=jsondata&lastNObservations=2",
+      "retrievedAt": "2026-12-19T11:44:56.188Z",
       "type": "data"
     },
     {
       "name": "FRED",
       "url": "https://api.stlouisfed.org/fred/series/observations?series_id=FEDFUNDS,SP500,NASDAQ100,DCOILBRENTEU,DGS10,BAMLHE00EHYIEY,PCOPPUSDM,PNGASEUUSDM",
-      "retrievedAt": "2026-12-17T14:32:12.963Z",
+      "retrievedAt": "2026-12-19T11:44:56.188Z",
       "type": "official"
     },
     {
       "name": "BCE · Data Portal (bonos a 10 años)",
       "url": "https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_10Y?format=jsondata&lastNObservations=30",
-      "retrievedAt": "2026-12-17T14:32:12.963Z",
+      "retrievedAt": "2026-12-19T11:44:56.188Z",
       "type": "official"
     },
     {
       "name": "INE · Índice de Precios de Vivienda",
       "url": "https://servicios.ine.es/wstempus/js/ES/DATOS_SERIE/IPV1376?nult=2&tip=A",
-      "retrievedAt": "2026-12-17T14:32:12.963Z",
+      "retrievedAt": "2026-12-19T11:44:56.188Z",
       "type": "official"
     },
     {
       "name": "Banco de España · depósitos y Letras",
       "url": "https://www.bde.es/webbe/es/estadisticas/compartido/datos/csv/be1907.csv",
-      "retrievedAt": "2026-12-17T14:32:12.963Z",
+      "retrievedAt": "2026-12-19T11:44:56.188Z",
       "type": "official"
     },
     {
       "name": "gold-api.com · oro",
       "url": "https://api.gold-api.com/price/XAU",
-      "retrievedAt": "2026-12-17T14:32:12.963Z",
+      "retrievedAt": "2026-12-19T11:44:56.188Z",
       "type": "data"
     },
     {
       "name": "CoinGecko · criptomonedas",
       "url": "https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=eur&days=31&interval=daily",
-      "retrievedAt": "2026-12-17T14:32:12.963Z",
+      "retrievedAt": "2026-12-19T11:44:56.188Z",
       "type": "data"
     },
     {
       "name": "BCE · prensa",
       "url": "https://www.ecb.europa.eu/rss/press.html",
-      "retrievedAt": "2026-12-17T14:32:12.963Z",
+      "retrievedAt": "2026-12-19T11:44:56.188Z",
       "type": "news"
     },
     {
       "name": "Fed · prensa",
       "url": "https://www.federalreserve.gov/feeds/press_all.xml",
-      "retrievedAt": "2026-12-17T14:32:12.963Z",
+      "retrievedAt": "2026-12-19T11:44:56.188Z",
       "type": "news"
     },
     {
       "name": "Banco de España · noticias",
       "url": "https://www.bde.es/wbe/es/inicio/rss/rss-noticias/",
-      "retrievedAt": "2026-12-17T14:32:12.963Z",
+      "retrievedAt": "2026-12-19T11:44:56.188Z",
       "type": "news"
     }
   ],
   "failedSources": [
-    "BCE (EURO STOXX 50)",
     "FMI (materias primas)"
   ],
   "provider": {
@@ -562,7 +560,7 @@
     "model": "@cf/google/gemma-4-26b-a4b-it"
   },
   "budget": {
-    "monthCalls": 5,
+    "monthCalls": 6,
     "monthLimit": 20
   }
 }
