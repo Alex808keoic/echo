@@ -13,6 +13,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useEcosystem } from '@/hooks/use-ecosystem'
 import { useAccess } from '@/lib/access/use-access'
+import { LegalLinks } from '@/components/legal/legal-page'
 import { AXIS_URL, ecosystemToken, storedUserId } from '@/lib/ecosystem/client'
 import { Button } from './button'
 import { ChevronRight } from './icons'
@@ -140,6 +141,7 @@ function Screen({ title, text, children, foot }: { title: string; text: string; 
       <div className="grid gap-2">
         {children}
         {foot}
+        <LegalLinks />
       </div>
     </Frame>
   )

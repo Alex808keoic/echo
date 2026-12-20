@@ -25,6 +25,7 @@ import { EcosystemSection } from '../ecosystem-section'
 import { disableReminders, enableReminders, reminderStatus, type ReminderStatus } from '@/lib/notifications'
 import { getLastBackupAt, setLastBackupAt } from '@/lib/db/meta'
 import { toISODate } from '@/lib/dates'
+import { LegalLinks } from '@/components/legal/legal-page'
 
 /** Activar o desactivar las notificaciones de recordatorio con la app cerrada. */
 function RemindersRow() {
@@ -290,6 +291,8 @@ export function SettingsScreen({ overview, onNavigate, onBack }: ScreenProps) {
       <Group title="Información">
         <Row title="Finax V1" description="Tu dinero, con sentido. Analiza · Entiende · Decide · Avanza." />
       </Group>
+
+      <LegalLinks />
 
       <input
         ref={fileInput}
