@@ -1,5 +1,10 @@
 [
   {
+    "id": "2026-W52",
+    "generatedAt": "2026-12-21T17:03:24.247Z",
+    "overview": "El periodo se caracteriza por una subida de tipos de interés por parte del BCE de 25 puntos básicos en diciembre. Mientras la inflación en España y la eurozona muestra una tendencia a la baja, los mercados de renta variable en EE. UU. han registrado crecimientos significativos, especialmente el Nasdaq 100. Por el contrario, las criptomonedas y las materias primas como el petróleo han experimentado caídas notables."
+  },
+  {
     "id": "2026-W51",
     "generatedAt": "2026-12-19T11:44:56.168Z",
     "overview": "El periodo se caracteriza por una subida de tipos de interés por parte del BCE de 25 puntos básicos, situando la facilidad de depósito en el 2.75 %. Mientras la inflación en España y la eurozona muestra una tendencia a la baja, los mercados de renta variable presentan resultados mixtos, con un notable crecimiento del Nasdaq 100 frente a una caída del IBEX 35. Los precios de las materias primas como el petróleo Brent han experimentado un descenso significativo."
@@ -33,10 +38,5 @@
     "id": "2026-W45",
     "generatedAt": "2026-11-07T12:45:38.449Z",
     "overview": "El periodo se caracteriza por una notable caída en los índices bursátiles estadounidenses, especialmente en el Nasdaq 100, y una fuerte corrección en el precio del petróleo Brent. En Europa, el IBEX 35 muestra un crecimiento, mientras que la inflación en España y la eurozona presenta datos provisionales con tendencia al alza. Los tipos de interés de la Fed se mantienen elevados y el Euríbor muestra un ligero descenso."
-  },
-  {
-    "id": "2026-W44",
-    "generatedAt": "2026-10-31T11:59:09.364Z",
-    "overview": "El periodo se caracteriza por la estabilidad de los tipos de interés del BCE en octubre de 2026, mientras la inflación en España muestra un avance provisional del 4,9%. En los mercados, se observa una fuerte subida del petróleo Brent y del gas natural, contrastando con una caída significativa en los activos de criptomonedas. La renta variable presenta comportamientos mixtos, con el S&P 500 al alza y el Nasdaq 100 a la baja."
   }
 ]
