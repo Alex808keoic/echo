@@ -235,7 +235,7 @@ export function SettingsScreen({ overview, onNavigate, onBack }: ScreenProps) {
       <Group title="Privacidad">
         <Row
           title="Tus datos se guardan en este dispositivo"
-          description="Finax funciona sin cuenta: movimientos, objetivos, inversiones y memorias de AXIS viven en el almacenamiento local del navegador, y la app funciona sin conexión con el motor local de AXIS. Si entras con Google en Ecosistema AXIS, se guarda además una copia en tu cuenta (servidor en la UE, solo tú puedes leerla) para tenerlos en cualquier móvil donde entres. Puedes borrarla cuando quieras."
+          description="Movimientos, objetivos, inversiones y memorias de AXIS viven en el almacenamiento local del navegador, y la app funciona sin conexión con el motor local de AXIS. Como entras con tu cuenta de Google, se guarda además una copia en tu cuenta (servidor en la UE, solo tú puedes leerla) para tenerlos en cualquier móvil donde entres. Puedes borrarla cuando quieras en Ecosistema AXIS."
         />
         <Row
           title="Qué sale del dispositivo al usar AXIS con IA"
