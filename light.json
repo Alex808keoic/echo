@@ -1,16 +1,27 @@
 {
-  "checkedAt": "2026-12-21T17:02:43.755Z",
+  "checkedAt": "2026-12-22T15:12:55.539Z",
   "indicators": [
+    {
+      "key": "ecb-dfr",
+      "label": "BCE · facilidad de depósito",
+      "group": "rate",
+      "value": 2.75,
+      "unit": "%",
+      "asOf": "2026-12-23",
+      "changePct": 0.25,
+      "source": "BCE",
+      "fetchedAt": "2026-12-22T15:12:55.539Z"
+    },
     {
       "key": "euribor-12m",
       "label": "Euríbor 12 meses",
       "group": "rate",
-      "value": 3.348,
+      "value": 3.368,
       "unit": "%",
-      "asOf": "2026-12-18",
-      "changePct": 0.017,
+      "asOf": "2026-12-21",
+      "changePct": 0.02,
       "source": "Banco de España",
-      "fetchedAt": "2026-12-21T17:02:43.755Z"
+      "fetchedAt": "2026-12-22T15:12:55.539Z"
     },
     {
       "key": "ine-ipc",
@@ -21,7 +32,7 @@
       "asOf": "2026-11",
       "changePct": -0.9,
       "source": "INE",
-      "fetchedAt": "2026-12-21T17:02:43.755Z"
+      "fetchedAt": "2026-12-22T15:12:55.539Z"
     },
     {
       "key": "ea-hicp",
@@ -33,19 +44,31 @@
       "changePct": -0.3,
       "source": "Eurostat",
       "publishedAt": "2026-12-17T10:00:00.000Z",
-      "fetchedAt": "2026-12-21T17:02:43.755Z"
+      "fetchedAt": "2026-12-22T15:12:55.539Z"
     },
     {
       "key": "ibex",
       "label": "IBEX 35",
       "group": "index",
-      "value": 19003.5,
+      "value": 19138.5,
       "unit": "pts",
-      "asOf": "2026-12-18",
-      "changePct": 0.69,
+      "asOf": "2026-12-21",
+      "changePct": -0.22,
       "changeDays": 28,
       "source": "Banco de España",
-      "fetchedAt": "2026-12-21T17:02:43.755Z"
+      "fetchedAt": "2026-12-22T15:12:55.539Z"
+    },
+    {
+      "key": "stoxx50",
+      "label": "EURO STOXX 50 (media mensual)",
+      "group": "index",
+      "value": 6177.4,
+      "unit": "pts",
+      "asOf": "2026-11",
+      "changePct": 0.11,
+      "changeDays": 31,
+      "source": "BCE",
+      "fetchedAt": "2026-12-22T15:12:55.539Z"
     },
     {
       "key": "fed-funds",
@@ -57,7 +80,7 @@
       "changePct": 0,
       "changeDays": 31,
       "source": "FRED",
-      "fetchedAt": "2026-12-21T17:02:43.755Z"
+      "fetchedAt": "2026-12-22T15:12:55.539Z"
     },
     {
       "key": "spx",
@@ -69,19 +92,19 @@
       "changePct": 5.66,
       "changeDays": 28,
       "source": "FRED",
-      "fetchedAt": "2026-12-21T17:02:43.755Z"
+      "fetchedAt": "2026-12-22T15:12:55.539Z"
     },
     {
       "key": "ndq",
       "label": "Nasdaq 100",
       "group": "index",
-      "value": 27826.76,
+      "value": 27897.92,
       "unit": "pts",
-      "asOf": "2026-12-18",
-      "changePct": 11.18,
+      "asOf": "2026-12-21",
+      "changePct": 4.31,
       "changeDays": 28,
       "source": "FRED",
-      "fetchedAt": "2026-12-21T17:02:43.755Z"
+      "fetchedAt": "2026-12-22T15:12:55.539Z"
     },
     {
       "key": "brent",
@@ -93,19 +116,19 @@
       "changePct": -10.34,
       "changeDays": 28,
       "source": "FRED",
-      "fetchedAt": "2026-12-21T17:02:43.755Z"
+      "fetchedAt": "2026-12-22T15:12:55.539Z"
     },
     {
       "key": "us-10y",
       "label": "Bono a 10 años de EE. UU.",
       "group": "bond",
-      "value": 4.99,
+      "value": 4.98,
       "unit": "%",
-      "asOf": "2026-12-17",
-      "changePct": -0.05,
+      "asOf": "2026-12-18",
+      "changePct": 0.06,
       "changeDays": 28,
       "source": "FRED",
-      "fetchedAt": "2026-12-21T17:02:43.755Z"
+      "fetchedAt": "2026-12-22T15:12:55.539Z"
     },
     {
       "key": "eu-hy",
@@ -117,7 +140,7 @@
       "changePct": -0.04,
       "changeDays": 28,
       "source": "FRED",
-      "fetchedAt": "2026-12-21T17:02:43.755Z"
+      "fetchedAt": "2026-12-22T15:12:55.539Z"
     },
     {
       "key": "copper",
@@ -129,7 +152,7 @@
       "changePct": -9.65,
       "changeDays": 31,
       "source": "FRED",
-      "fetchedAt": "2026-12-21T17:02:43.755Z"
+      "fetchedAt": "2026-12-22T15:12:55.539Z"
     },
     {
       "key": "gas-eu",
@@ -141,19 +164,7 @@
       "changePct": -0.7,
       "changeDays": 31,
       "source": "FRED",
-      "fetchedAt": "2026-12-21T17:02:43.755Z"
-    },
-    {
-      "key": "es-10y",
-      "label": "Bono a 10 años de España (media mensual)",
-      "group": "bond",
-      "value": 3.89,
-      "unit": "%",
-      "asOf": "2026-11",
-      "changePct": -0.18,
-      "changeDays": 31,
-      "source": "BCE",
-      "fetchedAt": "2026-12-21T17:02:43.755Z"
+      "fetchedAt": "2026-12-22T15:12:55.539Z"
     },
     {
       "key": "ine-ipv",
@@ -165,7 +176,7 @@
       "changePct": -0.3,
       "changeDays": 91,
       "source": "INE",
-      "fetchedAt": "2026-12-21T17:02:43.755Z"
+      "fetchedAt": "2026-12-22T15:12:55.539Z"
     },
     {
       "key": "es-deposit-1y",
@@ -177,7 +188,7 @@
       "changePct": 0.09,
       "changeDays": 30,
       "source": "Banco de España",
-      "fetchedAt": "2026-12-21T17:02:43.755Z"
+      "fetchedAt": "2026-12-22T15:12:55.539Z"
     },
     {
       "key": "es-deposit-sight",
@@ -189,55 +200,55 @@
       "changePct": 0.01,
       "changeDays": 30,
       "source": "Banco de España",
-      "fetchedAt": "2026-12-21T17:02:43.755Z"
+      "fetchedAt": "2026-12-22T15:12:55.539Z"
     },
     {
       "key": "es-letras-1y",
       "label": "Letras del Tesoro a 1 año",
       "group": "rate",
-      "value": 3.01,
+      "value": 3.04,
       "unit": "%",
-      "asOf": "2026-12-17",
-      "changePct": -0.07,
+      "asOf": "2026-12-18",
+      "changePct": -0.02,
       "changeDays": 28,
       "source": "Banco de España",
-      "fetchedAt": "2026-12-21T17:02:43.755Z"
+      "fetchedAt": "2026-12-22T15:12:55.539Z"
     },
     {
       "key": "gold",
       "label": "Oro (dólares por onza)",
       "group": "commodity",
-      "value": 3627.09,
+      "value": 3609.9,
       "unit": "USD",
-      "asOf": "2026-12-21",
-      "changePct": -0.71,
+      "asOf": "2026-12-22",
+      "changePct": 1.53,
       "source": "gold-api.com",
-      "fetchedAt": "2026-12-21T17:02:43.755Z",
+      "fetchedAt": "2026-12-22T15:12:55.539Z",
       "changeDays": 28
     },
     {
       "key": "btc",
       "label": "Bitcoin (euros)",
       "group": "crypto",
-      "value": 42297,
+      "value": 42501,
       "unit": "EUR",
-      "asOf": "2026-12-21",
-      "changePct": -24.14,
+      "asOf": "2026-12-22",
+      "changePct": -24.28,
       "changeDays": 28,
       "source": "CoinGecko",
-      "fetchedAt": "2026-12-21T17:02:43.755Z"
+      "fetchedAt": "2026-12-22T15:12:55.539Z"
     },
     {
       "key": "eth",
       "label": "Ether (euros)",
       "group": "crypto",
-      "value": 1389,
+      "value": 1375,
       "unit": "EUR",
-      "asOf": "2026-12-21",
-      "changePct": -11.47,
+      "asOf": "2026-12-22",
+      "changePct": -12.29,
       "changeDays": 28,
       "source": "CoinGecko",
-      "fetchedAt": "2026-12-21T17:02:43.755Z"
+      "fetchedAt": "2026-12-22T15:12:55.539Z"
     }
   ],
   "events": [
@@ -247,10 +258,9 @@
     }
   ],
   "failedSources": [
-    "BCE (DFR)",
     "BCE (Euríbor)",
-    "BCE (EURO STOXX 50)",
+    "BCE (bonos)",
     "FMI (materias primas)"
   ],
-  "eventTriggered": true
+  "eventTriggered": false
 }
