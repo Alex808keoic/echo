@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useOwner } from '@/lib/access/owner'
 import { COMPANY_NOTICE, picksDateNote, PICKS_NOTICE, productFacts, shortName, type Option, type Product, type ProductPick, type TypePicks } from '@/lib/axis/guide/picks'
 import type { PickFit } from '@/lib/axis/guide/choose'
 import { formatNumber, formatWholeCurrency } from '@/lib/format'
@@ -131,6 +132,9 @@ export function PickBox({ title, children }: { title: string; children: ReactNod
 
 /** «Cuál elegiría»: el producto exacto de un tipo de la guía; uno por país, sector o tema si los tiene. */
 export function TypePicksBox({ picks, recommended }: { picks: TypePicks; recommended: boolean }) {
+  // Solo en la cuenta del dueño (lib/access/owner.ts).
+  const owner = useOwner()
+  if (!owner) return null
   const title = recommended ? 'Cuál elegiría' : 'Si algún día quieres uno, cuál elegiría'
   if (picks.kind === 'none')
     return (

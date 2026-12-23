@@ -417,7 +417,7 @@ function chosen(list: readonly Candidate[], choice: ChoiceContext, part: 'equity
 const worldPick = (choice?: ChoiceContext, only?: 'fund' | 'etf'): ProductPick => (choice ? chosen(WORLD, choice, 'equity', 10, only) : GLOBAL_FUND)
 const bondPick = (longHorizon: boolean, choice?: ChoiceContext, only?: 'fund' | 'etf'): ProductPick => {
   if (!choice) return longHorizon ? BONDS_LONG : BONDS_SHORT
-  return longHorizon ? chosen(BONDS_LONG_LIST, choice, 'bonds', 10, only) : chosen(BONDS_SHORT_LIST, choice, 'bonds', 4, only)
+  return longHorizon && !choice.risingRates ? chosen(BONDS_LONG_LIST, choice, 'bonds', 10, only) : chosen(BONDS_SHORT_LIST, choice, 'bonds', longHorizon ? 10 : 4, only)
 }
 
 /** El fondo mixto de proporción más parecida a la de tu mezcla, y los de al lado. */
@@ -722,7 +722,8 @@ function usesOneFund(plan: Pick<AllocationPlan, 'steps'>): boolean {
 }
 
 /** Lo que compraría con un paso del plan; vacío si el paso no invierte. */
-export function stepPicks(step: PlanStep, plan: Pick<AllocationPlan, 'steps' | 'choice'>): MixPick[] {
+export function stepPicks(step: PlanStep, plan: Pick<AllocationPlan, 'steps' | 'choice' | 'generic'>): MixPick[] {
+  if (plan.generic) return []
   if (!isInvest(step) || (step.kind === 'idle-money' && step.safe)) return []
   const mix = step.kind === 'idle-money' && step.boost ? step.boost.mix : step.mix
   const small = mix.reduce((t, p) => t + p.cents, 0) <= ONE_FUND_MAX_LUMP_CENTS

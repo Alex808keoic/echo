@@ -327,6 +327,8 @@ export interface AllocationPlan {
   objectivesAfterCushion?: ObjectiveContext[]
   /** Tus datos para elegir el producto exacto comparando (`guide/choose.ts`). */
   choice?: ChoiceContext
+  /** Este plan no nombra productos (`PlanOptions.generic`). */
+  generic?: true
 }
 
 const euros = (cents: number) => Math.max(0, Math.floor(cents / 100) * 100)
@@ -569,6 +571,10 @@ export interface PlanOptions {
   equityMove?: EquityMove | null
   /** Lo que tienes en efectivo (`walletBalances`). Solo lo conoce el dispositivo: el contexto no lleva los traspasos. */
   cashCents?: number
+  /** El BCE sube tipos con la inflación alta (`risingRates`): los bonos nuevos, de corto plazo. Nunca cambia importes. */
+  risingRates?: boolean
+  /** Sin productos exactos: solo tipos de producto (quien no es el dueño, `lib/access/owner.ts`). */
+  generic?: boolean
 }
 
 /** Parte del dinero parado que se adelanta tras una caída fuerte de la bolsa. */
@@ -614,7 +620,9 @@ export function buildAllocationPlan(decision: AxisDecision, options: PlanOptions
   const core = buildPlanCore(decision, options)
   const plan = options.inflation ? { ...core, inflation: options.inflation } : core
   const advised = withAdvisorSteps(plan, decision, options)
-  return { ...advised, choice: choiceContext(decision, planInvestment(advised)) }
+  // Sin productos no hay nada que elegir con tus datos.
+  if (options.generic) return { ...advised, generic: true }
+  return { ...advised, choice: { ...choiceContext(decision, planInvestment(advised)), ...(options.risingRates === true ? { risingRates: true } : {}) } }
 }
 
 /** Efectivo que tiene sentido llevar: un mes de gasto, entre 50 y 300 €. */

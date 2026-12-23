@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useOwner } from '@/lib/access/owner'
 import { listUserMemories } from '@/lib/db/axis-memories'
 import { deriveProfile } from '@/lib/axis/profile/derive'
 import { profileProgress } from '@/lib/axis/profile/questionnaire'
@@ -25,6 +26,7 @@ import type { ScreenProps } from './types'
  */
 export function ToolsPanel({ overview, onNavigate }: Pick<ScreenProps, 'onNavigate'> & { overview: NonNullable<ScreenProps['overview']> }) {
   const { open, close } = useSheet()
+  const owner = useOwner()
   const memories = useLiveQuery(listUserMemories, [], [])
 
   const simulate = (scenario: ScenarioKind) => {
@@ -54,6 +56,7 @@ export function ToolsPanel({ overview, onNavigate }: Pick<ScreenProps, 'onNaviga
     <div className="desk-flow space-y-6">
       <RowGroup title="Para decidir">
         <Row title="Tu plan a 10 años" description="Qué hacer con tu dinero en cada etapa: cuánto invertir, cuándo bajar y cuánto tendrías." onClick={() => onNavigate('decada')} />
+        {owner && <Row title="Qué podría pasar" description="Cuatro hipótesis con los datos de hoy, lo que supondría cada una para ti y qué haría." onClick={() => onNavigate('hipotesis')} />}
         <Row title="¿Me lo puedo permitir?" description="Mira cómo quedaría tu plan si compras algo." onClick={() => simulate('purchase')} />
         <Row title="¿Y si…?" description="Simula un cambio: sueldo, préstamo, vivienda, meses sin ingresos…" onClick={() => onNavigate('simulador')} />
         <Row
@@ -77,7 +80,7 @@ export function ToolsPanel({ overview, onNavigate }: Pick<ScreenProps, 'onNaviga
             )
           }
         />
-        <Row title="Guía para invertir" description="Cuánto invertir, en qué productos exactos y por qué esos." onClick={() => onNavigate('guia')} />
+        <Row title="Guía para invertir" description={owner ? 'Cuánto invertir, en qué productos exactos y por qué esos.' : 'Qué tipos de inversión existen, qué riesgo tienen y cómo compararlos.'} onClick={() => onNavigate('guia')} />
         <Row title="Cómo van las inversiones" description="Ahorro, bonos, bolsa, oro, vivienda, cripto…: qué ha pasado este mes." onClick={() => onNavigate('mercados')} />
       </RowGroup>
 

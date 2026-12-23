@@ -22,6 +22,8 @@ export interface ChatGuide {
   fits: ProductFit[]
   /** Qué elegiría AXIS dentro de cada tipo (si preguntas por un país o un sector, solo ese). */
   picks: TypePicks[]
+  /** Sin productos exactos (`picks` vacío): solo información del tipo. */
+  generic: boolean
 }
 
 const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -85,33 +87,34 @@ function sameAsPlan(types: ProductType[], message: string, plan: AllocationPlan)
   return plan.steps.some((s) => stepPicks(s, plan).some((p) => p.sleeves.length > 1)) ? PRODUCT_TYPES.filter((t) => t.id === 'fondo-mixto') : types
 }
 
-export function chatGuideOf(message: string, decision: AxisDecision, market?: MarketContext | null): ChatGuide | null {
+export function chatGuideOf(message: string, decision: AxisDecision, market?: MarketContext | null, generic = false): ChatGuide | null {
   const asked = typesOf(message).slice(0, MAX_GUIDE_TYPES)
   if (asked.length === 0 || decision.level === 'none') return null
-  const plan = buildAllocationPlan(decision, marketPlanOptions(market))
+  const plan = buildAllocationPlan(decision, { ...marketPlanOptions(market), generic })
   const types = sameAsPlan(asked, message, plan)
   const context = pickContext(plan, decision.profile.fields)
-  return { types, fits: types.map((t) => productFit(t, plan, decision.profile.fields)), picks: types.map((t) => narrowed(picksForType(t.id, context), message)) }
+  return { types, fits: types.map((t) => productFit(t, plan, decision.profile.fields)), picks: generic ? [] : types.map((t) => narrowed(picksForType(t.id, context), message)), generic }
 }
 
 /** Con motivo y ficha si se habla de una sola cosa; con muchas (todos los sectores), solo el nombre, para no alargar el prompt. */
 const optionForPrompt = ({ product, why }: Option) => ({ nombre: product.name, ficha: productFacts(product), por_que: why })
 
 /** Bloque `guia_para_invertir` del prompt del chat. */
-export function guideForPrompt({ types, fits, picks }: ChatGuide) {
+export function guideForPrompt({ types, fits, picks, generic }: ChatGuide) {
   return {
     // Sin `examples`: los ejemplos de la guía solo se ven en la pantalla, nunca llegan al modelo.
     tipos: types.map((t) => ({ nombre: t.name, familia: groupById(t.group).name, que_es: t.what, para_que: t.goodFor, riesgo: RISK_LABEL[t.risk], plazo: t.horizon, como_compararlo: t.compare, ...(t.choose ? { como_reconocer_uno_bueno: t.choose } : {}), tener_en_cuenta: t.warnings, impuestos_en_espana: t.taxes, cuando_recuperas_el_dinero: t.liquidity, que_te_protege: t.protection, historia: { que_lo_mueve: t.history.drivers, momentos_clave: t.history.timeline, leccion: t.history.lesson } })),
     encaje_con_su_plan: fits.map((f) => ({ producto: f.product, veredicto: f.headline, motivos: f.reasons, comprobar: f.checks })),
-    producto_elegido: picks.map((p, i) => ({
+    ...(generic ? {} : { producto_elegido: picks.map((p, i) => ({
       tipo: types[i].name,
       ...(p.kind === 'none'
         ? { ninguno: p.reason, en_su_lugar: p.instead.map(optionForPrompt) }
         : { opciones: p.picks.map((x) => ({ ...(x.label ? { para: x.label } : {}), nombre: x.main.name, ficha: productFacts(x.main), ...(x.companion ? { junto_con: productLine(x) } : {}), por_que: fullWhy(x), ...(x.alternatives.length > 0 ? { otras_opciones: p.picks.length === 1 ? x.alternatives.map(optionForPrompt) : x.alternatives.map((a) => a.product.name) } : {}) })) }),
     })),
-    datos_comprobados_el: PICKS_CHECKED,
-    como_usarlo:
-      'Es la guía de Finax: información sobre el TIPO de producto, su historia, si encaja con su plan y, en «producto_elegido», cuál elegiría Finax. Explícalo con tus palabras usando solo esto; la historia sirve para entender el riesgo, nunca para predecir lo que hará. Si pregunta cuál, di el nombre exacto del elegido, su ISIN y su comisión, y por qué ese; después, en una línea cada una, las «otras_opciones» y en qué se diferencian. Nombra SOLO productos de «producto_elegido» o de los «productos» del plan, escritos igual: si pregunta por otro, di que no lo tienes comprobado. Si el veredicto de «encaje_con_su_plan» no es que encaja, dilo primero y no le propongas comprarlo ahora: nómbralo solo como el que elegirías dentro de ese tipo.',
+    datos_comprobados_el: PICKS_CHECKED }),
+    como_usarlo: generic
+      ? 'Es la guía de Finax: información general sobre el TIPO de producto, su historia y si encaja con su plan. Explícalo con tus palabras usando solo esto; la historia sirve para entender el riesgo, nunca para predecir lo que hará. No nombres ningún fondo, ETF, acción, banco ni plataforma concretos: si pregunta cuál, di que Finax no recomienda productos concretos y explica cómo comparar varios («como_compararlo»). Si el veredicto de «encaje_con_su_plan» no es que encaja, dilo primero.'
+      : 'Es la guía de Finax: información sobre el TIPO de producto, su historia, si encaja con su plan y, en «producto_elegido», cuál elegiría Finax. Explícalo con tus palabras usando solo esto; la historia sirve para entender el riesgo, nunca para predecir lo que hará. Si pregunta cuál, di el nombre exacto del elegido, su ISIN y su comisión, y por qué ese; después, en una línea cada una, las «otras_opciones» y en qué se diferencian. Nombra SOLO productos de «producto_elegido» o de los «productos» del plan, escritos igual: si pregunta por otro, di que no lo tienes comprobado. Si el veredicto de «encaje_con_su_plan» no es que encaja, dilo primero y no le propongas comprarlo ahora: nómbralo solo como el que elegirías dentro de ese tipo.',
   }
 }
 
@@ -139,11 +142,14 @@ const pickSentence = (p: TypePicks): string =>
     ? `${p.reason} En su lugar miraría:\n${p.instead.map(optionLine).join('\n')}`
     : p.picks.map((x) => `${x.label ? `${x.label}: ` : ''}${productLine(x)}. ${fullWhy(x)}${p.picks.length === 1 ? `\n\nOtras opciones:\n${x.alternatives.map(optionLine).join('\n')}` : ''}`).join('\n')
 
-export function guideLocalReply({ types, fits, picks }: ChatGuide): string {
+export function guideLocalReply({ types, fits, picks, generic }: ChatGuide): string {
   const parts = types.map((t, i) => {
     const fit = fits[i]
-    return `Sobre ${t.name.toLowerCase()}: ${t.what} Riesgo ${RISK_LABEL[t.risk].toLowerCase()}; plazo: ${t.horizon.toLowerCase()}.\n\nCon tu plan: ${fit.headline.toLowerCase()}. ${fit.reasons.join(' ')}\n\n${isRecommended(fit.verdict) ? 'Cuál elegiría' : 'Si algún día quieres uno de este tipo, cuál elegiría'}:\n${pickSentence(picks[i])}`
+    const about = `Sobre ${t.name.toLowerCase()}: ${t.what} Riesgo ${RISK_LABEL[t.risk].toLowerCase()}; plazo: ${t.horizon.toLowerCase()}.\n\nCon tu plan: ${fit.headline.toLowerCase()}. ${fit.reasons.join(' ')}`
+    if (generic) return `${about}\n\nFinax no recomienda productos concretos. Para comparar varios:\n${t.compare.map((c) => `- ${c}`).join('\n')}`
+    return `${about}\n\n${isRecommended(fit.verdict) ? 'Cuál elegiría' : 'Si algún día quieres uno de este tipo, cuál elegiría'}:\n${pickSentence(picks[i])}`
   })
+  if (generic) return `${parts.join('\n\n')}\n\nPuede perder valor: en «Guía para invertir» tienes qué comprobar antes de decidir.`
   const company = picks.some((p) => p.kind === 'picks' && p.picks[0].main.kind === 'Acción')
   return `${parts.join('\n\n')}\n\n${company ? COMPANY_NOTICE : 'Lo elijo con reglas fijas (coste, diversificación y tu plazo), no por lo que vaya a subir.'} Puede perder valor: en «Guía para invertir» tienes qué comprobar antes de decidir.`
 }

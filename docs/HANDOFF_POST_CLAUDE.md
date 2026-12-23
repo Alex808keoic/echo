@@ -12,6 +12,23 @@
 
 ---
 
+## Qué podría pasar (2026-12-23, rama `finax-hipotesis`)
+
+Pantalla `hipotesis` (desde «Tu plan» y Herramientas), con `plan/hypotheses.ts`: cuatro hipótesis a un año (tipos al alza, inflación que se calma, bolsa que sigue subiendo, caída fuerte), las señales de los indicadores vigentes, el efecto en euros y qué hacer.
+
+- **No son previsiones**: sin probabilidades. Los efectos (`EFFECT`) y la tolerancia (`TOLERANCE_PCT`) son supuestos de Finax. Dos hipótesis contrarias pueden tener señales a la vez.
+- **La actualidad cambia una cosa del plan**: si el BCE sube tipos y el IPC es alto (`risingRates`, vía `marketPlanOptions`), los bonos nuevos son de corto plazo. Nunca cambia importes ni la parte en bolsa. Se apaga solo cuando los datos caducan o cambian, y no afecta a etapas futuras del plan a 10 años.
+- **Límite**: el chat recibe el producto elegido, pero no conoce esta pantalla.
+
+**Productos exactos, solo para el dueño** (decisión de Alex, 2026-12-23): Finax se vende por suscripción, y recomendar productos concretos a cada cliente puede ser asesoramiento regulado (CNMV). Solo la lista blanca (`ALLOWED_EMAILS`) ve productos exactos y «Qué podría pasar»; los suscriptores, tipos de producto.
+
+- Lo decide el servidor: `owner` en `/api/access` y en la cookie firmada; `useOwner()` en la app (por defecto, no). En el chat lo pone `/api/axis`, nunca el navegador. `lib/access/server.ts` y `use-access.ts` ya no son idénticos a los de las otras apps.
+- El plan sin productos es `buildAllocationPlan(..., { generic: true })`. **Todo lo nuevo que nombre un producto tiene que mirar `plan.generic` o `useOwner()`.**
+- **Añadir un email a la lista blanca le enseña los productos.**
+- El plan (cuánto ahorrar e invertir y en qué tipo) sigue siendo personal para todos: pendiente de consultar con un profesional.
+
+---
+
 ## El producto exacto, comparando con tus datos (2026-12-23, rama `finax-inversion-precisa`)
 
 Antes, el fondo mundial y el de bonos eran siempre los mismos. Ahora `guide/choose.ts` descarta los que no se pueden comprar o no se quieren y ordena los demás por coste real (comisión + compras, con las aportaciones del plan) más unas pegas (`PENALTY`, criterio de Finax).

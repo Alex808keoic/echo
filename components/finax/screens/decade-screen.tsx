@@ -5,7 +5,7 @@ import { useAllocationPlan } from '@/hooks/use-allocation-plan'
 import { buildDecadePlan, stagesFor, type DecadePhase, type DecadePlan } from '@/lib/axis/plan/decade'
 import { MAX_STAGES, type DecadeSettings, type DecadeStage } from '@/lib/axis/plan/decade-stages'
 import { DECADE_BLOCKED, DECADE_NOTICE, decadeWarnings, lumpLine, phaseHeadline, phaseNotes, phasePicks, segmentLines, segmentTitle, STAGES_NOTICE } from '@/lib/axis/plan/decade-text'
-import { PLAN_DISCLAIMER } from '@/lib/axis/plan/describe'
+import { planDisclaimer } from '@/lib/axis/plan/describe'
 import { monthsLabel } from '@/lib/axis/guide/scenarios'
 import { setDecadeSettings } from '@/lib/db/config'
 import { attemptWrite } from '@/lib/db/storage-errors'
@@ -84,6 +84,7 @@ export function DecadeScreen({ overview, onNavigate, onBack }: ScreenProps) {
 
       {decade.phases.map((p, i) => (
         <PhaseCard
+            generic={result.plan.generic === true}
           choice={decade.choice}
           key={p.id}
           phase={p}
@@ -121,7 +122,7 @@ export function DecadeScreen({ overview, onNavigate, onBack }: ScreenProps) {
       <p className="flex gap-2.5 rounded-2xl bg-muted px-4 py-3 text-[12px] font-medium leading-snug text-muted-foreground text-pretty">
         <AxisMark size={16} className="mt-0.5 shrink-0" />
         <span>
-          {DECADE_NOTICE} {PLAN_DISCLAIMER}
+          {DECADE_NOTICE} {planDisclaimer(result.plan)}
         </span>
       </p>
     </div>
@@ -153,8 +154,9 @@ function Summary({ plan, active, onActive }: { plan: DecadePlan; active: number 
   )
 }
 
-function PhaseCard({ phase: p, prev, index, extraCents, choice, onEdit }: { choice: DecadePlan['choice']; phase: DecadePhase; prev: DecadePhase | null; index: number; extraCents: number; onEdit: () => void }) {
-  const picks = phasePicks(p, choice)
+function PhaseCard({ generic, phase: p, prev, index, extraCents, choice, onEdit }: { generic: boolean; choice: DecadePlan['choice']; phase: DecadePhase; prev: DecadePhase | null; index: number; extraCents: number; onEdit: () => void }) {
+  // Los productos exactos, solo en la cuenta del dueño (lib/access/owner.ts).
+  const picks = generic ? [] : phasePicks(p, choice)
   const lump = lumpLine(p)
   const names = (list: typeof picks) => list.map((x) => x.pick.main.name).join(' y ')
   const samePicks = prev !== null && picks.length > 0 && names(phasePicks(prev, choice)) === names(picks)

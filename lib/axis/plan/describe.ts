@@ -182,6 +182,8 @@ export function forecastCaption(plan: Pick<AllocationPlan, 'steps'>): string {
 
 export const PLAN_DISCLAIMER =
   'Es un plan orientativo con reglas generales, no asesoramiento financiero de una entidad autorizada. Los productos se eligen por coste, diversificación y plazo; cuando propone vender o adelantar dinero, es con reglas fijas, nunca una predicción del mercado.'
+/** El aviso de un plan que no nombra productos. */
+export const planDisclaimer = (plan: { generic?: true }): string => (plan.generic ? PLAN_DISCLAIMER.replace('Los productos se eligen por coste, diversificación y plazo; cuando', 'Habla de tipos de producto, no de cuál comprar; cuando') : PLAN_DISCLAIMER)
 
 /** Impuestos al mover dinero entre inversiones en España (regla general, a nivel de tipo). */
 export const SELL_TAX_NOTE =

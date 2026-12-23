@@ -12,7 +12,7 @@ import type { AllowedFigure } from '../core/figures'
 import { extractFigures } from '../core/figures'
 import type { AxisDecision } from '../types'
 import { buildAllocationPlan, type AllocationPlan } from './allocation'
-import { describeStep, PLAN_DISCLAIMER } from './describe'
+import { describeStep, planDisclaimer } from './describe'
 import { stepReasons } from './why'
 import { fullWhy, pickProducts, productFacts, productLine, stepPicks, type MixPick, type Product } from '../guide/picks'
 import { marketPlanOptions } from './options'
@@ -27,8 +27,8 @@ export interface ChatPlan {
 /** Los productos que propone el plan este mes: el chat puede recomendarlos. */
 export const planProducts = ({ steps }: ChatPlan): Product[] => steps.flatMap((s) => (s.picks ?? []).flatMap((p) => pickProducts(p.pick)))
 
-export function chatPlanOf(decision: AxisDecision, market?: MarketContext | null): ChatPlan {
-  const plan = buildAllocationPlan(decision, marketPlanOptions(market))
+export function chatPlanOf(decision: AxisDecision, market?: MarketContext | null, generic = false): ChatPlan {
+  const plan = buildAllocationPlan(decision, { ...marketPlanOptions(market), generic })
   const steps = plan.steps.map((s) => {
     const v = describeStep(s, plan, decision.context.objectives)
     const why = stepReasons(s, plan, decision.profile.fields)
@@ -90,9 +90,9 @@ export const PLAN_QUESTION =
   /(?:\b(?:mi|tu|el|este) plan\b|\bplan de reparto\b|\brepart\w*|\binvert\w*|\binviert\w*|\binversi[oó]n\w*|\bfondo de emergencia\b|\brenta (?:fija|variable)\b|\bparte arriesgada\b|\bdinero parado\b|\bdeudas?\b|\bamortiz\w*|\bpr[eé]stamos?\b|\bqu[eé] (?:hago|hacer) con (?:mi |el )?(?:dinero|ahorro)\b|\bd[oó]nde (?:meto|pongo|guardo) (?:mi |el )?(?:dinero|ahorro)\b)/i
 
 /** El plan en texto, para la respuesta sin IA. */
-export function planLocalReply({ steps }: ChatPlan): string {
+export function planLocalReply({ plan, steps }: ChatPlan): string {
   const lines = steps.map(
     (s, i) => `${i + 1}. ${s.title}.${s.detail ? ` ${s.detail}` : ''}${s.warning ? ` ${s.warning}` : ''}${s.note ? ` ${s.note}` : ''}${s.why ? ` Por qué: ${s.why.join(' ')}` : ''}${s.picks ? ` Qué elegiría: ${s.picks.map((p) => productLine(p.pick)).join('; ')}.` : ''}`,
   )
-  return `Tu plan de este mes, según tus datos:\n\n${lines.join('\n')}\n\n${PLAN_DISCLAIMER}`
+  return `Tu plan de este mes, según tus datos:\n\n${lines.join('\n')}\n\n${planDisclaimer(plan)}`
 }

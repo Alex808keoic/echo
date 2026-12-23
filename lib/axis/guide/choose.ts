@@ -34,6 +34,8 @@ export interface ChoiceContext {
   /** Tus inversiones, por su nombre. */
   held: ReadonlyArray<{ name: string; valueCents: number }>
   asOf: string
+  /** Tipos al alza con inflación alta: los bonos nuevos, de corto plazo. */
+  risingRates?: boolean
 }
 
 export interface Amounts {
@@ -250,6 +252,7 @@ export function choose(candidates: readonly Candidate[], ctx: ChoiceContext, par
   else if (rivals.some((c) => isFund(c.product))) reasons.push('Es un ETF: para cambiarlo por otro habría que vender y pagar impuestos por lo ganado, y aun contando eso sale mejor.')
   else reasons.push('Es un ETF: para cambiarlo por otro habría que vender y pagar impuestos por lo ganado.')
   if (refunded(main, platform, ctx)) reasons.push('En la cuenta infantil a tu nombre te devuelven su comisión hasta los 18: ya está descontada.')
+  if (part === 'bonds' && ctx.risingRates) reasons.push('Lo elijo de corto plazo por lo que pasa ahora: el BCE está subiendo tipos con la inflación alta, y si siguen subiendo los bonos largos pierden más.')
   if (part === 'equity') {
     const total = ctx.held.reduce((t, h) => t + Math.max(0, h.valueCents), 0)
     const usa = ctx.held.filter((h) => CONCENTRATED.test(fold(h.name))).reduce((t, h) => t + Math.max(0, h.valueCents), 0)

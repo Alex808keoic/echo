@@ -42,10 +42,11 @@ export async function GET() {
  * (¿hay IA?) no gasta nada y queda abierto.
  */
 export async function POST(request: Request) {
-  return withAccess(request, () => answer(request))
+  // Los productos exactos, solo para la cuenta del dueño: lo decide el servidor, nunca lo que mande el navegador.
+  return withAccess(request, (verdict) => answer(request, !verdict.owner))
 }
 
-async function answer(request: Request): Promise<Response> {
+async function answer(request: Request, generic: boolean): Promise<Response> {
   const config = readAIServerConfig()
   const model = languageModelFromConfig(config)
   if (!model.available) return NextResponse.json({ error: 'ai-unavailable' }, { status: 503, headers: NO_STORE })
@@ -92,7 +93,7 @@ async function answer(request: Request): Promise<Response> {
       // Resultado de la consulta que pidió el modelo (parte 4c): solo si tiene la forma y los límites esperados.
       if (rec.toolResults !== undefined && !isChatToolResults(rec.toolResults)) return NextResponse.json({ error: 'bad-request' }, { status: 400, headers: NO_STORE })
       const toolResults = rec.toolResults as ChatToolResult[] | undefined
-      const turn = await chatTurnWithProvider(model, { context, market, memory, conversation: chat.conversation, message: chat.message, history, ...(toolResults ? { toolResults } : {}) }, request.signal)
+      const turn = await chatTurnWithProvider(model, { context, market, memory, conversation: chat.conversation, message: chat.message, history, generic, ...(toolResults ? { toolResults } : {}) }, request.signal)
       return NextResponse.json(turn, { headers: NO_STORE })
     }
     const analysis = await analyzeWithProvider(model, context, memory, request.signal, market, mode)

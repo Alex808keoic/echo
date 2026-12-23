@@ -38,7 +38,7 @@ import { historyFigures, monthsWithHistory } from './financial-history'
 import { chatPlanOf, planFigures, planProducts, type ChatPlan } from '../plan/chat'
 import { toolResultFigures } from './tools'
 import { chatGuideOf, guideFigures, guideProducts } from '../guide/chat'
-import { replaceProducts, type Product } from '../guide/picks'
+import { productNames, replaceProducts, type Product } from '../guide/picks'
 import { chatPanoramaOf, panoramaFigures } from './market-panorama'
 
 /** Lo que la validación necesita del turno: la decisión de AXIS y las cifras que existen. */
@@ -54,6 +54,8 @@ export interface ChatGuard {
   products: ReadonlySet<Product>
   /** Lo que ha escrito el usuario y lo que hay en sus datos: puede citar esas marcas aunque no sean del catálogo. */
   userText: string
+  /** Sin productos exactos: no puede nombrar ninguno que no haya escrito el usuario. */
+  generic: boolean
 }
 
 /**
@@ -67,7 +69,7 @@ export interface ChatGuard {
  */
 export function buildChatGuard(input: ChatInput): ChatGuard {
   const decision = decide({ context: input.context, market: input.market ?? null, memory: input.memory })
-  const guide = chatGuideOf(input.message, decision, input.market)
+  const guide = chatGuideOf(input.message, decision, input.market, input.generic)
   const base = buildAllowedFigures(decision, { message: input.message })
   const earlierUserTexts = input.conversation.recent.filter((m) => m.role === 'user').map((m) => m.text)
   const extra = [
@@ -82,7 +84,7 @@ export function buildChatGuard(input: ChatInput): ChatGuard {
     ...panoramaFigures(chatPanoramaOf(input.market)),
   ]
   // El plan sale de la misma decisión: sus importes (los de «Tu plan») se pueden citar.
-  const plan = chatPlanOf(decision, input.market)
+  const plan = chatPlanOf(decision, input.market, input.generic)
   const figures = [...base.figures, ...extra, ...planFigures(plan)]
   return {
     decision,
@@ -91,6 +93,7 @@ export function buildChatGuard(input: ChatInput): ChatGuard {
     monthsWithData: monthsWithHistory(input.history, input.context.flows.current.key, input.context.flows.previous.key),
     plan,
     products: new Set([...planProducts(plan), ...guideProducts(guide)]),
+    generic: input.generic === true,
     userText: [input.message, ...earlierUserTexts, JSON.stringify([input.context, input.memory ?? null, input.history ?? null])].join('\n').toLowerCase(),
   }
 }
@@ -171,7 +174,9 @@ function unknownProducts(text: string, named: readonly Product[], guard: ChatGua
   const names = named.map((p) => p.name.toLowerCase()).join('\n')
   const brands = [...text.matchAll(BRANDS)].map((m) => m[0]).filter((b) => !names.includes(b.toLowerCase()))
   const isins = [...text.matchAll(ISIN)].map((m) => m[0])
-  return [...brands, ...isins].filter((x) => !guard.userText.includes(x.toLowerCase()))
+  // Los que tienen ISIN (fondos, ETF, acciones) o son una oferta de una entidad; «Letras del Tesoro» es un tipo.
+  const catalog = guard.generic ? named.filter((p) => (p.isin || p.offer) && !productNames(p).some((n) => guard.userText.includes(n.toLowerCase()))).map((p) => p.name) : []
+  return [...catalog, ...brands, ...isins].filter((x) => !guard.userText.includes(x.toLowerCase()))
 }
 
 /* ------------------------- objetivos: sin aportación manual ------------------------- */

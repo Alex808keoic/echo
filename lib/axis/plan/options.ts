@@ -7,8 +7,9 @@
  */
 import type { MarketContext } from '../../market/types'
 import type { PlanOptions } from './allocation'
+import { risingRates } from './hypotheses'
 import { inflationFrom } from './inflation'
 
-export function marketPlanOptions(market: MarketContext | null | undefined): Pick<PlanOptions, 'inflation' | 'equityMove'> {
-  return { inflation: inflationFrom(market), equityMove: market?.equityMove ?? null }
+export function marketPlanOptions(market: MarketContext | null | undefined): Pick<PlanOptions, 'inflation' | 'equityMove' | 'risingRates'> {
+  return { inflation: inflationFrom(market), equityMove: market?.equityMove ?? null, risingRates: risingRates(market) }
 }

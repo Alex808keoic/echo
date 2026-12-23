@@ -15,6 +15,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useOwner } from '@/lib/access/owner'
 import { buildFinancialContext } from '@/lib/axis/context'
 import { buildChatFinancialHistory } from '@/lib/axis/chat/financial-history'
 import { browserChatTransport } from '@/lib/axis/chat/browser-transport'
@@ -48,6 +49,7 @@ export function useAxisChat(overview: FinancialOverview | undefined, market: Mar
   // Estado local espejo del persistido, para actualizar la UI sin esperar a Dexie.
   const [conversation, setConversation] = useState<ConversationState | null>(null)
   const busy = useRef(false)
+  const owner = useOwner()
   // Un motor por montaje: la disponibilidad de la IA se comprueba una vez y se recuerda.
   // Movimientos actuales para las consultas del modelo (parte 4c): el motor se crea una vez y lee siempre los últimos.
   const movementsRef = useRef<Movement[]>([])
@@ -103,7 +105,7 @@ export function useAxisChat(overview: FinancialOverview | undefined, market: Mar
         const memory = (await getAxisMemory()) ?? undefined
         // Histórico compacto de movimientos reales, calculado aquí (nunca por el modelo).
         const history = buildChatFinancialHistory(overview.movements, context.asOf)
-        const reply = await engine.ask({ context, market, memory, conversation: windowForModel(withUser), message: text, history })
+        const reply = await engine.ask({ context, market, memory, conversation: windowForModel(withUser), message: text, history, generic: !owner })
         const axisMessage: ChatMessage = {
           id: newId(),
           role: 'axis',
@@ -123,7 +125,7 @@ export function useAxisChat(overview: FinancialOverview | undefined, market: Mar
         busy.current = false
       }
     },
-    [overview, conversation, market, persist, engine],
+    [overview, conversation, market, persist, engine, owner],
   )
 
   const resolveProposal = useCallback(

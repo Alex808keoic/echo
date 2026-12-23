@@ -12,6 +12,7 @@
  */
 import { useEffect, useState, type ReactNode } from 'react'
 import { useEcosystem } from '@/hooks/use-ecosystem'
+import { OwnerContext } from '@/lib/access/owner'
 import { useAccess } from '@/lib/access/use-access'
 import { LegalLinks } from '@/components/legal/legal-page'
 import { AXIS_URL, ecosystemToken, storedUserId } from '@/lib/ecosystem/client'
@@ -69,7 +70,7 @@ export function AccessGate({ children }: { children: ReactNode }) {
   if (eco.account.status === 'checking') return <Waiting text="Cargando…" />
   if (!userId) return <SignIn />
   if (access.status === 'checking') return <Waiting text="Comprobando tu suscripción…" />
-  if (access.status === 'ok') return <>{children}</>
+  if (access.status === 'ok') return <OwnerContext.Provider value={access.owner}>{children}</OwnerContext.Provider>
 
   if (access.status === 'unreachable') {
     return (
