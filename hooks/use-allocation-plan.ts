@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
+import { useOwner } from '@/lib/access/owner'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { buildFinancialContext } from '@/lib/axis/context'
 import { decide } from '@/lib/axis/core/decision'
@@ -26,6 +27,7 @@ export function useAllocationPlan(overview: FinancialOverview | undefined): { pl
   const memories = useLiveQuery(listUserMemories, [], undefined)
   // Solo para la inflación de los textos (IPC vigente o el objetivo del BCE); los importes no usan el mercado.
   const { market } = useMarketContext(overview)
+  const owner = useOwner()
   return useMemo(() => {
     if (!overview || memory === undefined || memories === undefined) return undefined
     const decision = decide({ context: buildFinancialContext(overview.axisSnapshot), ...(memory ? { memory } : {}) })
@@ -33,12 +35,12 @@ export function useAllocationPlan(overview: FinancialOverview | undefined): { pl
     const { movements, recurring, objectives } = overview.axisSnapshot
     const dataIssues = checkData({ movements, recurring, objectives, memories, asOf: decision.context.asOf })
     const notes = noteCounts(overview.noteUses)
-    const plan = buildAllocationPlan(decision, { pendingNotes: notes.unread, noteSuggestions: notes.suggestions, estimatedNotes: notes.estimated, dataIssues, cashCents: overview.wallets.cashCents, ...marketPlanOptions(market) })
+    const plan = buildAllocationPlan(decision, { pendingNotes: notes.unread, noteSuggestions: notes.suggestions, estimatedNotes: notes.estimated, dataIssues, cashCents: overview.wallets.cashCents, ...marketPlanOptions(market), generic: !owner })
     // En desarrollo, las reglas de asesor sobre el plan real: cualquier incoherencia sale en la consola.
     if (process.env.NODE_ENV !== 'production') {
       const violations = checkPlan(plan, decision)
       if (violations.length > 0) console.warn('[Finax] El plan incumple reglas de asesor:', violations)
     }
     return { plan, decision }
-  }, [overview, memory, memories, market])
+  }, [overview, memory, memories, market, owner])
 }

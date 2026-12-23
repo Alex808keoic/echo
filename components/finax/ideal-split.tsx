@@ -4,7 +4,7 @@ import { useMemo } from 'react'
 import type { FinancialOverview } from '@/hooks/use-financial-overview'
 import { useAllocationPlan } from '@/hooks/use-allocation-plan'
 import { idealSplit, type SplitPartKey } from '@/lib/axis/plan/ideal-split'
-import { PLAN_DISCLAIMER } from '@/lib/axis/plan/describe'
+import { planDisclaimer } from '@/lib/axis/plan/describe'
 import { formatCents } from '@/lib/money'
 import { formatPct } from '@/lib/format'
 import { DonutChart } from './charts/donut-chart'
@@ -96,7 +96,7 @@ export function IdealSplit({ overview, onNavigate }: IdealSplitProps) {
           </div>
         ))}
         <p className="text-[11.5px] font-medium leading-snug text-muted-foreground text-pretty">
-          La raya marca lo recomendado. Lo calcula tu plan: colchón, objetivos, deudas y tu perfil. {PLAN_DISCLAIMER}
+          La raya marca lo recomendado. Lo calcula tu plan: colchón, objetivos, deudas y tu perfil. {planDisclaimer(result?.plan ?? { generic: true })}
         </p>
       </div>
     </div>

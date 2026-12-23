@@ -144,6 +144,8 @@ export interface ChatInput {
   message: string
   /** Histórico compacto de movimientos reales (chat/financial-history.ts). Opcional: sin él, el chat no conoce meses anteriores. */
   history?: ChatFinancialHistory
+  /** Sin productos exactos (quien no es el dueño). En el servidor lo pone `/api/axis`, nunca el navegador. */
+  generic?: boolean
   /**
    * Resultado de la consulta que pidió el modelo (parte 4c), ejecutada en el
    * dispositivo. Presente solo en la segunda llamada: entonces el modelo ya no puede pedir otra.

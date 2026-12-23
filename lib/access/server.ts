@@ -22,6 +22,8 @@ const TIMEOUT_MS = 4000
 export interface AccessVerdict {
   status: AccessStatus
   reason?: AccessReason
+  /** Solo Finax: la cuenta está en la lista blanca (`lib/access/owner.ts`). También con el pase guardado. */
+  owner: boolean
   /** La página del producto en Whop (`WHOP_PRODUCT_URL`), para el botón «Ver en Whop». */
   productUrl: string | null
 }
@@ -29,6 +31,8 @@ export interface AccessVerdict {
 interface Pass {
   userId: string
   verifiedAt: number
+  /** Entró por la lista blanca. Va firmado en la cookie: el navegador no puede ponérselo. */
+  owner?: boolean
 }
 
 /** Producción, o el sandbox de Whop para probar (`WHOP_API_ORIGIN=https://sandbox-api.whop.com`). */
@@ -127,11 +131,11 @@ export async function authorize(request: Request): Promise<{ verdict: AccessVerd
   const now = Date.now()
   const pass = readPass(request)
   const token = bearerOf(request)
-  const verdict = (status: AccessStatus, reason?: AccessReason): AccessVerdict => ({ status, reason, productUrl: productUrl() })
+  const verdict = (status: AccessStatus, reason?: AccessReason, owner = false): AccessVerdict => ({ status, reason, owner: status === 'ok' && owner, productUrl: productUrl() })
 
   // Pase reciente: basta, salvo que el token diga que ahora es otra persona.
   if (pass && now - pass.verifiedAt >= 0 && now - pass.verifiedAt < PASS_FRESH_MS && (!token || unverifiedSubject(token) === pass.userId)) {
-    return { verdict: verdict('ok', 'whop'), setCookie: null }
+    return { verdict: verdict('ok', pass.owner === true ? 'allowlist' : 'whop', pass.owner === true), setCookie: null }
   }
   if (!token) return { verdict: verdict('signed-out'), setCookie: null }
 
@@ -141,11 +145,11 @@ export async function authorize(request: Request): Promise<{ verdict: AccessVerd
   if (user === 'error') {
     // Supabase no responde: solo vale un pase reciente de esa persona.
     const result = decide({ allowlisted: false, link: 'error', whop: null, passAgeMs: age })
-    return { verdict: verdict(result.status, result.reason), setCookie: null }
+    return { verdict: verdict(result.status, result.reason, age !== null && pass?.owner === true), setCookie: null }
   }
 
   if (isAllowlisted(user.email, parseAllowedEmails(process.env.ALLOWED_EMAILS))) {
-    return { verdict: verdict('ok', 'allowlist'), setCookie: passCookie({ userId: user.id, verifiedAt: now }) }
+    return { verdict: verdict('ok', 'allowlist', true), setCookie: passCookie({ userId: user.id, verifiedAt: now, owner: true }) }
   }
 
   const apiKey = process.env.WHOP_API_KEY?.trim()
@@ -166,14 +170,14 @@ export async function authorize(request: Request): Promise<{ verdict: AccessVerd
  * Para las rutas /api que cuestan dinero (IA): sin acceso responde 401/403/503 sin llamar a nada;
  * con acceso ejecuta la ruta y renueva el pase si toca.
  */
-export async function withAccess(request: Request, handler: () => Promise<Response>): Promise<Response> {
+export async function withAccess(request: Request, handler: (verdict: AccessVerdict) => Promise<Response>): Promise<Response> {
   const { verdict, setCookie } = await authorize(request)
   if (verdict.status !== 'ok') {
     const res = Response.json({ error: 'NO_ACCESS', access: verdict.status }, { status: httpStatusOf(verdict.status), headers: { 'cache-control': 'no-store' } })
     if (setCookie) res.headers.append('set-cookie', setCookie)
     return res
   }
-  const res = await handler()
+  const res = await handler(verdict)
   if (!setCookie) return res
   try {
     res.headers.append('set-cookie', setCookie)

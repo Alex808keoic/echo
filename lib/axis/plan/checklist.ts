@@ -70,7 +70,7 @@ const lower = (s: string) => `${s.charAt(0).toLowerCase()}${s.slice(1)}`
  * Aportación pequeña repartida en varias partes (`isSmallSplit`): una sola línea, como dice «Tu plan» (2026-11-08:
  * «invierte 5 € en…» y «invierte 1 € en…» contradecían la nota de un solo fondo). La parte arriesgada sigue aparte.
  */
-function togetherItems(idPrefix: string, lead: string, mix: readonly MixPart[], picks: readonly MixPick[]): ChecklistItem[] {
+function togetherItems(idPrefix: string, lead: string, mix: readonly MixPart[], picks: readonly MixPick[], generic = false): ChecklistItem[] {
   const productOf = (key: SleeveKey) => picks.find((p) => p.sleeves.includes(key))?.pick
   const diversified = mix.filter((p) => p.cents > 0 && p.key !== 'risky')
   const total = diversified.reduce((t, p) => t + p.cents, 0)
@@ -90,12 +90,13 @@ function togetherItems(idPrefix: string, lead: string, mix: readonly MixPart[], 
           : `${lead} ${eur(total)} en un solo fondo mixto (unos ${equityPct} % acciones y ${100 - equityPct} % bonos) o júntalos con los de los próximos meses`,
     },
   ]
-  for (const p of mix) if (p.key === 'risky' && p.cents > 0) items.push({ id: `${idPrefix}:${p.key}`, text: `${lead} ${eur(p.cents)} en la ${lower(p.label)}`, ...investing(p, true) })
+  for (const p of mix) if (p.key === 'risky' && p.cents > 0) items.push({ id: `${idPrefix}:${p.key}`, text: `${lead} ${eur(p.cents)} en la ${lower(p.label)}`, ...investing(p, true, undefined, generic) })
   return items
 }
 
 /** El importe para apuntarlo en Inversiones y el producto que elegiría AXIS. */
-function investing(p: MixPart, longHorizon: boolean, choice?: ChoiceContext): Pick<ChecklistItem, 'invest' | 'product'> {
+function investing(p: MixPart, longHorizon: boolean, choice?: ChoiceContext, generic = false): Pick<ChecklistItem, 'invest' | 'product'> {
+  if (generic) return { invest: { sleeve: p.key, cents: p.cents, name: p.label } }
   const picked = sleevePick(p.key, longHorizon, choice)
   return { invest: { sleeve: p.key, cents: p.cents, name: picked.main.name }, product: productLine(picked) }
 }
@@ -142,11 +143,11 @@ export function monthChecklist(plan: AllocationPlan, objectives: readonly Object
         break
       case 'invest-long-term':
         if (isSmallSplit(s.mix)) {
-          items.push(...togetherItems('invest', 'Invierte', s.mix, stepPicks(s, plan)))
+          items.push(...togetherItems('invest', 'Invierte', s.mix, stepPicks(s, plan), plan.generic))
           break
         }
         for (const p of s.mix)
-          if (p.cents > 0) items.push({ id: `invest:${p.key}`, text: `Invierte ${eur(p.cents)} en ${p.key === 'risky' ? 'la ' : ''}${lower(p.label)}`, ...investing(p, !s.mediumHorizon, plan.choice) })
+          if (p.cents > 0) items.push({ id: `invest:${p.key}`, text: `Invierte ${eur(p.cents)} en ${p.key === 'risky' ? 'la ' : ''}${lower(p.label)}`, ...investing(p, !s.mediumHorizon, plan.choice, plan.generic) })
         break
       case 'rest-to-objectives':
         items.push({ id: s.kind, text: s.noObjectives ? `Deja ${eur(s.monthlyCents)} en tu cuenta` : `Deja ${eur(s.monthlyCents)} en tu cuenta para tus objetivos` })
@@ -154,7 +155,7 @@ export function monthChecklist(plan: AllocationPlan, objectives: readonly Object
       case 'idle-money':
         if (s.boost) {
           for (const p of s.boost.mix)
-            if (p.cents > 0) items.push({ id: `idle-now:${p.key}`, text: `Invierte ya ${eur(p.cents)} de tu dinero sin destino en ${p.key === 'risky' ? 'la ' : ''}${lower(p.label)} (la bolsa ha caído)`, ...investing(p, !s.mediumHorizon, plan.choice) })
+            if (p.cents > 0) items.push({ id: `idle-now:${p.key}`, text: `Invierte ya ${eur(p.cents)} de tu dinero sin destino en ${p.key === 'risky' ? 'la ' : ''}${lower(p.label)} (la bolsa ha caído)`, ...investing(p, !s.mediumHorizon, plan.choice, plan.generic) })
           break
         }
         items.push({
@@ -166,12 +167,12 @@ export function monthChecklist(plan: AllocationPlan, objectives: readonly Object
         break
       case 'invest-for-goals':
         if (isSmallSplit(s.mix)) {
-          items.push(...togetherItems('goal-invest', `Para ${s.objectiveIds.map((id) => `«${name(id)}»`).join(', ')}, invierte`, s.mix, stepPicks(s, plan)))
+          items.push(...togetherItems('goal-invest', `Para ${s.objectiveIds.map((id) => `«${name(id)}»`).join(', ')}, invierte`, s.mix, stepPicks(s, plan), plan.generic))
           break
         }
         for (const p of s.mix)
           if (p.cents > 0)
-            items.push({ id: `goal-invest:${p.key}`, text: `Para ${s.objectiveIds.map((id) => `«${name(id)}»`).join(', ')}, invierte ${eur(p.cents)} en ${lower(p.label)}`, ...investing(p, !s.mediumHorizon, plan.choice) })
+            items.push({ id: `goal-invest:${p.key}`, text: `Para ${s.objectiveIds.map((id) => `«${name(id)}»`).join(', ')}, invierte ${eur(p.cents)} en ${lower(p.label)}`, ...investing(p, !s.mediumHorizon, plan.choice, plan.generic) })
         break
       case 'move-goal-to-safe':
         items.push({

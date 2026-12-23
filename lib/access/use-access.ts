@@ -15,22 +15,22 @@ const LAST_OK_KEY = 'ecosystem.access.lastOk'
 
 export type AccessState =
   | { status: 'checking' }
-  | { status: 'ok'; offline: boolean }
+  | { status: 'ok'; offline: boolean; owner: boolean }
   /** Sin acceso: la pantalla de suscripción. */
   | { status: 'denied'; reason: Exclude<AccessStatus, 'ok' | 'unavailable'>; productUrl: string | null }
   /** No se ha podido comprobar (sin red o sin respuesta) y no hay un acceso reciente guardado. */
   | { status: 'unreachable'; productUrl: string | null }
 
-function readLastOk(): { userId: string; at: number } | null {
+function readLastOk(): { userId: string; at: number; owner: boolean } | null {
   try {
-    const value = JSON.parse(window.localStorage.getItem(LAST_OK_KEY) ?? 'null') as { userId?: unknown; at?: unknown } | null
-    return value && typeof value.userId === 'string' && typeof value.at === 'number' ? { userId: value.userId, at: value.at } : null
+    const value = JSON.parse(window.localStorage.getItem(LAST_OK_KEY) ?? 'null') as { userId?: unknown; at?: unknown; owner?: unknown } | null
+    return value && typeof value.userId === 'string' && typeof value.at === 'number' ? { userId: value.userId, at: value.at, owner: value.owner === true } : null
   } catch {
     return null
   }
 }
 
-function writeLastOk(value: { userId: string; at: number } | null): void {
+function writeLastOk(value: { userId: string; at: number; owner: boolean } | null): void {
   try {
     if (value) window.localStorage.setItem(LAST_OK_KEY, JSON.stringify(value))
     else window.localStorage.removeItem(LAST_OK_KEY)
@@ -61,7 +61,8 @@ export function useAccess(userId: string | null, getToken: () => Promise<string 
     if (!userId) return
     let cancelled = false
     const fallback = (productUrl: string | null) => {
-      if (offlineAllowed(readLastOk(), userId, Date.now())) setState({ status: 'ok', offline: true })
+      const last = readLastOk()
+      if (offlineAllowed(last, userId, Date.now())) setState({ status: 'ok', offline: true, owner: last?.owner === true })
       else setState({ status: 'unreachable', productUrl })
     }
     void (async () => {
@@ -69,13 +70,14 @@ export function useAccess(userId: string | null, getToken: () => Promise<string 
       if (typeof navigator !== 'undefined' && navigator.onLine === false) return fallback(null)
       const token = await tokenRef.current().catch(() => null)
       const res = await fetch('/api/access', { headers: token ? { authorization: `Bearer ${token}` } : {}, cache: 'no-store' }).catch(() => null)
-      const body = res ? ((await res.json().catch(() => null)) as { status?: AccessStatus; productUrl?: string | null } | null) : null
+      const body = res ? ((await res.json().catch(() => null)) as { status?: AccessStatus; owner?: boolean; productUrl?: string | null } | null) : null
       if (cancelled) return
       if (!body?.status) return fallback(null)
       const productUrl = body.productUrl ?? null
       if (body.status === 'ok') {
-        writeLastOk({ userId, at: Date.now() })
-        setState({ status: 'ok', offline: false })
+        const owner = body.owner === true
+        writeLastOk({ userId, at: Date.now(), owner })
+        setState({ status: 'ok', offline: false, owner })
       } else if (body.status === 'unavailable') {
         fallback(productUrl)
       } else {

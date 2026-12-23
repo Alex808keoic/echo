@@ -12,7 +12,7 @@ import { DebtForm } from '../forms/debt-form'
 import { InitialBalanceForm } from '../forms/initial-balance-form'
 import { PositionForm } from '../forms/position-form'
 import { monthsUntil, type AllocationPlan } from '@/lib/axis/plan/allocation'
-import { describeStep, forecastCaption, PLAN_DISCLAIMER, planSegments, SLEEVE_EXPLANATION, type SegmentKind, type StepAction } from '@/lib/axis/plan/describe'
+import { describeStep, forecastCaption, planDisclaimer, planSegments, SLEEVE_EXPLANATION, type SegmentKind, type StepAction } from '@/lib/axis/plan/describe'
 import { formatCents } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { FinancialCard } from '../card'
@@ -87,11 +87,11 @@ function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactN
   )
 }
 
-function Disclaimer() {
+function Disclaimer({ plan }: { plan: AllocationPlan }) {
   return (
     <p className="flex gap-2.5 rounded-2xl bg-muted px-4 py-3 text-[12px] font-medium leading-snug text-muted-foreground text-pretty">
       <AxisMark size={16} className="mt-0.5 shrink-0" />
-      <span>{PLAN_DISCLAIMER}</span>
+      <span>{planDisclaimer(plan)}</span>
     </p>
   )
 }
@@ -159,6 +159,7 @@ export function PlanPanel({ overview, onNavigate }: Pick<ScreenProps, 'overview'
         {market.signals.length > 0 && <MarketSignalsCard signals={market.signals} onDebts={() => onNavigate('deudas')} />}
         <RowGroup title="Y después">
           <Row title="Tu plan a 10 años" description="Qué hacer en cada etapa: cuánto invertir, cuándo bajar y cuánto tendrías." onClick={() => onNavigate('decada')} />
+          {!plan.generic && <Row title="Qué podría pasar" description="Si suben los tipos, si cae la bolsa…: qué supondría para ti y qué haría." onClick={() => onNavigate('hipotesis')} />}
         </RowGroup>
       </section>
 
@@ -173,7 +174,7 @@ export function PlanPanel({ overview, onNavigate }: Pick<ScreenProps, 'overview'
             </li>
           ))}
         </ol>
-        <Disclaimer />
+        <Disclaimer plan={plan} />
       </section>
     </div>
   )
@@ -204,7 +205,7 @@ export function ProgressPanel({ overview, onNavigate, insight }: Pick<ScreenProp
           adulthoodDate={decision.profile.fields.age && decision.profile.fields.age.years < 18 ? decision.profile.fields.age.adulthoodDate : undefined}
         />
         <YearReviewCard overview={overview} plan={plan} memories={memories} onStats={() => onNavigate('estadisticas')} />
-        <Disclaimer />
+        <Disclaimer plan={plan} />
       </section>
     </div>
   )

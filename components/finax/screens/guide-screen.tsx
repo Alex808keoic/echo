@@ -84,7 +84,7 @@ export function GuideScreen({ overview, onNavigate, onBack }: ScreenProps) {
   const context = pickContext(plan, decision.profile.fields)
   const invested = planInvestment(plan)
   // Lo de cada mes manda; si el plan solo invierte de una vez, esa mezcla.
-  const buys = mixPicks(invested.monthlyMix.some((p) => p.cents > 0) ? invested.monthlyMix : invested.lumpMix, context.longHorizon, undefined, plan.choice)
+  const buys = plan.generic ? [] : mixPicks(invested.monthlyMix.some((p) => p.cents > 0) ? invested.monthlyMix : invested.lumpMix, context.longHorizon, undefined, plan.choice)
   const minor = decision.profile.fields.adult === false
   // Los escenarios empiezan con lo que tu plan invertiría en un año y con tu plazo.
   const mine: Mine = {
@@ -162,7 +162,9 @@ export function GuideScreen({ overview, onNavigate, onBack }: ScreenProps) {
       <p className="flex gap-2.5 rounded-2xl bg-muted px-4 py-3 text-[12px] font-medium leading-snug text-muted-foreground text-pretty">
         <AxisMark size={16} className="mt-0.5 shrink-0" />
         <span>
-          AXIS elige con reglas fijas y datos comprobados, pero no es una entidad autorizada ni sabe qué va a subir. Antes de comprar, mira el ISIN y la comisión en tu plataforma. La decisión es tuya.
+          {plan.generic
+            ? 'Es información general sobre tipos de producto: Finax no te dice cuál comprar, no es una entidad autorizada ni sabe qué va a subir. La decisión es tuya.'
+            : 'AXIS elige con reglas fijas y datos comprobados, pero no es una entidad autorizada ni sabe qué va a subir. Antes de comprar, mira el ISIN y la comisión en tu plataforma. La decisión es tuya.'}
         </span>
       </p>
     </div>
