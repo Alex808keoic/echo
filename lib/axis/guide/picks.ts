@@ -10,6 +10,7 @@
  * - Cada apartado lleva tres opciones o más: la mejor para ti y en qué se diferencian las otras.
  * - Donde no hay ninguno que merezca la pena, se dice (`none`) y se proponen tres en su lugar.
  */
+import { choose, type Candidate, type ChoiceContext, type PickFit } from './choose'
 import { SLEEVES, isSmallSplit, type MixPart, type SleeveKey } from '../plan/mix'
 import type { AllocationPlan, PlanStep } from '../plan/allocation'
 import type { ReconciledProfile } from '../profile/types'
@@ -49,6 +50,7 @@ const P = {
   acwi: etf('SPDR MSCI All Country World UCITS ETF Acc', 'IE00B44Z5B48', 0.12),
   sri: etf('iShares MSCI World SRI UCITS ETF Acc', 'IE00BYX2JD69', 0.2),
   fundsmith: fondo('Fundsmith Equity Fund T EUR Acc', 'LU0690375182', 1.09),
+  esgAllCap: etf('Vanguard ESG Global All Cap UCITS ETF Acc', 'IE00BNG8L278', 0.24),
   // Países y regiones
   sp500: etf('iShares Core S&P 500 UCITS ETF Acc', 'IE00B5BMR087', 0.07),
   sp500Fund: fondo('Fidelity S&P 500 Index Fund P-ACC-EUR', 'IE00BYX5MX67', 0.06),
@@ -316,6 +318,10 @@ export interface ProductPick {
   why: string
   /** Al menos dos más (tres opciones en total, pedido por Alex el 2026-12-15). */
   alternatives: readonly Option[]
+  /** Segundo producto que lo completa, con su peso (%). */
+  companion?: { product: Product; pct: number }
+  /** Solo si se ha elegido comparando con tus datos (`choose.ts`): por qué, dónde y cuánto cuesta cada uno. */
+  fit?: PickFit
 }
 
 export type TypePicks = { kind: 'picks'; picks: readonly ProductPick[] } | { kind: 'none'; reason: string; instead: readonly Option[] }
@@ -327,6 +333,8 @@ export interface PickContext {
   equityPct: number | null
   /** Menor de edad: las cuentas y plataformas las tiene que abrir un adulto. */
   minor?: boolean
+  /** Tus datos para elegir comparando; sin ellos, la elección general. */
+  choice?: ChoiceContext
 }
 
 const o = (product: Product, why: string): Option => ({ product, why })
@@ -377,6 +385,40 @@ const SMALL_CAP = pick(
   o(P.emerging, 'Casi 3.000 empresas de países emergentes. El riesgo es político y de divisa.'),
   o(P.berkshire, 'Si prefieres una empresa suelta: tiene muchos negocios distintos dentro.'),
 )
+
+/* Los que se comparan con tus datos (choose.ts). El primero de cada lista es la elección general, sin datos. */
+const WORLD: readonly Candidate[] = [
+  { product: P.fidelityWorld, scope: 'developed', about: 'Más de 1.200 grandes empresas de países desarrollados. Muy barato.' },
+  { product: P.fidelityWorld, scope: 'whole', companion: { product: P.emergingFidelity, pct: 10 }, about: 'Más de 1.200 grandes empresas de países desarrollados y, en el segundo fondo, las de países emergentes.' },
+  { product: P.vanguardGlobal, scope: 'developed', about: 'El mismo índice de países desarrollados, en un fondo mucho más grande y algo más caro.' },
+  { product: P.acwi, scope: 'whole', about: 'Unas 2.200 empresas de países desarrollados y emergentes en un solo ETF; un 63 % es de EE. UU.' },
+  { product: P.allWorld, scope: 'whole', childRefund: true, about: 'Unas 3.500 empresas de países desarrollados y emergentes: el más grande de los comparados; un 60 % es de EE. UU.' },
+  { product: P.coreWorld, scope: 'developed', about: 'Solo países desarrollados, en un ETF muy grande.' },
+  { product: P.esgAllCap, scope: 'whole', ethical: true, childRefund: true, about: 'Unas 5.700 empresas de todo el mundo, sin sectores como armas o tabaco.' },
+  { product: P.sri, scope: 'developed', ethical: true, drawback: { points: 0.05, text: 'Bastantes menos empresas.' }, about: 'Solo las empresas mejor valoradas en lo social y ambiental de cada sector: bastantes menos.' },
+]
+const BONDS_LONG_LIST: readonly Candidate[] = [
+  { product: P.globalBondFund, about: 'Miles de bonos de calidad de todo el mundo, con la divisa cubierta a euros.' },
+  { product: P.globalBond, about: 'Lo mismo en ETF: más de 10.000 bonos de calidad de todo el mundo, con la divisa cubierta a euros.' },
+  { product: P.euroGovFund, drawback: { points: 0.1, text: 'Solo estados del euro.' }, about: 'Solo estados de la zona euro: más sencillo, pero menos repartido.' },
+  { product: P.euroGov, drawback: { points: 0.1, text: 'Solo estados del euro.' }, about: 'Solo estados de la zona euro, en ETF: menos repartido.' },
+]
+const BONDS_SHORT_LIST: readonly Candidate[] = [
+  { product: P.shortBondFund, about: 'Bonos de calidad de corto plazo, con la divisa cubierta a euros: se mueve poco cuando cambian los tipos.' },
+  { product: P.shortGovX, drawback: { points: 0.03, text: 'Solo estados del euro.' }, about: 'Deuda de estados de la zona euro que vence en 1 a 3 años, en ETF: se mueve muy poco.' },
+  { product: P.shortGov, drawback: { points: 0.03, text: 'Solo estados del euro.' }, about: 'Deuda de estados de la zona euro a 1–3 años, en otro ETF.' },
+  { product: P.groupama, drawback: { points: 0.2, text: 'Más tranquilo, pero a la larga se espera menos.' }, about: 'Deuda a muy corto plazo: todavía más tranquilo, a cambio de ganar menos a la larga.' },
+]
+
+function chosen(list: readonly Candidate[], choice: ChoiceContext, part: 'equity' | 'bonds', years: number, only?: 'fund' | 'etf'): ProductPick {
+  const { main, others, fit } = choose(list, choice, part, years, productNames, only)
+  return { ...pick('', [], main.product, main.about, ...others.map((c) => o(c.product, c.about))), ...(main.companion ? { companion: main.companion } : {}), fit }
+}
+const worldPick = (choice?: ChoiceContext, only?: 'fund' | 'etf'): ProductPick => (choice ? chosen(WORLD, choice, 'equity', 10, only) : GLOBAL_FUND)
+const bondPick = (longHorizon: boolean, choice?: ChoiceContext, only?: 'fund' | 'etf'): ProductPick => {
+  if (!choice) return longHorizon ? BONDS_LONG : BONDS_SHORT
+  return longHorizon ? chosen(BONDS_LONG_LIST, choice, 'bonds', 10, only) : chosen(BONDS_SHORT_LIST, choice, 'bonds', 4, only)
+}
 
 /** El fondo mixto de proporción más parecida a la de tu mezcla, y los de al lado. */
 export function mixedPick({ equityPct }: { equityPct: number | null }): ProductPick {
@@ -430,7 +472,7 @@ const TYPE_PICKS: Record<string, (c: PickContext) => TypePicks> = {
       ? only(P.bono5, 'Paga un interés fijo cada año y no te ata a 10 o 30 años. Se compra sin comisión en la web del Tesoro; cada emisión tiene su propio ISIN.', o(P.bono3, 'Vence antes: menos sustos si tienes que vender.'), o(P.bono10, 'Fija el interés muchos años, pero su precio se mueve mucho más.'), o(P.euroGov, 'Muchos bonos de varios países en un ETF, en vez de uno solo.'))
       : only(P.bono3, 'Con tu plazo, mejor que venza pronto: si lo mantienes hasta el final, sabes lo que cobras. Se compra sin comisión en la web del Tesoro; cada emisión tiene su propio ISIN.', o(P.letras12, 'Si lo necesitas en un año.'), o(P.shortGovX, 'Muchos bonos a 1–3 años en un ETF, en vez de uno solo.')),
   'bonos-empresa': () => many(CORPORATE('', [])),
-  'fondo-renta-fija': (c) => many(c.longHorizon ? BONDS_LONG : BONDS_SHORT),
+  'fondo-renta-fija': (c) => many(bondPick(c.longHorizon, c.choice, 'fund')),
   'bonos-inflacion': () =>
     only(P.inflation, 'Bonos de estados de la zona euro ligados a la inflación, con comisión muy baja.', o(P.inflationAmundi, 'La misma comisión y reinvierte los intereses; algo menos conocido.'), o(P.inflationX, 'El mismo tipo de bonos, más caro y más pequeño.')),
   'high-yield': () =>
@@ -439,9 +481,9 @@ const TYPE_PICKS: Record<string, (c: PickContext) => TypePicks> = {
   preferentes: () => none('Ninguna: son de las primeras en perder si hay problemas y no son para ahorradores.', o(P.corpVanguard, 'Miles de bonos normales de empresas con buena calificación.'), SHORT_BONDS, SAFE_LETRAS),
   crowdlending: () => none('Ninguna plataforma: los impagos son frecuentes y no hay fondo de garantía.', o(P.highYield, 'También presta a empresas con riesgo, pero repartido entre cientos.'), o(P.corpVanguard, 'Empresas más seguras.'), SHORT_BONDS),
   /* Fondos */
-  'fondo-indexado': () =>
+  'fondo-indexado': (c) =>
     many(
-      { ...GLOBAL_FUND, label: 'Todo el mundo' },
+      { ...worldPick(c.choice, 'fund'), label: 'Todo el mundo' },
       pick('EE. UU.', ['estados unidos', 'ee. uu.', 'eeuu', 'sp500', 's&p 500', 'americano'], P.sp500Fund, 'Las 500 mayores de EE. UU. casi sin comisión. Es un solo país: el mundial ya lleva la mayor parte ahí.', o(P.us500Fund, 'El mismo índice, con más años de historia y algo más caro.'), o(P.sp500, 'El mismo índice en ETF, sin traspaso.')),
       pick('Países emergentes', ['emergentes'], P.emergingFund, 'Para añadir a un fondo mundial los países que no lleva, en una parte pequeña.', o(P.emergingFidelity, 'Algo más barato.'), o(P.emerging, 'Más empresas, pero es un ETF y no tiene traspaso.')),
     ),
@@ -473,14 +515,14 @@ const TYPE_PICKS: Record<string, (c: PickContext) => TypePicks> = {
       o(P.partners, 'Gestora suiza que invierte en empresas no cotizadas de todo el mundo.'),
     ),
   /* ETF */
-  etf: () =>
+  etf: (c) => (c.choice ? many(worldPick(c.choice, 'etf')) :
     only(
       P.allWorld,
       'Más de 3.500 empresas de países desarrollados y emergentes en un solo ETF, muy grande y barato. Con uno basta.',
       o(P.acwi, 'Casi lo mismo y algo más barato, con menos empresas.'),
       o(P.invescoWorld, 'El mismo índice que el de Vanguard, más nuevo y con menos dinero dentro.'),
       o(P.coreWorld, 'El más grande, pero sin países emergentes y más caro.'),
-    ),
+    )),
   'etf-region': () =>
     many(
       pick('EE. UU. (S&P 500)', ['estados unidos', 'ee. uu.', 'eeuu', 's&p 500', 'sp500', 'americano'], P.sp500, 'Las 500 mayores, en uno de los ETF más grandes y baratos.', o(P.sp500Vanguard, 'Mismo índice y misma comisión: elige el que tenga tu plataforma.'), o(P.sp500Fund, 'El mismo índice en fondo: con traspaso sin impuestos.')),
@@ -641,14 +683,14 @@ function equityPctOf(mix: readonly MixPart[]): number | null {
 
 export function pickContext(plan: AllocationPlan, profile: Pick<ReconciledProfile, 'horizon' | 'adult'>): PickContext {
   const step = plan.steps.filter(isInvest).find((s) => s.mix.length > 0)
-  return { longHorizon: profile.horizon === 'long', equityPct: step ? equityPctOf(step.mix) : null, ...(profile.adult === false ? { minor: true } : {}) }
+  return { longHorizon: profile.horizon === 'long', equityPct: step ? equityPctOf(step.mix) : null, ...(profile.adult === false ? { minor: true } : {}), ...(plan.choice ? { choice: plan.choice } : {}) }
 }
 
 /** El producto de cada parte de la mezcla. En la parte arriesgada, lo menos concentrado que cabe en ella. */
-export function sleevePick(key: SleeveKey, longHorizon: boolean): ProductPick {
-  if (key === 'global-equity') return GLOBAL_FUND
+export function sleevePick(key: SleeveKey, longHorizon: boolean, choice?: ChoiceContext): ProductPick {
+  if (key === 'global-equity') return worldPick(choice)
   if (key === 'risky') return SMALL_CAP
-  return longHorizon ? BONDS_LONG : BONDS_SHORT
+  return bondPick(longHorizon, choice)
 }
 
 export interface MixPick {
@@ -660,9 +702,9 @@ export interface MixPick {
 }
 
 /** Qué comprar para una mezcla: un producto por parte, o un solo fondo mixto si los importes son muy pequeños. */
-export function mixPicks(mix: readonly MixPart[], longHorizon: boolean, oneFund = isSmallSplit(mix)): MixPick[] {
+export function mixPicks(mix: readonly MixPart[], longHorizon: boolean, oneFund = isSmallSplit(mix), choice?: ChoiceContext): MixPick[] {
   const parts = mix.filter((p) => p.cents > 0)
-  const one = (p: MixPart): MixPick => ({ sleeves: [p.key], label: SLEEVES[p.key].label, cents: p.cents, pick: sleevePick(p.key, longHorizon) })
+  const one = (p: MixPart): MixPick => ({ sleeves: [p.key], label: SLEEVES[p.key].label, cents: p.cents, pick: sleevePick(p.key, longHorizon, choice) })
   const diversified = parts.filter((p) => p.key !== 'risky')
   if (!oneFund || diversified.length < 2) return parts.map(one)
   return [
@@ -680,11 +722,11 @@ function usesOneFund(plan: Pick<AllocationPlan, 'steps'>): boolean {
 }
 
 /** Lo que compraría con un paso del plan; vacío si el paso no invierte. */
-export function stepPicks(step: PlanStep, plan: Pick<AllocationPlan, 'steps'>): MixPick[] {
+export function stepPicks(step: PlanStep, plan: Pick<AllocationPlan, 'steps' | 'choice'>): MixPick[] {
   if (!isInvest(step) || (step.kind === 'idle-money' && step.safe)) return []
   const mix = step.kind === 'idle-money' && step.boost ? step.boost.mix : step.mix
   const small = mix.reduce((t, p) => t + p.cents, 0) <= ONE_FUND_MAX_LUMP_CENTS
-  return mixPicks(mix, step.mediumHorizon !== true, isSmallSplit(mix) || (small && usesOneFund(plan)))
+  return mixPicks(mix, step.mediumHorizon !== true, isSmallSplit(mix) || (small && usesOneFund(plan)), plan.choice)
 }
 
 /* ------------------------------ textos y fechas ------------------------------ */
@@ -700,6 +742,18 @@ export function productFacts(p: Product): string {
     ...(p.feePct !== undefined ? [`${pctLabel(p.feePct)} al año`] : []),
     ...(p.offer ? [p.offer] : []),
   ].join(' · ')
+}
+
+/** Todos los productos que propone una elección: el principal, el que lo completa y las otras opciones. */
+export const pickProducts = (p: ProductPick): Product[] => [p.main, ...(p.companion ? [p.companion.product] : []), ...p.alternatives.map((a) => a.product)]
+
+/** El motivo entero, para el chat: qué es, por qué con tus datos y dónde. */
+export const fullWhy = (p: ProductPick): string => (p.fit ? [p.why, ...p.fit.reasons, p.fit.where].join(' ') : p.why)
+
+/** «X (ficha)» o, con dos fondos, «90 % X (ficha) y 10 % Y (ficha)». */
+export function productLine(p: ProductPick): string {
+  const one = (x: Product) => `${x.name} (${productFacts(x)})`
+  return p.companion ? `${100 - p.companion.pct} % ${one(p.main)} y ${p.companion.pct} % ${one(p.companion.product)}` : one(p.main)
 }
 
 export const PICKS_NOTICE = 'Elegido con reglas fijas (coste, diversificación, tamaño y tu plazo), no por lo que vaya a subir: eso no lo sabe nadie. Puede perder valor.'

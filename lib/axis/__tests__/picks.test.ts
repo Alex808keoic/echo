@@ -160,7 +160,7 @@ describe('el chat responde cuál', () => {
     assert.deepEqual(mainOf('¿Qué ETF de Japón me recomiendas?'), ['iShares Core MSCI Japan IMI UCITS ETF Acc'])
     assert.deepEqual(mainOf('¿Qué ETF de semiconductores cogerías?'), ['VanEck Semiconductor UCITS ETF'])
     assert.deepEqual(mainOf('¿Qué tal un ETF de salud?'), ['Xtrackers MSCI World Health Care UCITS ETF 1C'])
-    assert.deepEqual(mainOf('¿Qué ETF compro?'), ['Vanguard FTSE All-World UCITS ETF Acc'])
+    assert.deepEqual(mainOf('¿Qué ETF compro?'), ['SPDR MSCI All Country World UCITS ETF Acc'])
   })
 
   it('«¿qué fondo?» y «¿qué empresa?»: una sola respuesta', () => {

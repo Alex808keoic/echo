@@ -1,7 +1,10 @@
 /** Textos de «Tu plan a 10 años» (`decade.ts`): qué hacer en cada etapa, con sus importes. Puros, sin IA. */
 import { formatCents } from '../../money'
 import { formatMonthYear } from '../../dates'
+import type { ChoiceContext } from '../guide/choose'
 import { mixPicks, type MixPick } from '../guide/picks'
+import { choiceAt } from './choice'
+import { monthDiff } from './decade-stages'
 import { EXTRAS_MIN_CENTS } from './allocation'
 import { splitMix } from './mix'
 import type { DecadeBlocker, DecadePhase, DecadePlan, DecadeSegment } from './decade'
@@ -67,9 +70,11 @@ export function segmentLines(s: DecadeSegment): string[] {
 export const segmentTitle = (s: DecadeSegment) => `Desde ${formatMonthYear(s.from)}, ${s.months === 1 ? '1 mes' : `${s.months} meses`}`
 
 /** Los productos de la etapa, con la mezcla y el importe de su inversión. */
-export function phasePicks(p: DecadePhase): MixPick[] {
+export function phasePicks(p: DecadePhase, choice?: ChoiceContext): MixPick[] {
   const cents = phaseInvestCents(p)
-  return p.weights && cents > 0 ? mixPicks(splitMix(cents, p.weights), p.longHorizon) : []
+  if (!p.weights || cents <= 0) return []
+  const mix = splitMix(cents, p.weights)
+  return mixPicks(mix, p.longHorizon, undefined, choice && choiceAt(choice, monthDiff(choice.asOf.slice(0, 7), p.from), mix))
 }
 
 /** Lo que hay que saber de la etapa, aparte de los importes. */

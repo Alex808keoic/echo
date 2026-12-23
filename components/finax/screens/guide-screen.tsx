@@ -84,7 +84,7 @@ export function GuideScreen({ overview, onNavigate, onBack }: ScreenProps) {
   const context = pickContext(plan, decision.profile.fields)
   const invested = planInvestment(plan)
   // Lo de cada mes manda; si el plan solo invierte de una vez, esa mezcla.
-  const buys = mixPicks(invested.monthlyMix.some((p) => p.cents > 0) ? invested.monthlyMix : invested.lumpMix, context.longHorizon)
+  const buys = mixPicks(invested.monthlyMix.some((p) => p.cents > 0) ? invested.monthlyMix : invested.lumpMix, context.longHorizon, undefined, plan.choice)
   const minor = decision.profile.fields.adult === false
   // Los escenarios empiezan con lo que tu plan invertiría en un año y con tu plazo.
   const mine: Mine = {

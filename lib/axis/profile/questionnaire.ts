@@ -15,6 +15,8 @@
  *   spendAtHorizon       Cuando llegue ese momento, ¿cuánto gastarás? (2026-12-12)
  *   investAccount        Solo menores: ¿a nombre de quién estarán tus inversiones? (2026-12-12)
  *
+ *   investPlatform, worldScope, ethicalInvesting   Solo para elegir el producto exacto (2026-12-23)
+ *
  * La fecha de nacimiento (`birthDate`) va aparte, con su propio campo de fecha (`birthDateProposal`).
  *
  * Nada se infiere: cada respuesta es un botón y produce exactamente un hecho.
@@ -24,7 +26,7 @@
 import type { MemoryProposal } from '../chat/types'
 import { isValidBirthDate, type MemoryFact, type UserProfile } from './types'
 
-export type ProfileQuestionId = 'horizon' | 'spendAtHorizon' | 'riskAttitude' | 'lossCapacity' | 'investingExperience' | 'work' | 'dependents' | 'irregularIncome' | 'adult' | 'investAccount'
+export type ProfileQuestionId = 'horizon' | 'spendAtHorizon' | 'riskAttitude' | 'lossCapacity' | 'investingExperience' | 'work' | 'dependents' | 'irregularIncome' | 'adult' | 'investAccount' | 'investPlatform' | 'worldScope' | 'ethicalInvesting'
 
 export interface ProfileOption {
   label: string
@@ -137,6 +139,37 @@ export const PROFILE_QUESTIONS: readonly ProfileQuestion[] = [
       { label: 'A nombre de mis padres o de otro adulto', fact: { kind: 'investAccount', value: 'parents' }, content: 'Sus inversiones estarán a nombre de sus padres o de otro adulto.' },
     ],
   },
+  {
+    id: 'investPlatform',
+    title: '¿Dónde vas a comprar tus inversiones?',
+    hint: 'No en todos los sitios se vende lo mismo ni cuesta igual: con esto elijo uno que puedas comprar y calculo lo que te costaría.',
+    options: [
+      { label: 'MyInvestor', fact: { kind: 'investPlatform', value: 'myinvestor' }, content: 'Compra o comprará sus inversiones en MyInvestor.' },
+      { label: 'Trade Republic', fact: { kind: 'investPlatform', value: 'trade-republic' }, content: 'Compra o comprará sus inversiones en Trade Republic.' },
+      { label: 'En mi banco de siempre', fact: { kind: 'investPlatform', value: 'bank' }, content: 'Compra o comprará sus inversiones en su banco de siempre.' },
+      { label: 'En otro bróker, solo con acciones y ETF', fact: { kind: 'investPlatform', value: 'broker' }, content: 'Compra o comprará sus inversiones en un bróker que solo tiene acciones y ETF.' },
+      { label: 'Aún no lo sé: recomiéndame', fact: { kind: 'investPlatform', value: 'undecided' }, content: 'Aún no ha decidido dónde comprar sus inversiones.' },
+    ],
+  },
+  {
+    id: 'worldScope',
+    title: 'Cuando inviertas en todo el mundo, ¿quieres también países emergentes?',
+    hint: 'Son países como China, India o Brasil: más o menos una décima parte de la bolsa mundial. Reparten más, pero se mueven más.',
+    options: [
+      { label: 'Sí, el mundo entero', fact: { kind: 'worldScope', value: 'whole' }, content: 'Quiere que su inversión mundial incluya países emergentes.' },
+      { label: 'No, solo países desarrollados', fact: { kind: 'worldScope', value: 'developed' }, content: 'Prefiere que su inversión mundial tenga solo países desarrollados.' },
+      { label: 'Me da igual: lo que salga mejor', fact: { kind: 'worldScope', value: 'any' }, content: 'Le da igual si su inversión mundial incluye países emergentes.' },
+    ],
+  },
+  {
+    id: 'ethicalInvesting',
+    title: '¿Quieres evitar sectores como armas o tabaco?',
+    hint: 'Hay fondos que los dejan fuera. Suelen costar algo más.',
+    options: [
+      { label: 'Sí, prefiero evitarlos', fact: { kind: 'ethicalInvesting', value: true }, content: 'Prefiere no invertir en sectores como armas o tabaco.' },
+      { label: 'No hace falta', fact: { kind: 'ethicalInvesting', value: false }, content: 'No necesita evitar ningún sector al invertir.' },
+    ],
+  },
 ]
 
 /** Las preguntas que tocan: la de menores, solo si no eres mayor de edad. */
@@ -207,7 +240,7 @@ export function profileProposals(answers: ProfileAnswers, current: ProfileAnswer
     return [
       {
         content: option.content,
-        category: q.id === 'horizon' || q.id === 'spendAtHorizon' || q.id === 'riskAttitude' || q.id === 'lossCapacity' ? ('preference' as const) : ('context' as const),
+        category: q.id === 'horizon' || q.id === 'spendAtHorizon' || q.id === 'riskAttitude' || q.id === 'lossCapacity' || q.id === 'worldScope' || q.id === 'ethicalInvesting' ? ('preference' as const) : ('context' as const),
         importance: 'high' as const,
         confidence: 1,
         replacesId: null,

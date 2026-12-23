@@ -16,6 +16,7 @@
  * percentiles 10 y 90 de `PATHS` recorridos simulados con semilla fija: el mismo dato da siempre el mismo resultado.
  * Sin impuestos. Pura y determinista; no usa la IA ni el mercado.
  */
+import type { ChoiceContext } from '../guide/choose'
 import { SCENARIO_ASSUMPTIONS, type GrowthAssumption, type ScenarioResult } from '../guide/scenarios'
 import type { AxisDecision } from '../types'
 import { DEBT_CHEAP_PCT, DEBT_EXPENSIVE_PCT } from '../../finance/debts'
@@ -111,6 +112,8 @@ export interface DecadePlan {
   /** Objetivos con fecha que no llegan enteros. */
   goalsShort: Array<{ name: string; missingCents: number }>
   assumedStages: boolean
+  /** Tus datos para elegir el producto de cada etapa. */
+  choice?: ChoiceContext
   hasDebts: boolean
   /** Con tu plazo de menos de 2 años no se invierte hasta esta fecha. */
   waitUntil: string | null
@@ -600,6 +603,7 @@ export function buildDecadePlan(plan: AllocationPlan, decision: AxisDecision, se
   })
   return {
     status: 'ready',
+    ...(plan.choice ? { choice: plan.choice } : {}),
     phases,
     years,
     series,

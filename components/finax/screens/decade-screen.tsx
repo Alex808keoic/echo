@@ -20,7 +20,7 @@ import { DecadeExtrasForm, DecadeStageForm } from '../forms/decade-stage-form'
 import { ChevronDown } from '../icons'
 import { ScreenLoading } from '../loading'
 import { SubPageHeader } from '../page-header'
-import { PickBox, PicksFootnote, ProductLine } from '../product-pick'
+import { CompanionLine, PickBox, PicksFootnote, ProductLine } from '../product-pick'
 import { useSheet } from '../sheet'
 import type { ScreenProps } from './types'
 
@@ -84,6 +84,7 @@ export function DecadeScreen({ overview, onNavigate, onBack }: ScreenProps) {
 
       {decade.phases.map((p, i) => (
         <PhaseCard
+          choice={decade.choice}
           key={p.id}
           phase={p}
           prev={decade.phases[i - 1] ?? null}
@@ -152,11 +153,11 @@ function Summary({ plan, active, onActive }: { plan: DecadePlan; active: number 
   )
 }
 
-function PhaseCard({ phase: p, prev, index, extraCents, onEdit }: { phase: DecadePhase; prev: DecadePhase | null; index: number; extraCents: number; onEdit: () => void }) {
-  const picks = phasePicks(p)
+function PhaseCard({ phase: p, prev, index, extraCents, choice, onEdit }: { choice: DecadePlan['choice']; phase: DecadePhase; prev: DecadePhase | null; index: number; extraCents: number; onEdit: () => void }) {
+  const picks = phasePicks(p, choice)
   const lump = lumpLine(p)
   const names = (list: typeof picks) => list.map((x) => x.pick.main.name).join(' y ')
-  const samePicks = prev !== null && picks.length > 0 && names(phasePicks(prev)) === names(picks)
+  const samePicks = prev !== null && picks.length > 0 && names(phasePicks(prev, choice)) === names(picks)
   return (
     <FinancialCard className="space-y-3">
       <div className="flex gap-3">
@@ -217,6 +218,7 @@ function PhaseCard({ phase: p, prev, index, extraCents, onEdit }: { phase: Decad
                 <span className="whitespace-nowrap tabular-nums">{money(x.cents)}/mes</span>
               </p>
               <ProductLine product={x.pick.main} strong />
+              {x.pick.companion && <CompanionLine companion={x.pick.companion} />}
             </div>
           ))}
           <PicksFootnote products={picks.map((x) => x.pick.main)} />

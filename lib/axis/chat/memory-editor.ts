@@ -185,7 +185,13 @@ export function memoryUsage(fact: MemoryFact | undefined, planIgnored = false, p
     case 'spendAtHorizon':
       return 'En tu plan decide el plazo de lo que inviertes: si gastarás solo una parte cuando llegue la fecha, esa parte va a un objetivo con fecha y lo demás se invierte a largo plazo. Se cambia desde «Tu perfil».'
     case 'investAccount':
-      return 'AXIS no lo usa para decidir importes: solo cambia lo que te explica al invertir siendo menor (de quién es el dinero y qué pasa a los 18). Se cambia desde «Tu perfil».'
+      return 'AXIS no lo usa para decidir importes: cambia lo que te explica al invertir siendo menor (de quién es el dinero y qué pasa a los 18) y las condiciones de la cuenta al elegir el producto. Se cambia desde «Tu perfil».'
+    case 'investPlatform':
+      return 'AXIS no lo usa para decidir importes: elige entre los productos que puedes comprar ahí y calcula lo que te costaría cada uno. Se cambia desde «Tu perfil».'
+    case 'worldScope':
+      return 'AXIS no lo usa para decidir importes: elige un fondo mundial con o sin países emergentes. Se cambia desde «Tu perfil».'
+    case 'ethicalInvesting':
+      return 'AXIS no lo usa para decidir importes: si quieres evitar sectores como armas o tabaco, elige un producto mundial que los deja fuera. Se cambia desde «Tu perfil».'
   }
 }
 

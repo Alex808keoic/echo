@@ -12,6 +12,18 @@
 
 ---
 
+## El producto exacto, comparando con tus datos (2026-12-23, rama `finax-inversion-precisa`)
+
+Antes, el fondo mundial y el de bonos eran siempre los mismos. Ahora `guide/choose.ts` descarta los que no se pueden comprar o no se quieren y ordena los demás por coste real (comisión + compras, con las aportaciones del plan) más unas pegas (`PENALTY`, criterio de Finax).
+
+- **Datos nuevos del perfil**: `investPlatform`, `worldScope` y `ethicalInvesting`. Solo eligen producto; nunca cambian importes. `investAccount` cuenta también (cuenta infantil de Trade Republic).
+- **Cómo llega**: `buildAllocationPlan` añade `plan.choice` (`plan/choice.ts`); lo usan el plan, la lista del mes, la guía, el plan a 10 años y el chat. Sin `choice`, la elección general de siempre.
+- **`ProductPick.fit`**: motivos, dónde comprarlo, comparación y qué falta por responder. `companion`: segundo fondo (emergentes, 10 %). Para textos, `fullWhy` y `productLine`.
+- **Fuentes**: fichas de justETF y Finect; condiciones de MyInvestor y Trade Republic, de comparadores de finales de 2026 (sus webs bloquean la lectura). Revisarlas y cambiar `PLATFORMS_CHECKED`: la app avisa a los 90 días.
+- **No cambia**: la mezcla del plan, el fondo mixto de los importes pequeños y la parte arriesgada siguen con sus reglas.
+
+---
+
 ## Tu plan a 10 años (2026-12-23, rama `finax-plan-10-anos`)
 
 Pantalla `decada` (desde «Tu plan» y Herramientas): qué hacer con el dinero en cada etapa de los próximos 10 años.

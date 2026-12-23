@@ -46,6 +46,14 @@ export type SpendAtHorizon = (typeof SPEND_AT_HORIZON)[number]
 export const INVEST_ACCOUNTS = ['own', 'parents'] as const
 export type InvestAccount = (typeof INVEST_ACCOUNTS)[number]
 
+/** Dónde comprará sus inversiones (2026-12-23): decide qué productos puede comprar y cuánto cuesta cada compra. */
+export const INVEST_PLATFORMS = ['myinvestor', 'trade-republic', 'bank', 'broker', 'undecided'] as const
+export type InvestPlatform = (typeof INVEST_PLATFORMS)[number]
+
+/** Qué bolsa mundial quiere: con países emergentes, solo desarrollados o la que salga mejor. */
+export const WORLD_SCOPES = ['whole', 'developed', 'any'] as const
+export type WorldScope = (typeof WORLD_SCOPES)[number]
+
 /** Fecha de nacimiento: de 1900 a hoy, `YYYY-MM-DD`. */
 const BIRTH_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/
 export function isValidBirthDate(v: unknown): v is string {
@@ -57,7 +65,7 @@ export function isValidBirthDate(v: unknown): v is string {
   return y >= 1900 && date.getUTCFullYear() === y && date.getUTCMonth() === mo - 1 && date.getUTCDate() === d && v <= new Date().toISOString().slice(0, 10)
 }
 
-export const MEMORY_FACT_KINDS = ['horizon', 'riskAttitude', 'minLiquidity', 'irregularIncome', 'priorities', 'recurringIncome', 'adult', 'work', 'dependents', 'investingExperience', 'lossCapacity', 'birthDate', 'spendAtHorizon', 'investAccount'] as const
+export const MEMORY_FACT_KINDS = ['horizon', 'riskAttitude', 'minLiquidity', 'irregularIncome', 'priorities', 'recurringIncome', 'adult', 'work', 'dependents', 'investingExperience', 'lossCapacity', 'birthDate', 'spendAtHorizon', 'investAccount', 'investPlatform', 'worldScope', 'ethicalInvesting'] as const
 export type MemoryFactKind = (typeof MEMORY_FACT_KINDS)[number]
 
 /**
@@ -102,6 +110,10 @@ export type MemoryFact =
   | { kind: 'birthDate'; value: string }
   | { kind: 'spendAtHorizon'; value: SpendAtHorizon }
   | { kind: 'investAccount'; value: InvestAccount }
+  /** Las tres siguientes (2026-12-23) solo eligen el producto exacto (`guide/choose.ts`); nunca cambian importes. */
+  | { kind: 'investPlatform'; value: InvestPlatform }
+  | { kind: 'worldScope'; value: WorldScope }
+  | { kind: 'ethicalInvesting'; value: boolean }
 
 /**
  * Un ingreso recurrente del perfil. Es una PREVISIÓN declarada por el usuario:
@@ -131,6 +143,9 @@ export type ProfileField =
   | 'birthDate'
   | 'spendAtHorizon'
   | 'investAccount'
+  | 'investPlatform'
+  | 'worldScope'
+  | 'ethicalInvesting'
 
 export interface ProfileConflict {
   kind: MemoryFactKind
@@ -159,6 +174,9 @@ export interface UserProfile {
   birthDate?: string
   spendAtHorizon?: SpendAtHorizon
   investAccount?: InvestAccount
+  investPlatform?: InvestPlatform
+  worldScope?: WorldScope
+  ethicalInvesting?: boolean
   /** Trazabilidad: id de la memoria que aporta cada campo (los ingresos recurrentes la llevan en cada elemento). */
   sources: Partial<Record<ProfileField, string>>
   conflicts: ProfileConflict[]
@@ -236,6 +254,7 @@ export function isValidMemoryFact(v: unknown): v is MemoryFact {
     case 'irregularIncome':
     case 'adult':
     case 'dependents':
+    case 'ethicalInvesting':
       return keys.join() === 'kind,value' && typeof v.value === 'boolean'
     case 'work':
       return keys.join() === 'kind,value' && WORK_SITUATIONS.includes(v.value as WorkSituation)
@@ -249,6 +268,10 @@ export function isValidMemoryFact(v: unknown): v is MemoryFact {
       return keys.join() === 'kind,value' && SPEND_AT_HORIZON.includes(v.value as SpendAtHorizon)
     case 'investAccount':
       return keys.join() === 'kind,value' && INVEST_ACCOUNTS.includes(v.value as InvestAccount)
+    case 'investPlatform':
+      return keys.join() === 'kind,value' && INVEST_PLATFORMS.includes(v.value as InvestPlatform)
+    case 'worldScope':
+      return keys.join() === 'kind,value' && WORLD_SCOPES.includes(v.value as WorldScope)
     case 'priorities': {
       if (keys.join() !== 'kind,objectiveIds' || !Array.isArray(v.objectiveIds)) return false
       const ids = v.objectiveIds
@@ -269,5 +292,5 @@ export function isValidMemoryFact(v: unknown): v is MemoryFact {
 }
 
 export function isEmptyProfile(p: UserProfile): boolean {
-  return p.horizon === undefined && p.riskAttitude === undefined && p.minLiquidityCents === undefined && p.irregularIncome === undefined && p.priorities === undefined && p.recurringIncomes === undefined && p.adult === undefined && p.work === undefined && p.dependents === undefined && p.investingExperience === undefined && p.lossCapacity === undefined && p.birthDate === undefined && p.spendAtHorizon === undefined && p.investAccount === undefined && Object.keys(p.sources).length === 0 && p.conflicts.length === 0
+  return p.horizon === undefined && p.riskAttitude === undefined && p.minLiquidityCents === undefined && p.irregularIncome === undefined && p.priorities === undefined && p.recurringIncomes === undefined && p.adult === undefined && p.work === undefined && p.dependents === undefined && p.investingExperience === undefined && p.lossCapacity === undefined && p.birthDate === undefined && p.spendAtHorizon === undefined && p.investAccount === undefined && p.investPlatform === undefined && p.worldScope === undefined && p.ethicalInvesting === undefined && Object.keys(p.sources).length === 0 && p.conflicts.length === 0
 }

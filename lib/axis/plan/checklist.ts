@@ -9,7 +9,8 @@ import type { ObjectiveContext } from '../types'
 import { CUSHION_OBJECTIVE_NAME, EXTRAS_MIN_CENTS, type AllocationPlan } from './allocation'
 import { isSmallSplit, type MixPart, type SleeveKey } from './mix'
 import type { DataIssue } from './data-checks'
-import { productFacts, sleevePick, stepPicks, type MixPick } from '../guide/picks'
+import type { ChoiceContext } from '../guide/choose'
+import { productLine, sleevePick, stepPicks, type MixPick } from '../guide/picks'
 
 /**
  * Adónde lleva tocar un paso (2026-12-11): a los datos concretos que hay que revisar, no a una pantalla genérica
@@ -63,8 +64,6 @@ function dataIssueItem(issue: DataIssue): ChecklistItem {
       }
   }
 }
-/** «Vanguard… (ETF · ISIN … · 0,25 % al año)» */
-const productLine = (p: MixPick['pick']) => `${p.main.name} (${productFacts(p.main)})`
 const lower = (s: string) => `${s.charAt(0).toLowerCase()}${s.slice(1)}`
 
 /**
@@ -96,9 +95,9 @@ function togetherItems(idPrefix: string, lead: string, mix: readonly MixPart[], 
 }
 
 /** El importe para apuntarlo en Inversiones y el producto que elegiría AXIS. */
-function investing(p: MixPart, longHorizon: boolean): Pick<ChecklistItem, 'invest' | 'product'> {
-  const choice = sleevePick(p.key, longHorizon)
-  return { invest: { sleeve: p.key, cents: p.cents, name: choice.main.name }, product: productLine(choice) }
+function investing(p: MixPart, longHorizon: boolean, choice?: ChoiceContext): Pick<ChecklistItem, 'invest' | 'product'> {
+  const picked = sleevePick(p.key, longHorizon, choice)
+  return { invest: { sleeve: p.key, cents: p.cents, name: picked.main.name }, product: productLine(picked) }
 }
 
 export function monthChecklist(plan: AllocationPlan, objectives: readonly ObjectiveContext[]): ChecklistItem[] {
@@ -147,7 +146,7 @@ export function monthChecklist(plan: AllocationPlan, objectives: readonly Object
           break
         }
         for (const p of s.mix)
-          if (p.cents > 0) items.push({ id: `invest:${p.key}`, text: `Invierte ${eur(p.cents)} en ${p.key === 'risky' ? 'la ' : ''}${lower(p.label)}`, ...investing(p, !s.mediumHorizon) })
+          if (p.cents > 0) items.push({ id: `invest:${p.key}`, text: `Invierte ${eur(p.cents)} en ${p.key === 'risky' ? 'la ' : ''}${lower(p.label)}`, ...investing(p, !s.mediumHorizon, plan.choice) })
         break
       case 'rest-to-objectives':
         items.push({ id: s.kind, text: s.noObjectives ? `Deja ${eur(s.monthlyCents)} en tu cuenta` : `Deja ${eur(s.monthlyCents)} en tu cuenta para tus objetivos` })
@@ -155,7 +154,7 @@ export function monthChecklist(plan: AllocationPlan, objectives: readonly Object
       case 'idle-money':
         if (s.boost) {
           for (const p of s.boost.mix)
-            if (p.cents > 0) items.push({ id: `idle-now:${p.key}`, text: `Invierte ya ${eur(p.cents)} de tu dinero sin destino en ${p.key === 'risky' ? 'la ' : ''}${lower(p.label)} (la bolsa ha caído)`, ...investing(p, !s.mediumHorizon) })
+            if (p.cents > 0) items.push({ id: `idle-now:${p.key}`, text: `Invierte ya ${eur(p.cents)} de tu dinero sin destino en ${p.key === 'risky' ? 'la ' : ''}${lower(p.label)} (la bolsa ha caído)`, ...investing(p, !s.mediumHorizon, plan.choice) })
           break
         }
         items.push({
@@ -172,7 +171,7 @@ export function monthChecklist(plan: AllocationPlan, objectives: readonly Object
         }
         for (const p of s.mix)
           if (p.cents > 0)
-            items.push({ id: `goal-invest:${p.key}`, text: `Para ${s.objectiveIds.map((id) => `«${name(id)}»`).join(', ')}, invierte ${eur(p.cents)} en ${lower(p.label)}`, ...investing(p, !s.mediumHorizon) })
+            items.push({ id: `goal-invest:${p.key}`, text: `Para ${s.objectiveIds.map((id) => `«${name(id)}»`).join(', ')}, invierte ${eur(p.cents)} en ${lower(p.label)}`, ...investing(p, !s.mediumHorizon, plan.choice) })
         break
       case 'move-goal-to-safe':
         items.push({
