@@ -51,6 +51,7 @@ import { validateImportedMemories } from '../axis/chat/memory'
 import type { UserMemory } from '../axis/chat/types'
 import { isEcosystemSharing } from '../ecosystem/sharing'
 import type { PlanChecksEntry } from './plan-checks'
+import { isDecadeSettings } from '../axis/plan/decade-stages'
 
 export const BACKUP_FORMAT = 'finax-backup'
 export const BACKUP_VERSION = 5
@@ -268,7 +269,9 @@ function isConfig(v: unknown): v is AppConfig {
     (v.initialCashCents === undefined || (isInt(v.initialCashCents) && v.initialCashCents >= 0)) &&
     isInt(v.configuredAt) &&
     isInt(v.updatedAt) &&
-    (v.ecosystem === undefined || isEcosystemSharing(v.ecosystem))
+    (v.ecosystem === undefined || isEcosystemSharing(v.ecosystem)) &&
+    // «Tu plan a 10 años» (2026-12-23): opcional, sin subir de versión.
+    (v.decade === undefined || isDecadeSettings(v.decade))
   )
 }
 

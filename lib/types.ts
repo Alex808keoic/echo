@@ -5,6 +5,7 @@
  * en hora local y sin componente horario (D-18).
  */
 import type { EcosystemSharing } from './ecosystem/sharing'
+import type { DecadeSettings } from './axis/plan/decade-stages'
 
 /* ------------------------------ Movimientos ------------------------------ */
 
@@ -441,6 +442,8 @@ export interface AppConfig {
   demo?: boolean
   /** Lo que se comparte con la app AXIS del ecosistema. Ausente: nada. */
   ecosystem?: EcosystemSharing
+  /** «Tu plan a 10 años»: las etapas y los extras que has cambiado. Ausente: las propuestas. */
+  decade?: DecadeSettings
   configuredAt: number
   updatedAt: number
 }

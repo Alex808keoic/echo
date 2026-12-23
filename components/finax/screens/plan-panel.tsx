@@ -25,6 +25,7 @@ import { PickBody, PickBox, PicksFootnote } from '../product-pick'
 import type { ScreenProps } from './types'
 import { useState, type ReactNode } from 'react'
 import { FilterTabs } from '../filter-tabs'
+import { Row, RowGroup } from '../row-list'
 import { projectWealth, PROJECTION_YEARS, type ProjectionYears } from '@/lib/axis/plan/projection'
 import { inflationFrom, inflationPhrase } from '@/lib/axis/plan/inflation'
 import type { FinancialContext } from '@/lib/axis/types'
@@ -156,6 +157,9 @@ export function PlanPanel({ overview, onNavigate }: Pick<ScreenProps, 'overview'
         {checklist && checklist.items.length > 0 && <MonthChecklist checklist={checklist} overview={overview} memories={memories} onNavigate={onNavigate} />}
         {checklist && !checklist.checkedIn && <MonthCheckIn checklist={checklist} memories={memories} onSimulate={() => onNavigate('simulador')} />}
         {market.signals.length > 0 && <MarketSignalsCard signals={market.signals} onDebts={() => onNavigate('deudas')} />}
+        <RowGroup title="Y después">
+          <Row title="Tu plan a 10 años" description="Qué hacer en cada etapa: cuánto invertir, cuándo bajar y cuánto tendrías." onClick={() => onNavigate('decada')} />
+        </RowGroup>
       </section>
 
       <section aria-label="Paso a paso" className="space-y-3">

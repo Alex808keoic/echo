@@ -12,6 +12,18 @@
 
 ---
 
+## Tu plan a 10 años (2026-12-23, rama `finax-plan-10-anos`)
+
+Pantalla `decada` (desde «Tu plan» y Herramientas): qué hacer con el dinero en cada etapa de los próximos 10 años.
+
+- **Etapas** (`plan/decade-stages.ts`): «Ahora» sale siempre de los datos. A un menor o estudiante se le proponen estudios, primer trabajo e independizarse; a los demás, ninguna. Son supuestos editables, dichos en pantalla. Una etapa cuya fecha ya pasó desaparece: mandan los datos.
+- **Modelo** (`plan/decade.ts`): las reglas de `buildAllocationPlan` mes a mes durante 120 meses. El primer mes tiene que coincidir con «Tu plan» (hay test). La fianza y el colchón mayor se apartan desde 36 meses antes.
+- **Cifras**: euros de hoy, inflación del 2 % (no el IPC del mes), comisión del 0,2 %, sin impuestos. «Si va mal / bien» son los percentiles 10 y 90 de 400 recorridos con semilla fija; no incluyen cambios en los ingresos.
+- **Guardado**: `AppConfig.decade` (`setDecadeSettings`), dentro de la copia y la nube, sin subir de versión.
+- **Límites**: el chat no conoce este plan; la parte arriesgada no recibe dinero nuevo; al acabar una deuda no se descuenta su cuota del gasto.
+
+---
+
 ## El producto exacto de cada tipo (2026-12-15)
 
 Decisión de Alex: AXIS dice **cuál** (fondo, ETF de cada país, sector o tema, empresa…), en la guía, el plan y el chat. Anula la regla «nunca productos, solo tipos» que aparece más abajo en este documento. Sigue en pie no decir cuándo comprar o vender.
