@@ -19,7 +19,9 @@ import { SimulatorScreen } from '@/components/finax/screens/simulator-screen'
 import { HypothesesScreen } from '@/components/finax/screens/hypotheses-screen'
 import { DecadeScreen } from '@/components/finax/screens/decade-screen'
 import { RecurringScreen } from '@/components/finax/screens/recurring-screen'
-import { PlusIcon } from '@/components/finax/icons'
+import { HomeIcon, MoneyIcon, MovementsIcon, PlusIcon, SettingsIcon, TargetIcon, TrendUpIcon } from '@/components/finax/icons'
+import { AxisMark } from '@/components/finax/axis-mark'
+import { DeskBar, type DeskItem } from '@/components/desk/desk-bar'
 import { SheetOutlet, SheetProvider, useSheet } from '@/components/finax/sheet'
 import { MovementForm } from '@/components/finax/forms/movement-form'
 import { FirstRunWelcome } from '@/components/finax/first-run-welcome'
@@ -41,6 +43,19 @@ function directionOf({ from, to, kind }: ScreenChange<ScreenKey>): NavDirection 
   if (isTab(from) && isTab(to)) return tabIndex(to) > tabIndex(from) ? 'right' : 'left'
   return kind === 'pop' || isTab(to) ? 'back' : 'forward'
 }
+
+type DeskKey = 'inicio' | 'dinero' | 'movimientos' | 'objetivos' | 'inversiones' | 'axis'
+
+/** La barra lateral del ordenador: las pestañas del móvil y, porque caben, objetivos e inversiones sin pasar por «Tu dinero». */
+const DESK_ITEMS: DeskItem<DeskKey>[] = [
+  { id: 'inicio', label: 'Inicio', icon: () => <HomeIcon className="h-[21px] w-[21px]" /> },
+  { id: 'dinero', label: 'Tu dinero', icon: () => <MoneyIcon className="h-[21px] w-[21px]" /> },
+  { id: 'movimientos', label: 'Movimientos', icon: () => <MovementsIcon className="h-[21px] w-[21px]" /> },
+  { id: 'objetivos', label: 'Objetivos', icon: () => <TargetIcon className="h-[21px] w-[21px]" /> },
+  { id: 'inversiones', label: 'Inversiones', icon: () => <TrendUpIcon className="h-[21px] w-[21px]" /> },
+  { id: 'axis', label: 'AXIS', icon: (on) => <AxisMark size={21} mono={!on} /> },
+]
+const isDeskKey = (screen: ScreenKey): screen is DeskKey => DESK_ITEMS.some((i) => i.id === screen)
 
 export default function Page() {
   return (
@@ -66,6 +81,9 @@ function App() {
   })
   /** Última pestaña principal de la pila: es la que se resalta en la barra. */
   const origin = screens.filter(isTab).at(-1) ?? 'inicio'
+
+  /** En la barra lateral se resalta la última de sus pantallas por la que se ha pasado. */
+  const deskActive = screen === 'ajustes' ? null : (screens.filter(isDeskKey).at(-1) ?? 'inicio')
 
   // Al volver de entrar con Google para el ecosistema AXIS, se reabre Ajustes, donde se empezó.
   useEffect(() => {
@@ -113,8 +131,18 @@ function App() {
 
   return (
     <main className="min-h-dvh w-full bg-background">
-      {/* En el ordenador, la app ocupa toda la ventana con la barra como dock abajo (PhoneFrame). */}
-      <div className="flex min-h-dvh items-center justify-center sm:p-4 lg:block lg:p-0">
+      {/* En el ordenador, la barra lateral y la app ocupando el resto de la ventana (PhoneFrame). */}
+      <DeskBar
+        app="finax"
+        logo={<img src="/logo-mark.png" alt="" width={28} height={28} />}
+        name="finax"
+        action={{ label: 'Nuevo movimiento', icon: <PlusIcon />, onClick: openNewMovement }}
+        items={DESK_ITEMS}
+        active={deskActive}
+        onSelect={navigate}
+        account={{ icon: <SettingsIcon className="h-[18px] w-[18px]" />, label: 'Ajustes', active: screen === 'ajustes', onClick: () => navigate('ajustes') }}
+      />
+      <div className="desk-main flex min-h-dvh items-center justify-center sm:p-4 lg:block lg:p-0">
         <PhoneFrame
           nav={<BottomNavigation active={origin} onChange={navigate} />}
           banner={<OfflineBadge />}
@@ -140,10 +168,10 @@ function App() {
           }
         >
           {/*
-            En el ordenador, las pestañas principales se reparten a lo ancho; el resto, en una columna cómoda de leer.
+            En el ordenador, lo que está en la barra lateral se reparte a lo ancho; el resto, en una columna cómoda de leer.
             Lleva `screen-stagger`: los bloques de cada pantalla (hijos de su raíz) aparecen escalonados.
           */}
-          <div className={`screen-stagger ${isTab(screen) ? 'lg:mx-auto lg:max-w-[1120px] lg:px-3' : 'lg:mx-auto lg:max-w-[720px]'}`}>
+          <div className={`screen-stagger ${isDeskKey(screen) ? 'lg:mx-auto lg:max-w-[1240px] 2xl:max-w-[1400px] lg:px-3 xl:px-5' : 'lg:mx-auto lg:max-w-[720px]'}`}>
           {screen === 'inicio' && <HomeScreen overview={overview} onNavigate={navigate} onBack={back} />}
           {screen === 'dinero' && <MoneyScreen overview={overview} onNavigate={navigate} onBack={back} />}
           {screen === 'movimientos' && <TransactionsScreen overview={overview} onNavigate={navigate} onBack={back} />}

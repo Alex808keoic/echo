@@ -408,7 +408,7 @@ function MonthChecklist({ checklist, overview, memories, onNavigate }: { checkli
               )}
               {item.product && !checked && <p className="ml-7 select-text break-words pb-1.5 text-[12px] font-medium leading-snug text-muted-foreground text-pretty">Elegiría: {item.product}</p>}
               {auto && !checked && (
-                <button type="button" onClick={() => open('Actualizar valores', <UpdateValuesForm positions={overview.positions} onDone={close} />)} className="tap ml-7 text-[12.5px] font-semibold text-axis-indigo underline-offset-2 hover:underline">
+                <button type="button" onClick={() => open('Actualizar valores', <UpdateValuesForm positions={overview.positions} onDone={close} />)} className="tap ml-7 pb-2 text-[12.5px] font-semibold text-axis-indigo underline-offset-2 hover:underline">
                   Actualizar valores
                 </button>
               )}

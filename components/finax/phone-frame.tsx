@@ -24,8 +24,8 @@ export type ScreenEnter = 'forward' | 'back' | 'fade'
  * Maqueta de dispositivo: marco redondeado, área de contenido con scroll
  * oculto y navegación inferior fija. A pantalla completa en móvil.
  *
- * En el ordenador (desde 1024 px) deja de ser un móvil dibujado: ocupa toda la ventana, el
- * contenido se reparte a lo ancho y la navegación flota abajo en el centro, como un dock.
+ * En el ordenador (desde 1024 px) deja de ser un móvil dibujado: ocupa la ventana junto a la
+ * barra lateral (components/desk), que lleva las pestañas y la acción principal.
  */
 export function PhoneFrame({
   children,
@@ -44,19 +44,16 @@ export function PhoneFrame({
         {banner}
         <div
           key={contentKey}
-          className={`finax-screen no-scrollbar flex-1 overflow-y-auto overflow-x-hidden sm:pt-4 lg:pb-28 lg:pt-8 ${enter ? `screen-${enter}` : ''}`}
+          className={`finax-screen no-scrollbar flex-1 overflow-y-auto overflow-x-hidden sm:pt-4 lg:pb-10 lg:pt-6 ${enter ? `screen-${enter}` : ''}`}
         >
           {children}
         </div>
         {floatingAction && (
-          <div className="finax-fab pointer-events-none absolute inset-x-0 bottom-[92px] z-10 flex justify-end px-5 lg:bottom-8 lg:px-8">
+          <div className="finax-fab pointer-events-none absolute inset-x-0 bottom-[92px] z-10 flex justify-end px-5 lg:hidden">
             <div className="pointer-events-auto">{floatingAction}</div>
           </div>
         )}
-        {/* En el ordenador, la barra flota abajo en el centro (dock), siempre por encima del contenido (globals.css). */}
-        <div className="finax-dock lg:pointer-events-none lg:absolute lg:inset-x-0 lg:bottom-6 lg:z-20 lg:flex lg:justify-center">
-          <div className="lg:pointer-events-auto lg:w-[480px]">{nav}</div>
-        </div>
+        <div className="lg:hidden">{nav}</div>
         {overlay}
       </div>
     </div>

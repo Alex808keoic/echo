@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { cn } from '@/lib/utils'
 import { ChevronLeft } from './icons'
 
 interface PageHeaderProps {
@@ -15,7 +16,7 @@ export function PageHeader({ title, subtitle, action }: PageHeaderProps) {
   return (
     <header className="flex items-start justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="text-[26px] font-extrabold leading-tight tracking-tight text-grafito text-balance">
+        <h1 className="text-[26px] lg:text-[30px] font-extrabold leading-tight tracking-tight text-grafito text-balance">
           {title}
         </h1>
         {subtitle && (
@@ -57,19 +58,21 @@ interface IconButtonProps {
   label: string
   onClick?: () => void
   variant?: 'plain' | 'circle'
+  className?: string
 }
 
 /** Botón de icono redondo usado en cabeceras (perfil, ajustes...). */
-export function IconButton({ children, label, onClick, variant = 'circle' }: IconButtonProps) {
+export function IconButton({ children, label, onClick, variant = 'circle', className }: IconButtonProps) {
   return (
     <button
       onClick={onClick}
       aria-label={label}
-      className={
+      className={cn(
         variant === 'circle'
           ? 'flex h-10 w-10 items-center justify-center rounded-full border border-border bg-card text-grafito shadow-[0_2px_8px_-6px_rgba(31,41,55,0.3)] transition-colors hover:bg-muted'
-          : '-mr-1 flex h-10 w-10 items-center justify-center rounded-full text-grafito transition-colors hover:bg-muted'
-      }
+          : '-mr-1 flex h-10 w-10 items-center justify-center rounded-full text-grafito transition-colors hover:bg-muted',
+        className,
+      )}
     >
       {children}
     </button>
@@ -91,7 +94,7 @@ export function SubPageHeader({ title, subtitle, onBack, action }: SubPageHeader
         <ChevronLeft className="h-5 w-5" />
       </IconButton>
       <div className="min-w-0 flex-1">
-        <h1 className="pt-1 text-[22px] font-extrabold leading-tight tracking-tight text-grafito text-balance">
+        <h1 className="pt-1 text-[22px] lg:pt-0.5 lg:text-[26px] font-extrabold leading-tight tracking-tight text-grafito text-balance">
           {title}
         </h1>
         {subtitle && (

@@ -83,7 +83,7 @@ export function MoneyScreen({ overview, onNavigate }: ScreenProps) {
         title="Tu dinero"
         subtitle="Lo que tienes y en qué se va"
         action={
-          <IconButton label="Ajustes" onClick={() => onNavigate('ajustes')}>
+          <IconButton label="Ajustes" className="lg:hidden" onClick={() => onNavigate('ajustes')}>
             <SettingsIcon className="h-5 w-5" />
           </IconButton>
         }

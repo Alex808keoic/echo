@@ -33,7 +33,7 @@ export function RestoreOverlay({ overview }: { overview: FinancialOverview | und
   if (!cloud.restoring) return null
 
   return (
-    <div className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-background px-8 text-center" role="status" aria-live="polite">
+    <div className="absolute inset-0 z-50 lg:fixed flex flex-col items-center justify-center gap-5 bg-background px-8 text-center" role="status" aria-live="polite">
       <span className="flex h-20 w-20 items-center justify-center rounded-[24px] bg-card shadow-[0_12px_28px_-10px_rgba(14,166,118,0.45)]">
         <img src="/logo-mark.png" alt="" aria-hidden="true" className="h-12 w-12 animate-pulse object-contain" />
       </span>

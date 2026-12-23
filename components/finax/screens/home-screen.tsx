@@ -7,7 +7,7 @@ import { useSlidingIndicator } from '../use-sliding-indicator'
 import { seriesDelta } from '@/lib/finance/patrimonio'
 import { useAllocationPlan } from '@/hooks/use-allocation-plan'
 import { useMonthReview, usePlanChecklist } from '@/hooks/use-plan-checklist'
-import { todayISO } from '@/lib/dates'
+import { formatDayHeading, todayISO } from '@/lib/dates'
 import { dueReminders } from '@/lib/reminders'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { dismissRecurringHint, getLastBackupAt, getRecurringHintDismissedAt } from '@/lib/db/meta'
@@ -24,6 +24,8 @@ import { AxisCard } from '../axis-card'
 import { AxisMark } from '../axis-mark'
 import { GoalCard } from '../goal-card'
 import { FinancialCard } from '../card'
+import { TransactionRow } from '../transaction-row'
+import { MOVEMENT_DETAIL_TITLE, MovementDetail } from '../forms/movement-detail'
 import { EmptyState } from '../empty-state'
 import { Button } from '../button'
 import { ScreenLoading } from '../loading'
@@ -207,6 +209,8 @@ export function HomeScreen({ overview, onNavigate }: ScreenProps) {
     </div>
   )
 
+  const recent = overview.movements.slice(0, 5)
+
   const income = formatCents(overview.today.incomeCents, true)
   const expense = formatCents(-overview.today.expenseCents, true)
 
@@ -260,15 +264,12 @@ export function HomeScreen({ overview, onNavigate }: ScreenProps) {
         Ordenador: un panel. Arriba lo que más importa (cuánto tienes y su evolución, y tu plan
         del mes); debajo, tres cifras del mismo tamaño; los avisos, al lado del plan.
       */}
-      <div className="hidden px-4 pb-6 lg:block">
+      <div className="hidden px-5 pb-6 pt-3 lg:block">
         <div className="flex items-center justify-between">
-          <Wordmark />
-          <div className="flex items-center gap-3">
-            {overview.config?.demo && (
-              <span className="rounded-full bg-axis-soft px-3 py-1.5 text-[12px] font-semibold text-axis-indigo">Datos de demostración</span>
-            )}
-            {settings}
-          </div>
+          <h1 className="text-[30px] font-extrabold leading-tight tracking-tight text-grafito">Inicio</h1>
+          {overview.config?.demo && (
+            <span className="rounded-full bg-axis-soft px-3 py-1.5 text-[12px] font-semibold text-axis-indigo">Datos de demostración</span>
+          )}
         </div>
 
         <div className="mt-6 grid grid-cols-12 gap-5">
@@ -333,6 +334,23 @@ export function HomeScreen({ overview, onNavigate }: ScreenProps) {
             <DeskTile label="Ingresos de hoy" value={income} tone="text-finax-dark" />
             <DeskTile label="Gastos de hoy" value={expense} tone="text-negative" />
           </div>
+
+          {/* Lo último apuntado, sin salir de Inicio: en el móvil se ve en Movimientos. */}
+          {recent.length > 0 && (
+            <FinancialCard className="col-span-12 px-6">
+              <SectionHeader title="Últimos movimientos" actionLabel="Ver todos" onAction={() => onNavigate('movimientos')} />
+              {recent.map((m) => (
+                <div key={m.id} className="grid grid-cols-[minmax(0,1fr)_112px] items-center gap-4">
+                  <TransactionRow
+                    movement={m}
+                    fixedName={fixed?.recurring.find((r) => r.id === m.recurringId)?.name}
+                    onClick={() => open(MOVEMENT_DETAIL_TITLE, <MovementDetail movement={m} onDone={close} />)}
+                  />
+                  <span className="text-right text-[13px] font-medium text-muted-foreground">{formatDayHeading(m.date).replace(/ \d{4}$/, '')}</span>
+                </div>
+              ))}
+            </FinancialCard>
+          )}
 
           {fixedHint && <div className="col-span-12">{fixedHint}</div>}
         </div>

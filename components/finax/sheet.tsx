@@ -100,7 +100,7 @@ export function SheetOutlet() {
   if (!sheet || !close) return null
   return (
     // En el ordenador, la hoja inferior pasa a ventana centrada.
-    <div ref={layerRef} className="absolute inset-0 z-30 flex flex-col justify-end lg:items-center lg:justify-center lg:p-8">
+    <div ref={layerRef} className="absolute inset-0 z-30 lg:fixed flex flex-col justify-end lg:items-center lg:justify-center lg:p-8">
       {/* Tocar fuera cierra; no es un control más para el teclado ni el lector (ya están la X y Escape). */}
       <button type="button" tabIndex={-1} aria-hidden="true" onClick={close} className="fade-in absolute inset-0 bg-grafito/35 backdrop-blur-[2px]" />
       <div

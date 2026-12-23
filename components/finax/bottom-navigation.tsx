@@ -40,10 +40,10 @@ interface BottomNavigationProps {
 export function BottomNavigation({ active, onChange }: BottomNavigationProps) {
   const index = tabIndex(active)
   return (
-    // En el ordenador, la misma barra como pastilla flotante (dock, ver PhoneFrame).
+    // Solo en el móvil: en el ordenador las pestañas están en la barra lateral (app/page.tsx).
     <nav
       aria-label="Navegación principal"
-      className="border-t border-border bg-card/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur lg:rounded-full lg:border lg:px-4 lg:pb-2.5 lg:shadow-[0_16px_40px_-16px_rgba(31,41,55,0.35)]"
+      className="border-t border-border bg-card/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur"
     >
       <div className="relative flex items-stretch justify-between">
         {/* Pastilla que se desliza hasta la pestaña activa, detrás de su icono. */}

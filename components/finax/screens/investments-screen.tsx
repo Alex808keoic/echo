@@ -65,7 +65,7 @@ export function InvestmentsScreen({ overview, onNavigate, onBack }: ScreenProps)
           action={<Button onClick={openNew}>Añadir inversión</Button>}
         />
       ) : (
-        <>
+        <div className="desk-flow space-y-6">
           <FinancialCard>
             <p className="text-[13px] font-medium text-muted-foreground">Patrimonio invertido</p>
             <p className="mt-1 text-[32px] font-extrabold leading-none tracking-tight text-grafito tabular-nums">
@@ -173,7 +173,7 @@ export function InvestmentsScreen({ overview, onNavigate, onBack }: ScreenProps)
               </div>
             </FinancialCard>
           </section>
-        </>
+        </div>
       )}
     </div>
   )

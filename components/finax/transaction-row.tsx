@@ -32,7 +32,7 @@ export function TransactionRow({ movement, fixedName, pendingCents, onClick }: T
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full items-center gap-3.5 py-3 text-left transition-opacity duration-150 active:opacity-60"
+      className="flex w-full items-center gap-3.5 py-3 text-left transition-opacity duration-150 active:opacity-60 lg:-mx-3 lg:w-[calc(100%+1.5rem)] lg:rounded-2xl lg:px-3 lg:py-2.5 lg:transition-colors lg:hover:bg-muted/70"
     >
       <span
         className={cn(
@@ -52,7 +52,7 @@ export function TransactionRow({ movement, fixedName, pendingCents, onClick }: T
         <p className={cn('text-[14px] font-bold tabular-nums', isIncome ? 'text-finax-dark' : 'text-negative')}>
           {formatCents(isIncome ? movement.amountCents : -movement.amountCents, true)}
         </p>
-        <p className="mt-0.5 text-[11px] font-medium text-muted-foreground tabular-nums">
+        <p className="mt-0.5 text-[11px] font-medium text-muted-foreground tabular-nums lg:hidden">
           {formatShortDate(movement.date)}
         </p>
       </div>

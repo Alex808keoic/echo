@@ -301,7 +301,7 @@ export function AxisScreen({ overview, onNavigate }: ScreenProps) {
             <h1 className="text-[22px] font-extrabold leading-tight tracking-tight text-grafito">{greeting()}</h1>
             <p className="text-[12px] font-semibold text-muted-foreground">AXIS · tu consultor financiero</p>
           </div>
-          <IconButton label="Ajustes" onClick={() => onNavigate('ajustes')}>
+          <IconButton label="Ajustes" className="lg:hidden" onClick={() => onNavigate('ajustes')}>
             <SettingsIcon className="h-5 w-5" />
           </IconButton>
         </div>

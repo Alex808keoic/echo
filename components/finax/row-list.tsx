@@ -26,7 +26,7 @@ export function Row({ title, description, onClick, tone = 'default', disabled }:
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="flex w-full items-center gap-3 px-5 py-3.5 text-left disabled:opacity-50"
+      className="flex w-full items-center gap-3 px-5 py-3.5 text-left transition-colors hover:bg-muted/50 disabled:opacity-50"
     >
       {content}
       <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" />

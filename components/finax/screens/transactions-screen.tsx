@@ -71,20 +71,20 @@ export function TransactionsScreen({ overview, onNavigate }: ScreenProps) {
   const hasAny = overview.movements.length > 0
 
   return (
-    // En el ordenador: herramientas y filtros a la izquierda y la lista a la derecha.
-    <div className="space-y-5 px-5 pb-24 pt-3 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start lg:gap-x-8 lg:space-y-0">
+    // En el ordenador: la lista, como un extracto, a la izquierda; filtros y herramientas a la derecha, siempre a la vista.
+    <div className="space-y-5 px-5 pb-24 pt-3 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] lg:items-start lg:gap-x-6 lg:space-y-0">
       <div className="lg:col-span-2 lg:mb-5">
         <PageHeader
           title="Movimientos"
           action={
-            <IconButton label="Ajustes" onClick={() => onNavigate('ajustes')}>
+            <IconButton label="Ajustes" className="lg:hidden" onClick={() => onNavigate('ajustes')}>
               <SettingsIcon className="h-5 w-5" />
             </IconButton>
           }
         />
       </div>
 
-      <div className="space-y-5">
+      <div className="space-y-5 lg:sticky lg:top-0 lg:col-start-2 lg:row-start-2">
       {fixed && <RecurringPending pending={fixed.pending} onSeeAll={() => onNavigate('fijos')} />}
 
       <button
@@ -157,7 +157,7 @@ export function TransactionsScreen({ overview, onNavigate }: ScreenProps) {
       )}
       </div>
 
-      <div>
+      <div className="lg:col-start-1 lg:row-start-2">
       {groups.length === 0 ? (
         hasAny ? (
           <EmptyState
@@ -178,14 +178,14 @@ export function TransactionsScreen({ overview, onNavigate }: ScreenProps) {
         )
       ) : (
         // key = filtro: al cambiar Todos/Ingresos/Gastos la lista entra con suavidad (al buscar, no).
-        <div key={filter} className="content-swap space-y-5">
+        <div key={filter} className="content-swap space-y-5 lg:space-y-0 lg:divide-y lg:divide-border lg:overflow-hidden lg:rounded-3xl lg:border lg:border-border lg:bg-card">
           {groups.map((group) => (
-            <section key={group.date}>
-              <h2 className="mb-2 text-[13px] font-bold text-muted-foreground">
+            <section key={group.date} className="lg:grid lg:grid-cols-[112px_minmax(0,1fr)] lg:gap-x-4 lg:px-6 lg:py-2">
+              <h2 className="mb-2 text-[13px] font-bold text-muted-foreground lg:mb-0 lg:pt-[22px]">
                 {formatDayHeading(group.date)}
               </h2>
-              <FinancialCard padded={false} className="px-4">
-                <div className="divide-y divide-border">
+              <FinancialCard padded={false} className="px-4 lg:rounded-none lg:border-0 lg:bg-transparent lg:px-0 lg:shadow-none">
+                <div className="divide-y divide-border lg:divide-y-0">
                   {group.items.map((m) => (
                     <TransactionRow
                       key={m.id}
