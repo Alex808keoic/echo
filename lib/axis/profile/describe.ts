@@ -3,12 +3,26 @@
  * al aceptar una memoria con `fact`, porque es lo que cambiará las decisiones.
  */
 import { formatCents } from '../../money'
-import type { Horizon, InvestAccount, InvestingExperience, MemoryFact, RecurringIncomeFrequency, RiskAttitude, SpendAtHorizon, WorkSituation } from './types'
+import type { Horizon, InvestAccount, InvestPlatform, WorldScope, InvestingExperience, MemoryFact, RecurringIncomeFrequency, RiskAttitude, SpendAtHorizon, WorkSituation } from './types'
 
 const SPEND_LABEL: Record<SpendAtHorizon, string> = {
   most: 'gastará casi todo cuando llegue la fecha',
   part: 'gastará una parte cuando llegue la fecha; el resto seguirá invertido',
   little: 'no gastará casi nada cuando llegue la fecha: es para seguir creciendo',
+}
+
+const PLATFORM_LABEL: Record<InvestPlatform, string> = {
+  myinvestor: 'en MyInvestor',
+  'trade-republic': 'en Trade Republic',
+  bank: 'en su banco',
+  broker: 'en otro bróker',
+  undecided: 'aún sin decidir dónde',
+}
+
+const SCOPE_LABEL: Record<WorldScope, string> = {
+  whole: 'con países emergentes',
+  developed: 'solo países desarrollados',
+  any: 'la opción que mejor salga',
 }
 
 const ACCOUNT_LABEL: Record<InvestAccount, string> = {
@@ -82,5 +96,11 @@ export function describeFact(fact: MemoryFact, objectiveName: (id: string) => st
       return `Al llegar la fecha: ${SPEND_LABEL[fact.value]}`
     case 'investAccount':
       return `Sus inversiones, ${ACCOUNT_LABEL[fact.value]}`
+    case 'investPlatform':
+      return `Invertirá ${PLATFORM_LABEL[fact.value]}`
+    case 'worldScope':
+      return `Bolsa mundial: ${SCOPE_LABEL[fact.value]}`
+    case 'ethicalInvesting':
+      return fact.value ? 'Quiere evitar sectores como armas o tabaco' : 'No descarta sectores al invertir'
   }
 }

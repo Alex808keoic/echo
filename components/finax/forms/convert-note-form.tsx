@@ -36,6 +36,9 @@ const KIND_LABELS: Record<ConversionKind, string> = {
   investingExperience: 'Experiencia',
   lossCapacity: 'Pérdidas',
   investAccount: 'A nombre de quién',
+  investPlatform: 'Dónde inviertes',
+  worldScope: 'Países',
+  ethicalInvesting: 'Sectores',
   priorities: 'Prioridad',
   objective: 'Objetivo',
 }

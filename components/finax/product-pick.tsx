@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import { COMPANY_NOTICE, picksDateNote, PICKS_NOTICE, productFacts, shortName, type Option, type Product, type ProductPick, type TypePicks } from '@/lib/axis/guide/picks'
+import type { PickFit } from '@/lib/axis/guide/choose'
+import { formatNumber, formatWholeCurrency } from '@/lib/format'
 import { todayISO } from '@/lib/dates'
 import { cn } from '@/lib/utils'
 import { ChevronDown } from './icons'
@@ -11,6 +13,67 @@ export function ProductLine({ product, strong = false }: { product: Product; str
     <div className="min-w-0 space-y-0.5">
       <p className={cn('break-words leading-snug text-grafito text-pretty', strong ? 'text-[14px] font-extrabold' : 'text-[12.5px] font-bold')}>{product.name}</p>
       <p className="select-text break-words text-[11.5px] font-medium leading-snug text-muted-foreground text-pretty">{productFacts(product)}</p>
+    </div>
+  )
+}
+
+/** El segundo fondo, cuando el elegido va acompañado. */
+export function CompanionLine({ companion }: { companion: NonNullable<ProductPick['companion']> }) {
+  return (
+    <div className="space-y-0.5 pt-1">
+      <p className="text-[11.5px] font-semibold text-axis-indigo">Y un {companion.pct} % de esa parte, en este otro:</p>
+      <ProductLine product={companion.product} strong />
+    </div>
+  )
+}
+
+const costLabel = (cents: number) => (cents < 100 ? '< 1 €' : formatWholeCurrency(cents / 100))
+
+/** Con qué datos tuyos se ha elegido: por qué, dónde y lo que costaría cada uno de los comparados. */
+function FitDetails({ fit }: { fit: PickFit }) {
+  return (
+    <div className="space-y-2.5">
+      <ul className="list-disc space-y-1 pl-4 text-[12.5px] font-medium leading-snug text-grafito/85 text-pretty">
+        {fit.reasons.map((r) => (
+          <li key={r}>{r}</li>
+        ))}
+      </ul>
+      <p className="text-[12.5px] font-medium leading-snug text-grafito/85 text-pretty">
+        <span className="font-bold text-grafito">Dónde: </span>
+        {fit.where}
+        {fit.stale && <span className="font-bold text-negative"> Las miré hace más de tres meses: pueden haber cambiado.</span>}
+      </p>
+      {fit.missing.length > 0 && (
+        <p className="rounded-xl bg-axis-soft px-3 py-2 text-[12px] font-semibold leading-snug text-axis-indigo text-pretty">Para afinar más, dime en «Tu perfil»: {fit.missing.join('; ')}.</p>
+      )}
+      {fit.compared.length > 1 && (
+        <details className="group rounded-xl border border-border px-3">
+          <summary className="flex cursor-pointer list-none items-center justify-between py-2.5 text-[12.5px] font-semibold text-axis-indigo [&::-webkit-details-marker]:hidden">
+            Lo que he comparado
+            <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="space-y-2 pb-3">
+            <ul className="divide-y divide-border">
+              {fit.compared.map((c, i) => (
+                <li key={`${c.product.name}|${c.companion?.name ?? ''}`} className="flex items-baseline justify-between gap-3 py-2">
+                  <span className={cn('min-w-0 break-words text-[12px] leading-snug text-grafito text-pretty', i === 0 ? 'font-bold' : 'font-medium')}>
+                    {shortName(c.product)}
+                    {c.companion ? ` + ${shortName(c.companion)}` : ''} · {c.product.kind}
+                    {c.note ? <span className="block text-muted-foreground">{c.note}</span> : null}
+                  </span>
+                  <span className="whitespace-nowrap text-right text-[12px] font-bold tabular-nums text-grafito">
+                    {costLabel(c.cost.totalCents)}
+                    <span className="block font-medium text-muted-foreground">{formatNumber(c.cost.pct, 2)} % al año</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="text-[11.5px] font-medium leading-snug text-muted-foreground text-pretty">
+              Coste en {fit.years} años (comisiones y compras). {fit.basis} Al ordenar, también resta puntos no poder traspasar sin impuestos o estar menos repartido, y suma tenerlo ya: eso es criterio de Finax.
+            </p>
+          </div>
+        </details>
+      )}
     </div>
   )
 }
@@ -36,7 +99,9 @@ export function PickBody({ pick, recommended = true }: { pick: ProductPick; reco
     <div className="space-y-2">
       <p className="w-fit rounded-full bg-axis-soft px-2.5 py-0.5 text-[11px] font-bold text-axis-indigo">{recommended ? 'La mejor para ti' : 'La que elegiría de estas'}</p>
       <ProductLine product={pick.main} strong />
+      {pick.companion && <CompanionLine companion={pick.companion} />}
       <p className="text-[12.5px] font-medium leading-snug text-grafito/80 text-pretty">{pick.why}</p>
+      {pick.fit && <FitDetails fit={pick.fit} />}
       <Options title="Otras opciones" options={pick.alternatives} />
     </div>
   )

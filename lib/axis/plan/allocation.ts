@@ -50,6 +50,8 @@ import type { DataIssue } from './data-checks'
 import { hasSpendGoal } from '../profile/derive'
 import { projectWealth } from './projection'
 import { inflationFrom } from './inflation'
+import { choiceContext } from './choice'
+import type { ChoiceContext } from '../guide/choose'
 
 export const CUSHION_OBJECTIVE_NAME = 'Fondo de emergencia'
 /**
@@ -323,6 +325,8 @@ export interface AllocationPlan {
    * los pasos usan estos en lugar de los del contexto, para no contar con un dinero que irá al colchón.
    */
   objectivesAfterCushion?: ObjectiveContext[]
+  /** Tus datos para elegir el producto exacto comparando (`guide/choose.ts`). */
+  choice?: ChoiceContext
 }
 
 const euros = (cents: number) => Math.max(0, Math.floor(cents / 100) * 100)
@@ -609,7 +613,8 @@ export function spendingPaceCents(closedMonths: readonly ClosedMonth[] | undefin
 export function buildAllocationPlan(decision: AxisDecision, options: PlanOptions = {}): AllocationPlan {
   const core = buildPlanCore(decision, options)
   const plan = options.inflation ? { ...core, inflation: options.inflation } : core
-  return withAdvisorSteps(plan, decision, options)
+  const advised = withAdvisorSteps(plan, decision, options)
+  return { ...advised, choice: choiceContext(decision, planInvestment(advised)) }
 }
 
 /** Efectivo que tiene sentido llevar: un mes de gasto, entre 50 y 300 €. */

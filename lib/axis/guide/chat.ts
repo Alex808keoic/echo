@@ -10,7 +10,7 @@ import { marketPlanOptions } from '../plan/options'
 import type { MarketContext } from '../../market/types'
 import type { AxisDecision } from '../types'
 import { productFit, type ProductFit } from './fit'
-import { COMPANY_NOTICE, pickContext, PICKS_CHECKED, picksForType, productFacts, stepPicks, type Option, type Product, type TypePicks } from './picks'
+import { COMPANY_NOTICE, fullWhy, pickContext, pickProducts, productLine, PICKS_CHECKED, picksForType, productFacts, stepPicks, type Option, type Product, type TypePicks } from './picks'
 import { groupById, matchProductTypes, PRODUCT_TYPES, RISK_LABEL, type ProductType } from './products'
 import { isRecommended } from './recommend'
 
@@ -71,7 +71,7 @@ function narrowed(picks: TypePicks, message: string): TypePicks {
 /** Lo que el chat puede recomendar comprar: solo de los tipos que encajan con el plan. */
 export function guideProducts(guide: ChatGuide | null): Product[] {
   if (!guide) return []
-  return guide.picks.flatMap((p, i) => (isRecommended(guide.fits[i].verdict) && p.kind === 'picks' ? p.picks.flatMap((x) => [x.main, ...x.alternatives.map((a) => a.product)]) : []))
+  return guide.picks.flatMap((p, i) => (isRecommended(guide.fits[i].verdict) && p.kind === 'picks' ? p.picks.flatMap(pickProducts) : []))
 }
 
 /**
@@ -107,7 +107,7 @@ export function guideForPrompt({ types, fits, picks }: ChatGuide) {
       tipo: types[i].name,
       ...(p.kind === 'none'
         ? { ninguno: p.reason, en_su_lugar: p.instead.map(optionForPrompt) }
-        : { opciones: p.picks.map((x) => ({ ...(x.label ? { para: x.label } : {}), nombre: x.main.name, ficha: productFacts(x.main), por_que: x.why, ...(x.alternatives.length > 0 ? { otras_opciones: p.picks.length === 1 ? x.alternatives.map(optionForPrompt) : x.alternatives.map((a) => a.product.name) } : {}) })) }),
+        : { opciones: p.picks.map((x) => ({ ...(x.label ? { para: x.label } : {}), nombre: x.main.name, ficha: productFacts(x.main), ...(x.companion ? { junto_con: productLine(x) } : {}), por_que: fullWhy(x), ...(x.alternatives.length > 0 ? { otras_opciones: p.picks.length === 1 ? x.alternatives.map(optionForPrompt) : x.alternatives.map((a) => a.product.name) } : {}) })) }),
     })),
     datos_comprobados_el: PICKS_CHECKED,
     como_usarlo:
@@ -120,7 +120,7 @@ const optionTexts = ({ product, why }: Option) => [why, productFacts(product)]
 /** Cifras de la guía (escritas por Finax): el chat puede citarlas. */
 export function guideFigures(guide: ChatGuide | null): AllowedFigure[] {
   if (!guide) return []
-  const texts = [...guide.types.flatMap((t) => [t.what, t.goodFor, t.horizon, ...t.compare, ...(t.choose ?? []), ...t.warnings, t.taxes, t.liquidity, t.protection, t.history.drivers, ...t.history.timeline, t.history.lesson]), ...guide.fits.flatMap((f) => [...f.reasons, ...f.checks]), ...guide.picks.flatMap((p) => (p.kind === 'none' ? [p.reason, ...p.instead.flatMap(optionTexts)] : p.picks.flatMap((x) => [x.why, productFacts(x.main), ...x.alternatives.flatMap(optionTexts)])))]
+  const texts = [...guide.types.flatMap((t) => [t.what, t.goodFor, t.horizon, ...t.compare, ...(t.choose ?? []), ...t.warnings, t.taxes, t.liquidity, t.protection, t.history.drivers, ...t.history.timeline, t.history.lesson]), ...guide.fits.flatMap((f) => [...f.reasons, ...f.checks]), ...guide.picks.flatMap((p) => (p.kind === 'none' ? [p.reason, ...p.instead.flatMap(optionTexts)] : p.picks.flatMap((x) => [fullWhy(x), productLine(x), ...x.alternatives.flatMap(optionTexts)])))]
   return texts.flatMap((text) =>
     extractFigures(text).flatMap((f): AllowedFigure[] => {
       const n = Number(f.key.slice(2))
@@ -137,7 +137,7 @@ const optionLine = ({ product, why }: Option) => `- ${product.name} (${productFa
 const pickSentence = (p: TypePicks): string =>
   p.kind === 'none'
     ? `${p.reason} En su lugar miraría:\n${p.instead.map(optionLine).join('\n')}`
-    : p.picks.map((x) => `${x.label ? `${x.label}: ` : ''}${x.main.name} (${productFacts(x.main)}). ${x.why}${p.picks.length === 1 ? `\n\nOtras opciones:\n${x.alternatives.map(optionLine).join('\n')}` : ''}`).join('\n')
+    : p.picks.map((x) => `${x.label ? `${x.label}: ` : ''}${productLine(x)}. ${fullWhy(x)}${p.picks.length === 1 ? `\n\nOtras opciones:\n${x.alternatives.map(optionLine).join('\n')}` : ''}`).join('\n')
 
 export function guideLocalReply({ types, fits, picks }: ChatGuide): string {
   const parts = types.map((t, i) => {

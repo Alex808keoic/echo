@@ -9,7 +9,7 @@ function groupThousands(intPart: string): string {
   return intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
 }
 
-function formatNumber(value: number, decimals: number): string {
+export function formatNumber(value: number, decimals: number): string {
   const fixed = Math.abs(value).toFixed(decimals)
   const [intPart, decPart] = fixed.split('.')
   const grouped = groupThousands(intPart)

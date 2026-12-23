@@ -14,7 +14,7 @@ import type { AxisDecision } from '../types'
 import { buildAllocationPlan, type AllocationPlan } from './allocation'
 import { describeStep, PLAN_DISCLAIMER } from './describe'
 import { stepReasons } from './why'
-import { productFacts, stepPicks, type MixPick, type Product } from '../guide/picks'
+import { fullWhy, pickProducts, productFacts, productLine, stepPicks, type MixPick, type Product } from '../guide/picks'
 import { marketPlanOptions } from './options'
 import type { MarketContext } from '../../market/types'
 
@@ -25,7 +25,7 @@ export interface ChatPlan {
 }
 
 /** Los productos que propone el plan este mes: el chat puede recomendarlos. */
-export const planProducts = ({ steps }: ChatPlan): Product[] => steps.flatMap((s) => (s.picks ?? []).flatMap((p) => [p.pick.main, ...p.pick.alternatives.map((a) => a.product)]))
+export const planProducts = ({ steps }: ChatPlan): Product[] => steps.flatMap((s) => (s.picks ?? []).flatMap((p) => pickProducts(p.pick)))
 
 export function chatPlanOf(decision: AxisDecision, market?: MarketContext | null): ChatPlan {
   const plan = buildAllocationPlan(decision, marketPlanOptions(market))
@@ -62,14 +62,14 @@ export function planForPrompt({ plan, steps }: ChatPlan) {
       // Por qué, con los datos y las respuestas del usuario: el chat lo usa para explicar el plan.
       ...(s.why ? { porque: s.why } : {}),
       // El producto exacto de cada parte (guide/picks.ts): lo elige Finax, nunca el modelo.
-      ...(s.picks ? { productos: s.picks.map((p) => ({ para: p.label, nombre: p.pick.main.name, ficha: productFacts(p.pick.main), por_que: p.pick.why, otras_opciones: p.pick.alternatives.map((a) => a.product.name) })) } : {}),
+      ...(s.picks ? { productos: s.picks.map((p) => ({ para: p.label, nombre: p.pick.main.name, ficha: productFacts(p.pick.main), ...(p.pick.companion ? { junto_con: productLine(p.pick) } : {}), por_que: fullWhy(p.pick), otras_opciones: p.pick.alternatives.map((a) => a.product.name) })) } : {}),
     })),
   }
 }
 
 /** Cifras de los textos del plan (las mismas que ve el usuario en «Tu plan»): el chat puede citarlas. */
 export function planFigures({ steps }: ChatPlan): AllowedFigure[] {
-  const texts = steps.flatMap((s) => [s.title, s.detail ?? '', s.warning ?? '', s.note ?? '', ...(s.why ?? []), ...(s.picks ?? []).flatMap((p) => [p.pick.why, ...p.pick.alternatives.map((a) => a.why)])])
+  const texts = steps.flatMap((s) => [s.title, s.detail ?? '', s.warning ?? '', s.note ?? '', ...(s.why ?? []), ...(s.picks ?? []).flatMap((p) => [fullWhy(p.pick), productLine(p.pick), ...p.pick.alternatives.map((a) => a.why)])])
   return texts.flatMap((t) =>
     extractFigures(t).flatMap((f): AllowedFigure[] => {
       const n = Number(f.key.slice(2))
@@ -92,7 +92,7 @@ export const PLAN_QUESTION =
 /** El plan en texto, para la respuesta sin IA. */
 export function planLocalReply({ steps }: ChatPlan): string {
   const lines = steps.map(
-    (s, i) => `${i + 1}. ${s.title}.${s.detail ? ` ${s.detail}` : ''}${s.warning ? ` ${s.warning}` : ''}${s.note ? ` ${s.note}` : ''}${s.why ? ` Por qué: ${s.why.join(' ')}` : ''}${s.picks ? ` Qué elegiría: ${s.picks.map((p) => `${p.pick.main.name} (${productFacts(p.pick.main)})`).join('; ')}.` : ''}`,
+    (s, i) => `${i + 1}. ${s.title}.${s.detail ? ` ${s.detail}` : ''}${s.warning ? ` ${s.warning}` : ''}${s.note ? ` ${s.note}` : ''}${s.why ? ` Por qué: ${s.why.join(' ')}` : ''}${s.picks ? ` Qué elegiría: ${s.picks.map((p) => productLine(p.pick)).join('; ')}.` : ''}`,
   )
   return `Tu plan de este mes, según tus datos:\n\n${lines.join('\n')}\n\n${PLAN_DISCLAIMER}`
 }

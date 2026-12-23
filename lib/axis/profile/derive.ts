@@ -160,6 +160,18 @@ function apply(profile: UserProfile, fact: MemoryFact, sourceId: string): void {
       profile.investAccount = fact.value
       profile.sources.investAccount = sourceId
       return
+    case 'investPlatform':
+      profile.investPlatform = fact.value
+      profile.sources.investPlatform = sourceId
+      return
+    case 'worldScope':
+      profile.worldScope = fact.value
+      profile.sources.worldScope = sourceId
+      return
+    case 'ethicalInvesting':
+      profile.ethicalInvesting = fact.value
+      profile.sources.ethicalInvesting = sourceId
+      return
   }
 }
 
@@ -195,6 +207,9 @@ export function reconcileProfile(profile: UserProfile | ReconciledProfile, ctx: 
     ...(profile.birthDate !== undefined ? { birthDate: profile.birthDate } : {}),
     ...(profile.spendAtHorizon !== undefined ? { spendAtHorizon: profile.spendAtHorizon } : {}),
     ...(profile.investAccount !== undefined ? { investAccount: profile.investAccount } : {}),
+    ...(profile.investPlatform !== undefined ? { investPlatform: profile.investPlatform } : {}),
+    ...(profile.worldScope !== undefined ? { worldScope: profile.worldScope } : {}),
+    ...(profile.ethicalInvesting !== undefined ? { ethicalInvesting: profile.ethicalInvesting } : {}),
     // Un ingreso previsto no depende de los datos actuales: se conserva tal cual (copiado).
     ...(profile.recurringIncomes !== undefined ? { recurringIncomes: profile.recurringIncomes.map((r) => ({ ...r })) } : {}),
     sources,
