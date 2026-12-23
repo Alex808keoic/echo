@@ -4,6 +4,7 @@
 import { CONFIG_KEY, db } from './db'
 import type { AppConfig } from '../types'
 import type { EcosystemSharing } from '../ecosystem/sharing'
+import { isDecadeSettings, type DecadeSettings } from '../axis/plan/decade-stages'
 
 /**
  * Devuelve `null` cuando Finax todavía no está configurado.
@@ -24,6 +25,7 @@ export async function setInitialBalance(cents: number, demo?: boolean): Promise<
     // Cambiar el saldo no toca el efectivo inicial ni lo que se comparte con AXIS.
     ...(existing?.initialCashCents ? { initialCashCents: existing.initialCashCents } : {}),
     ...(existing?.ecosystem ? { ecosystem: existing.ecosystem } : {}),
+    ...(existing?.decade ? { decade: existing.decade } : {}),
     configuredAt: existing?.configuredAt ?? now,
     updatedAt: now,
   })
@@ -38,4 +40,15 @@ export async function setEcosystemSharing(sharing: EcosystemSharing | null): Pro
   if (!existing) throw new Error('Finax todavía no está configurado.')
   const { ecosystem: _previous, ...rest } = existing
   await db.config.put({ ...rest, ...(sharing ? { ecosystem: sharing } : {}), updatedAt: Date.now() })
+}
+
+/** Guarda las etapas y los extras de «Tu plan a 10 años», o `null` para volver a los propuestos. */
+export async function setDecadeSettings(decade: DecadeSettings | null): Promise<void> {
+  if (decade && !isDecadeSettings(decade)) throw new Error('Las etapas no son válidas.')
+  await db.transaction('rw', db.config, async () => {
+    const existing = await db.config.get(CONFIG_KEY)
+    if (!existing) throw new Error('Finax todavía no está configurado.')
+    const { decade: _previous, ...rest } = existing
+    await db.config.put({ ...rest, ...(decade ? { decade } : {}), updatedAt: Date.now() })
+  })
 }

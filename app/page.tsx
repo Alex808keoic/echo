@@ -16,6 +16,7 @@ import { GuideScreen } from '@/components/finax/screens/guide-screen'
 import { MarketsScreen } from '@/components/finax/screens/markets-screen'
 import { DebtsScreen } from '@/components/finax/screens/debts-screen'
 import { SimulatorScreen } from '@/components/finax/screens/simulator-screen'
+import { DecadeScreen } from '@/components/finax/screens/decade-screen'
 import { RecurringScreen } from '@/components/finax/screens/recurring-screen'
 import { PlusIcon } from '@/components/finax/icons'
 import { SheetOutlet, SheetProvider, useSheet } from '@/components/finax/sheet'
@@ -153,6 +154,7 @@ function App() {
           {screen === 'guia' && <GuideScreen overview={overview} onNavigate={navigate} onBack={back} />}
           {screen === 'deudas' && <DebtsScreen overview={overview} onNavigate={navigate} onBack={back} />}
           {screen === 'simulador' && <SimulatorScreen overview={overview} onNavigate={navigate} onBack={back} />}
+          {screen === 'decada' && <DecadeScreen overview={overview} onNavigate={navigate} onBack={back} />}
           {screen === 'fijos' && <RecurringScreen overview={overview} onNavigate={navigate} onBack={back} />}
           {screen === 'mercados' && <MarketsScreen onBack={back} />}
           </div>

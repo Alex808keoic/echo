@@ -7,7 +7,7 @@ import { AxisMark } from './axis-mark'
 export type TabKey = 'inicio' | 'dinero' | 'movimientos' | 'axis'
 
 /** Pantallas secundarias accesibles desde las pestañas principales. «plan» y «estadisticas» no son pantallas: abren AXIS en «Tu plan» y «Tu dinero» en los gastos. */
-export type ScreenKey = TabKey | 'estadisticas' | 'objetivos' | 'inversiones' | 'ajustes' | 'memoria' | 'plan' | 'guia' | 'deudas' | 'simulador' | 'fijos' | 'mercados'
+export type ScreenKey = TabKey | 'estadisticas' | 'objetivos' | 'inversiones' | 'ajustes' | 'memoria' | 'plan' | 'guia' | 'deudas' | 'simulador' | 'fijos' | 'mercados' | 'decada'
 
 interface Tab {
   key: TabKey
