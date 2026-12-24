@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { useAllocationPlan } from '@/hooks/use-allocation-plan'
+import { equityReturnNote } from '@/lib/axis/plan/equity-return'
 import { buildDecadePlan, stagesFor, type DecadePhase, type DecadePlan } from '@/lib/axis/plan/decade'
 import { MAX_STAGES, type DecadeSettings, type DecadeStage } from '@/lib/axis/plan/decade-stages'
 import { DECADE_BLOCKED, DECADE_NOTICE, decadeWarnings, lumpLine, phaseHeadline, phaseNotes, phasePicks, segmentLines, segmentTitle, STAGES_NOTICE } from '@/lib/axis/plan/decade-text'
@@ -122,7 +123,7 @@ export function DecadeScreen({ overview, onNavigate, onBack }: ScreenProps) {
       <p className="flex gap-2.5 rounded-2xl bg-muted px-4 py-3 text-[12px] font-medium leading-snug text-muted-foreground text-pretty">
         <AxisMark size={16} className="mt-0.5 shrink-0" />
         <span>
-          {DECADE_NOTICE} {planDisclaimer(result.plan)}
+          {DECADE_NOTICE} {result.plan.equityReturn ? `${equityReturnNote(result.plan.equityReturn)} ` : ''}{planDisclaimer(result.plan)}
         </span>
       </p>
     </div>

@@ -491,6 +491,12 @@ plan igual que un dato numérico. Todo determinista; la IA no decide.
 - **Marcador** (`track.ts`, `seasons.json` en la rama de datos): se apunta una vez al mes y no se reescribe; se juzga a los 3 meses.
 - **Chat** (`chat/season.ts`): `epoca_actual` viaja si se habla de mercado. A un suscriptor no se le dice qué haría Finax.
 
+## Previsiones con la bolsa cara (24-12-2026)
+
+`plan/equity-return.ts`: si la bolsa de EE. UU. cuesta más de 20 veces sus beneficios (CAPE), «Cómo podría crecer» y «Tu plan a 10 años» cuentan con menos del 7 % para la bolsa (5,4 % con un CAPE de 38,3). Solo baja, nunca sube, y no cambia ningún importe del plan ni la comparación con las deudas (`expectedReturnPct`), que siguen con el supuesto general, igual que los ejemplos de la Guía.
+
+Comprobado con `scripts/backtest/expected.ts` (EE. UU. desde 1926): en general acierta casi igual que el número fijo (error medio de 4,8 puntos los dos) y desde 1990 algo peor (3,75 frente a 3,64). Con el CAPE por encima de 30, mejor (3,9 frente a 6,0), pero son solo 57 meses. El 65 % de EE. UU. en un fondo mundial es un supuesto.
+
 ## Límites actuales
 
 - Motor local determinista: los textos son plantillas con cifras reales.

@@ -9,6 +9,7 @@ import { freshValue } from '@/lib/axis/plan/market-signals'
 /** Diferencial que se suma al Euríbor para proponer el interés de una hipoteca variable (un valor habitual; se puede cambiar). */
 const HOME_SPREAD_PCT = 1
 import { inflationFrom } from '@/lib/axis/plan/inflation'
+import { equityReturnFrom } from '@/lib/axis/plan/equity-return'
 import { HOME_COSTS_PCT, HOME_DOWN_PCT, SCENARIO_TIPS, SIMULATION_YEARS, simulate, type Scenario, type ScenarioKind, type SimSide, type SimVerdict } from '@/lib/axis/plan/simulate'
 import { formatCents, parseAmountToCents, parsePercentToBp } from '@/lib/money'
 import { todayISO } from '@/lib/dates'
@@ -130,7 +131,7 @@ export function SimulatorScreen({ overview, onNavigate, onBack }: ScreenProps) {
 
   const result = useMemo(() => {
     if (!overview || memory === undefined || !scenario) return null
-    return simulate({ snapshot: overview.axisSnapshot, ...(memory ? { memory } : {}), asOf: todayISO(), inflation: inflationFrom(market), scenario })
+    return simulate({ snapshot: overview.axisSnapshot, ...(memory ? { memory } : {}), asOf: todayISO(), inflation: inflationFrom(market), equityReturn: equityReturnFrom(market), scenario })
   }, [overview, memory, market, scenario])
 
   if (!overview || memory === undefined) return <ScreenLoading />

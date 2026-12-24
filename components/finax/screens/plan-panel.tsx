@@ -26,6 +26,7 @@ import type { ScreenProps } from './types'
 import { useState, type ReactNode } from 'react'
 import { FilterTabs } from '../filter-tabs'
 import { Row, RowGroup } from '../row-list'
+import { equityReturnNote } from '@/lib/axis/plan/equity-return'
 import { projectWealth, PROJECTION_YEARS, type ProjectionYears } from '@/lib/axis/plan/projection'
 import { inflationFrom, inflationPhrase } from '@/lib/axis/plan/inflation'
 import type { FinancialContext } from '@/lib/axis/types'
@@ -610,7 +611,7 @@ function ProjectionCard({ plan, context, safeRatePct, longHorizon, adulthoodDate
         </p>
       </div>
       <p className="text-[11.5px] font-medium leading-snug text-muted-foreground text-pretty">
-        Es una aproximación con supuestos generales, no una previsión: sin comisiones ni impuestos, y el dinero líquido no crece.{safeRatePct !== null ? ` El ahorro seguro, al ${String(safeRatePct).replace('.', ',')} % que paga hoy el BCE.` : ''} «Si va mal» y «si va bien» son 1 de cada 10 casos por abajo y por arriba.
+        Es una aproximación con supuestos generales, no una previsión: sin comisiones ni impuestos, y el dinero líquido no crece.{safeRatePct !== null ? ` El ahorro seguro, al ${String(safeRatePct).replace('.', ',')} % que paga hoy el BCE.` : ''} «Si va mal» y «si va bien» son 1 de cada 10 casos por abajo y por arriba.{plan.equityReturn ? ` ${equityReturnNote(plan.equityReturn)}` : ''}
       </p>
     </FinancialCard>
   )

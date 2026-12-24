@@ -24,6 +24,7 @@ import type { Debt, Movement } from '../../types'
 import { buildAllocationPlan, CUSHION_MONTHS, monthlyInvestCents, type AllocationPlan } from './allocation'
 import { describeStep, durationText } from './describe'
 import { projectWealth } from './projection'
+import type { EquityReturn } from './equity-return'
 import type { InflationRef } from './inflation'
 
 export type ScenarioKind = 'purchase' | 'loan' | 'income' | 'expense' | 'no-income' | 'home' | 'job' | 'move-out'
@@ -139,9 +140,9 @@ function withMonthly(ctx: FinancialContext, incomeDelta: number, expenseDelta: n
   }
 }
 
-function side(ctx: FinancialContext, memory: AxisMemory | undefined, inflation: InflationRef): SimSide {
+function side(ctx: FinancialContext, memory: AxisMemory | undefined, inflation: InflationRef, equityReturn?: EquityReturn | null): SimSide {
   const decision = decide({ context: ctx, ...(memory ? { memory } : {}) })
-  const plan = buildAllocationPlan(decision, { inflation })
+  const plan = buildAllocationPlan(decision, { inflation, equityReturn })
   const savings = plan.monthly?.savingsCents ?? null
   const spending = plan.monthly?.spendingCents ?? null
   const late = ctx.objectives
@@ -171,10 +172,10 @@ const debtOf = (name: string, cents: number, aprPct: number, paymentCents: numbe
   updatedAt: 0,
 })
 
-export function simulate(input: { snapshot: FinancialSnapshot; memory?: AxisMemory; asOf: string; inflation: InflationRef; scenario: Scenario }): SimulationResult {
+export function simulate(input: { snapshot: FinancialSnapshot; memory?: AxisMemory; asOf: string; inflation: InflationRef; equityReturn?: EquityReturn | null; scenario: Scenario }): SimulationResult {
   const { snapshot, memory, asOf, inflation, scenario } = input
   const baseCtx = buildFinancialContext(snapshot, asOf)
-  const before = side(baseCtx, memory, inflation)
+  const before = side(baseCtx, memory, inflation, input.equityReturn)
   // Sin un ahorro habitual de tus datos (dos meses completos), no hay con qué comparar.
   if (!before.plan.monthly || before.plan.monthly.forecast) return { status: 'insufficient-data' }
   const spending = before.plan.monthly.spendingCents
@@ -261,7 +262,7 @@ export function simulate(input: { snapshot: FinancialSnapshot; memory?: AxisMemo
   }
 
   const ctx = withMonthly(buildFinancialContext({ ...snapshot, movements: [...snapshot.movements, ...extra], debts }, asOf), incomeDelta, expenseDelta)
-  const after = side(ctx, memory, inflation)
+  const after = side(ctx, memory, inflation, input.equityReturn)
 
   // Comprobaciones comunes.
   if (after.liquidCents < 0) {

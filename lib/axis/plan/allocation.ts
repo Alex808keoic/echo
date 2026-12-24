@@ -50,6 +50,7 @@ import type { DataIssue } from './data-checks'
 import type { GiftSpend } from './gifts'
 import { idleSpread } from './spread'
 import { hasSpendGoal } from '../profile/derive'
+import type { EquityReturn } from './equity-return'
 import { projectWealth } from './projection'
 import { inflationFrom } from './inflation'
 import { choiceContext } from './choice'
@@ -341,6 +342,8 @@ export interface AllocationPlan {
   objectivesAfterCushion?: ObjectiveContext[]
   /** Tus datos para elegir el producto exacto comparando (`guide/choose.ts`). */
   choice?: ChoiceContext
+  /** Bolsa cara: rentabilidad más prudente para las previsiones (`PlanOptions.equityReturn`). */
+  equityReturn?: EquityReturn
   /** Este plan no nombra productos (`PlanOptions.generic`). */
   generic?: true
 }
@@ -603,6 +606,8 @@ export interface PlanOptions {
   gifts?: GiftSpend | null
   /** El BCE sube tipos con la inflación alta (`risingRates`): los bonos nuevos, de corto plazo. Nunca cambia importes. */
   risingRates?: boolean
+  /** Lo que cabe esperar de la bolsa si está cara (`equity-return.ts`). Solo cambia previsiones, nunca importes. */
+  equityReturn?: EquityReturn | null
   /** Sin productos exactos: solo tipos de producto (quien no es el dueño, `lib/access/owner.ts`). */
   generic?: boolean
 }
@@ -648,7 +653,7 @@ export function spendingPaceCents(closedMonths: readonly ClosedMonth[] | undefin
 
 export function buildAllocationPlan(decision: AxisDecision, options: PlanOptions = {}): AllocationPlan {
   const core = buildPlanCore(decision, options)
-  const plan = options.inflation ? { ...core, inflation: options.inflation } : core
+  const plan = { ...core, ...(options.inflation ? { inflation: options.inflation } : {}), ...(options.equityReturn ? { equityReturn: options.equityReturn } : {}) }
   const advised = withAdvisorSteps(plan, decision, options)
   // Sin productos no hay nada que elegir con tus datos.
   if (options.generic) return { ...advised, generic: true }
