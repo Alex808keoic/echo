@@ -145,6 +145,11 @@ function licenseFor(kind: CertaintyKind, clause: Clause, matchIndex: number, mat
     return hedge
   }
   if (!NEGATION_LICENSES.has(kind)) return undefined
+  // «Yo me aseguraría de tener el colchón», «primero aseguraría tu colchón»: es un consejo, no una promesa.
+  if (kind === 'assurance' && /asegur(?:o|aria|ar|e)$/.test(match)) {
+    const after = clause.text.slice(matchIndex + match.length)
+    if (/^me /.test(match) ? /^ (?:antes |primero |bien )?de /.test(after) : /^ (?:antes |primero |bien )?(?:el|tu|ese|un) (?:colchon|fondo de emergencia)\b/.test(after)) return 'consejo'
+  }
   for (let i = before.length - 1; i >= 0; i--) {
     const token = before[i]
     if (!NEGATORS.has(token)) continue
