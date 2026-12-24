@@ -16,6 +16,7 @@ import { buildAllocationPlan, isCushionObjective, monthlyInvestCents, type Alloc
 import { describeStep } from './describe'
 import { idealSplit, type IdealSplit } from './ideal-split'
 import { projectWealth } from './projection'
+import type { EquityReturn } from './equity-return'
 import type { InflationRef } from './inflation'
 import type { NoteChange } from './note-impact'
 
@@ -106,10 +107,10 @@ export function applyNoteChanges(snapshot: FinancialSnapshot, memory: AxisMemory
   }
 }
 
-function side(snapshot: FinancialSnapshot, memory: AxisMemory | null, asOf: string, inflation: InflationRef): NoteSide {
+function side(snapshot: FinancialSnapshot, memory: AxisMemory | null, asOf: string, inflation: InflationRef, equityReturn?: EquityReturn | null): NoteSide {
   const ctx = buildFinancialContext(snapshot, asOf)
   const decision = decide({ context: ctx, ...(memory ? { memory } : {}) })
-  const plan = buildAllocationPlan(decision, { inflation })
+  const plan = buildAllocationPlan(decision, { inflation, equityReturn })
   const savings = plan.monthly?.savingsCents ?? null
   const late = ctx.objectives
     .filter((o) => o.status === 'in-progress' && o.monthsLeft !== undefined && o.monthsLeft > 0 && o.requiredMonthlyCents !== undefined)
@@ -137,12 +138,12 @@ function row(label: string, before: number | null, after: number | null, upIs: R
   return { label, before: fmt(before), after: fmt(after), direction, tone: direction === 'same' ? 'neutral' : direction === 'up' ? upIs : flip[upIs] }
 }
 
-export function previewNoteChanges(input: { snapshot: FinancialSnapshot; memory: AxisMemory | null; changes: readonly NoteChange[]; asOf: string; inflation: InflationRef; now?: number }): NotePreview {
+export function previewNoteChanges(input: { snapshot: FinancialSnapshot; memory: AxisMemory | null; changes: readonly NoteChange[]; asOf: string; equityReturn?: EquityReturn | null; inflation: InflationRef; now?: number }): NotePreview {
   const { snapshot, memory, changes, asOf, inflation } = input
   const now = input.now ?? Date.now()
-  const before = side(snapshot, memory, asOf, inflation)
+  const before = side(snapshot, memory, asOf, inflation, input.equityReturn)
   const applied = applyNoteChanges(snapshot, memory, changes, now)
-  const after = side(applied.snapshot, applied.memory, asOf, inflation)
+  const after = side(applied.snapshot, applied.memory, asOf, inflation, input.equityReturn)
 
   const always = [row('Ahorro al mes', before.savingsCents, after.savingsCents, 'good'), row('Inversión al mes', before.investCents, after.investCents, 'neutral')]
   const optional = [

@@ -23,6 +23,7 @@ import {
   type NoteChoice,
   type NoteReading,
 } from '@/lib/axis/plan/note-impact'
+import { equityReturnFrom } from '@/lib/axis/plan/equity-return'
 import { previewNoteChanges, type PreviewRow } from '@/lib/axis/plan/note-preview'
 import { activeInOrder } from '@/lib/finance/objectives'
 import { centsToInputValue, formatCents, parseAmountToCents } from '@/lib/money'
@@ -100,7 +101,7 @@ export function NoteImpact({ overview, note, onDone, onConvertInstead }: NoteImp
     const snapshot = withNoteChanges(overview.baseAxisSnapshot, others)
     const ownFact = note ? `note-${note.id}`.slice(0, 64) : null
     const base = memory && ownFact && memory.profileFacts ? { ...memory, profileFacts: memory.profileFacts.filter((f) => f.id !== ownFact) } : memory
-    return previewNoteChanges({ snapshot, memory: base, changes: built.changes, asOf: todayISO(), inflation: inflationFrom(market) })
+    return previewNoteChanges({ snapshot, memory: base, changes: built.changes, asOf: todayISO(), inflation: inflationFrom(market), equityReturn: equityReturnFrom(market) })
   }, [built, memory, overview.baseAxisSnapshot, overview.noteUses, note?.id, market])
 
   if (!planned || memory === undefined) return <p className="text-[13px] font-medium text-muted-foreground">Cargando tu plan…</p>

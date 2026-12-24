@@ -15,6 +15,7 @@ import { SCENARIO_ASSUMPTIONS, type GrowthAssumption } from '../guide/scenarios'
 import type { FinancialContext } from '../types'
 import type { PositionAssetType } from '../../types'
 import type { AllocationPlan } from './allocation'
+import { cautious } from './equity-return'
 import { todayValueCents, type InflationRef } from './inflation'
 
 export const PROJECTION_YEARS = [5, 10, 20] as const
@@ -67,10 +68,11 @@ const euros = (cents: number) => Math.round(cents / 100) * 100
  * supuesto de la Guía.
  */
 export function projectWealth(plan: AllocationPlan, ctx: Pick<FinancialContext, 'wealth' | 'investments'>, years: number, inflation: InflationRef, safeRatePct?: number): Projection | null {
+  const base = { ...ASSUMPTION, 'global-equity': cautious(ASSUMPTION['global-equity'], plan.equityReturn), risky: cautious(ASSUMPTION.risky, plan.equityReturn) }
   const assumption: Record<PositionAssetType | 'liquid', GrowthAssumption> =
     safeRatePct !== undefined && Number.isFinite(safeRatePct) && safeRatePct >= 0 && safeRatePct < 15
-      ? { ...ASSUMPTION, safe: { kind: 'growth', mu: safeRatePct, sigma: 0, badYearPct: 0 } }
-      : ASSUMPTION
+      ? { ...base, safe: { kind: 'growth', mu: safeRatePct, sigma: 0, badYearPct: 0 } }
+      : base
   if (plan.status !== 'ready' || !plan.monthly) return null
   const today: Record<PositionAssetType | 'liquid', number> = { 'global-equity': 0, bonds: 0, risky: 0, safe: 0, other: 0, liquid: Math.max(0, ctx.wealth.liquidCents) }
   for (const p of ctx.investments.positions) today[p.assetType ?? 'other'] += Math.max(0, p.valueCents)

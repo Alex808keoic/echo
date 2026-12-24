@@ -14,7 +14,8 @@
  * Todo en EUROS DE HOY: los sueldos y gastos se dejan quietos y a la rentabilidad se le resta la inflación (el
  * objetivo del BCE, 2 %: la de este mes no sirve para diez años) y una comisión baja. «Si va mal / bien» son los
  * percentiles 10 y 90 de `PATHS` recorridos simulados con semilla fija: el mismo dato da siempre el mismo resultado.
- * Sin impuestos. Pura y determinista; no usa la IA ni el mercado.
+ * Sin impuestos. Pura y determinista; no usa la IA. Del mercado, solo una previsión más
+ * prudente si la bolsa está cara (`equity-return.ts`).
  */
 import type { ChoiceContext } from '../guide/choose'
 import { SCENARIO_ASSUMPTIONS, type GrowthAssumption, type ScenarioResult } from '../guide/scenarios'
@@ -25,6 +26,7 @@ import {
   cushionMonthsFor, CUSHION_MONTHS, DEBT_STARTER_CUSHION_MONTHS, investableGoal, isCushionObjective, LONG_TERM_PCT, LONG_TERM_PCT_NO_OBJECTIVES,
   monthsUntil, planInvestment, planRisk, SHORT_TERM_MONTHS, type AllocationPlan,
 } from './allocation'
+import { cautious } from './equity-return'
 import { INFLATION_ASSUMPTION_PCT } from './inflation'
 import { expectedMixReturnPct, mixWeights, type SleeveKey } from './mix'
 import { LOW_FEE_PCT } from './returns'
@@ -184,6 +186,8 @@ interface Model {
   undatedGoalsCents: number
   pct: { withGoals: number; without: number }
   weightsAt: (t: number) => Record<SleeveKey, number> | null
+  /** Crecimiento mensual de cada parte, en euros de hoy. */
+  drift: { equity: number; bonds: number; risky: number }
 }
 
 interface Run {
@@ -238,7 +242,6 @@ function paceCents(due: Due, have: number, t: number): number {
   return max
 }
 
-const DRIFT = { equity: drift(EQUITY), bonds: drift(BONDS), risky: drift(RISKY) }
 const VOL = { equity: vol(EQUITY), bonds: vol(BONDS), risky: vol(RISKY) }
 
 function simulateDecade(model: Model, rules: readonly MonthRules[], shock: () => number): Run {
@@ -282,9 +285,9 @@ function simulateDecade(model: Model, rules: readonly MonthRules[], shock: () =>
     const { period, weights } = rule
 
     // 1. Un mes de rentabilidad.
-    equity *= Math.exp(DRIFT.equity + VOL.equity * shock())
-    bonds *= Math.exp(DRIFT.bonds + VOL.bonds * shock())
-    risky *= Math.exp(DRIFT.risky + VOL.risky * shock())
+    equity *= Math.exp(model.drift.equity + VOL.equity * shock())
+    bonds *= Math.exp(model.drift.bonds + VOL.bonds * shock())
+    risky *= Math.exp(model.drift.risky + VOL.risky * shock())
     other *= OTHER_GROWTH
     cushion *= SAFE_GROWTH
     reserve *= SAFE_GROWTH
@@ -522,6 +525,7 @@ function modelOf(plan: AllocationPlan, decision: AxisDecision, stages: readonly 
     debtLumpCents: payDebt?.kind === 'pay-debt' ? payDebt.lumpSumCents : 0,
     start: { cushion, reserve, lump, safe: held.safe - reserveFromSafe + liquid, equity: held.equity, bonds: held.bonds, risky: held.risky, other: held.other },
     pct: { withGoals: LONG_TERM_PCT[risk], without: LONG_TERM_PCT_NO_OBJECTIVES[risk] },
+    drift: { equity: drift(cautious(EQUITY, plan.equityReturn)), bonds: drift(BONDS), risky: drift(cautious(RISKY, plan.equityReturn)) },
     weightsAt: (t) => (t >= longFrom ? longWeights : nowWeights),
   }
 }
