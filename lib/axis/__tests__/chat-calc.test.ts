@@ -220,6 +220,7 @@ describe('las cuentas', () => {
     assert.notEqual(r.te_lo_puedes_permitir, 'sí')
     assert.match(String((r.por_que as string[])[0]), /colchón/)
     assert.match(String(r.esperando), /Los juntarías en/)
+    assert.doesNotMatch(JSON.stringify(r.por_que), /seguirían llegando a tiempo/)
     assert.match(String(runCalc({ herramienta: 'simular', caso: 'invertir_una_vez', importe: 750 }, deps()).resultado.si_lo_haces_hoy), /tirar de tu colchón/)
   })
 
@@ -305,11 +306,18 @@ describe('una opinión a secas lleva el porqué de su plan', () => {
     const crypto = withReason('Yo no me lanzaría a eso ahora mismo.', ask('mi colega dice q meta todo en cripto q va a subir'))
     assert.match(crypto, /^Yo no me lanzaría a eso ahora mismo\.\n\n«Bitcoin y Ethereum» es de riesgo muy alto/)
     assert.match(crypto, /A tu colchón aún le faltan 100,00 €: unos 2 meses/)
-    assert.match(withReason('Ahora mismo yo priorizaría terminar tu colchón.', ask('mejor ahorrar o invertir')), /le faltan 100,00 €/)
+    // Lo que contestó la IA de verdad en las pruebas.
+    for (const t of ['Ahora mismo yo priorizaría terminar tu colchón.', 'Ahora mismo, lo más inteligente es priorizar el ahorro para terminar de construir tu colchón.', 'Todavía no es el momento de invertir.']) assert.match(withReason(t, ask('mejor ahorrar o invertir')), /le faltan 100,00 €/, t)
+  })
+  it('algo muy arriesgado lleva el aviso aunque ya haya explicado otra cosa, y solo una vez', () => {
+    const q = ask('mi colega dice q meta todo en cripto q va a subir')
+    assert.match(withReason('Yo no lo haría ahora mismo. Primero termina tu fondo de emergencia, al que le faltan 100,00 €.', q), /100,00 €\.\n\n«Bitcoin y Ethereum» es de riesgo muy alto: puedes perder gran parte de lo que pongas\.$/)
+    const warned = 'Yo no lo haría: es muy arriesgado y a tu fondo de emergencia le faltan 100,00 €.'
+    assert.equal(withReason(warned, q), warned)
   })
   it('si ya lo explica, pregunta o no va de dinero, no se toca', () => {
     for (const [t, m] of [
-      ['Yo no lo haría: a tu colchón le faltan 100,00 €.', 'invierto?'], ['Yo preguntaría antes: ¿para cuándo lo quieres?', 'invierto?'], ['Gastaste más en noviembre.', 'gasté más en ropa en octubre o en noviembre?'], ['Yo lo haría.', 'te cambio el nombre?'],
+      ['Yo no lo haría: a tu colchón le faltan 100,00 €.', 'invierto?'], ['Yo preguntaría antes: ¿para cuándo lo quieres?', 'invierto?'], ['Gastaste más en noviembre.', 'gasté más en ropa en octubre o en noviembre?'], ['Yo lo haría.', 'te cambio el nombre?'], ['Un fondo indexado copia a un índice y compra un poco de cada empresa.', 'qué es un fondo indexado'],
     ]) assert.equal(withReason(t, ask(m)), t, t)
   })
   it('el motor lo aplica a lo que contesta la IA', async () => {

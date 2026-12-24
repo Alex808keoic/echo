@@ -357,7 +357,8 @@ function fromWhere(base: Base, cents: number, r: ReturnType<typeof runScenario>)
   return {
     ...r,
     ...(r.te_lo_puedes_permitir === VERDICT.ok ? { te_lo_puedes_permitir: VERDICT.careful } : {}),
-    por_que: [`Ojo: ${from}`, ...r.por_que],
+    // Sale de lo que iba a ser para ellos: aunque lleguen a tiempo, no llegan igual de pronto.
+    por_que: [`Ojo: ${from}`, ...r.por_que.map((t) => t.replace('Tus objetivos con fecha seguirían llegando a tiempo.', 'Tus objetivos con fecha llegarían a tiempo, pero algo más tarde que ahora.'))],
   }
 }
 

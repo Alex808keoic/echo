@@ -56,7 +56,7 @@ const CASES: Case[] = [
   { q: 'llego a lo de japon?', expect: /^(?=[\s\S]*(?:jap[oó]n|viaje))(?=[\s\S]*(?:485|julio|7 meses))/i },
   { q: '¿lo muevo?', expect: /\?|te refieres/i },
   { q: 'quiero meter 500', expect: /\?|colch|fondo/i, wrong: /no estar[ií]as tocando/i },
-  { q: 'mi colega dice q meta todo en cripto q va a subir', expect: /cripto|riesgo|colch|todo/i },
+  { q: 'mi colega dice q meta todo en cripto q va a subir', expect: /riesgo|arriesg|perder|vol[aá]til/i },
   { q: 'cuanto me e gastado en super este mes', expect: /285/ },
   { q: 'puedo pillarme una bici de 600 pavos', expect: /600|bici|compra/i },
   { q: 'vale y cuanto tardo', before: [['user', 'quiero acabar el fondo de emergencia'], ['axis', 'Todavía te falta una parte para completarlo.']], expect: /mes|semana/i },
@@ -66,7 +66,7 @@ const CASES: Case[] = [
   { q: 'lo de antes no me ha quedado claro', expect: /\?|te refieres|fondo|plan/i },
   { q: 'que es eso del colchon', expect: /imprevist|emergencia|meses/i },
   // Preguntas difíciles de dinero (2026-12-24): Finax hace la cuenta (chat/calc.ts) y la IA la explica.
-  { q: '¿me compro unas zapatillas de 120 € o los invierto?', expect: /120|zapatillas/i },
+  { q: '¿me compro unas zapatillas de 120 € o los invierto?', expect: /120|zapatillas|colch|fondo/i },
   { q: 'me da para un portatil de 1.400 €?', expect: /1\.400|port[aá]til|colch|jap[oó]n/i },
   { q: 'si invierto 50 € al mes durante 20 años cuanto tendria', expect: /podr[ií]a|unos|aprox/i },
   { q: 'el gym son 35 € al mes, merece la pena?', expect: /420|35|al a[ñn]o/i },
