@@ -528,10 +528,19 @@ El plan con dos fondos y una sola orden (PR nº 4) hizo que la versión reducida
 - **Validación nueva** (`chat/semantic.ts`): no puede dar luz verde a una compra que no cuadra ni negar una que sí, y lo que daría invertir tiene que presentarse como aproximación.
 - **Batería**: 10 preguntas más en `scripts/eval/chat.ts`, con el mismo motor que la app.
 
+### Ver venir los gastos (`plan/upcoming.ts`)
+
+- **«Aún puedes gastar este mes»**: tu gasto normal menos lo que llevas (sin lo puntual ni lo adelantado por otros) y los fijos del mes que faltan. Sin dos meses completos no sale.
+- **«Lo que viene»**: 3 meses por delante. Fijos anuales, con su importe, y meses en que el año pasado gastaste al menos un 25 % y 20 € más que en tu mes normal (mediana de al menos 3 meses). Si no hay dato de ese mes del año pasado, se avisa de la época **sin cifra**.
+- Si el plan ya pide apartar para regalos (`plan-gifts`), los regalos no se cuentan aquí otra vez. No cambia los importes del plan.
+- En el chat: `lo_que_viene` («¿cuánto puedo gastar este mes?», «¿llego a fin de mes?»), y las cuentas de comprar o invertir avisan si viene un gasto.
+
 ### Impuestos y lo «limpio» (`plan/tax.ts`)
 
 - Escala del ahorro del IRPF, comprobada en la Agencia Tributaria el 24-12-2026 (manual de la Renta 2025). Si cambia: `SAVINGS_BRACKETS`, `TAX_CHECKED` y `SAVINGS_TAX` de `guide/expertise.ts`.
 - `netCents` en las proyecciones: con una comisión del 0,2 % al año y como si lo vendieras todo el mismo año. Es una estimación, no asesoramiento fiscal.
+- Se ve en «Cómo podría crecer tu patrimonio» («Normal, limpio para ti»), en Inversiones (qué quedaría si lo vendieras hoy) y en las cuentas del chat. «Tu plan a 10 años» sigue sin contar impuestos, y lo dice.
+- `whoPaysTax`: siendo menor, cambia según la cuenta esté a tu nombre o al de tus padres.
 
 ## Límites actuales
 

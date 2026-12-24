@@ -23,6 +23,7 @@ import { monthlyInvestCents } from '@/lib/axis/plan/allocation'
 import { feeSummary, isHighFee, LOW_FEE_PCT, portfolioReturn, type FeeSummary, type PortfolioReturn } from '@/lib/axis/plan/returns'
 import { inflationFrom, inflationPhrase, type InflationRef } from '@/lib/axis/plan/inflation'
 import { pctText } from '@/lib/axis/plan/describe'
+import { netOfTax } from '@/lib/axis/plan/tax'
 import { todayISO } from '@/lib/dates'
 import { positionPerformance, RISKY_DROP_PCT, STALE_VALUE_DAYS } from '@/lib/axis/plan/performance'
 import { guessAssetType } from '@/lib/axis/plan/mix'
@@ -40,6 +41,7 @@ export function InvestmentsScreen({ overview, onNavigate, onBack }: ScreenProps)
   const invested = totalInvestedCents(positions)
   const value = totalValueCents(positions)
   const gain = value - invested
+  const clean = netOfTax(value, invested)
   const gainPct = invested > 0 ? (gain / invested) * 100 : null
   const weights = roundedShares(positions.map((p) => p.valueCents))
   const openNew = () => open('Nueva inversión', <PositionForm onDone={close} />)
@@ -81,6 +83,11 @@ export function InvestmentsScreen({ overview, onNavigate, onBack }: ScreenProps)
               {gainPct !== null && ` · ${formatPct(gainPct, true)}`}{' '}
               <span className="font-medium text-muted-foreground">sobre {formatCents(invested)} aportados</span>
             </p>
+            {gain > 0 && (
+              <p className="mt-2 text-[12.5px] font-medium text-grafito/80 tabular-nums text-pretty">
+                Si lo vendieras todo hoy te quedarían unos {formatCents(clean.netCents)} limpios: {formatCents(clean.taxCents)} serían impuestos. Mientras no vendas, no los pagas.
+              </p>
+            )}
             <p className="mt-3 text-[11.5px] font-medium text-muted-foreground text-pretty">
               Valores introducidos manualmente. Finax no consulta cotizaciones ni ejecuta operaciones.
             </p>

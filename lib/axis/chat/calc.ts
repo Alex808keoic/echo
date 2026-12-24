@@ -23,7 +23,8 @@ import { mixWeights, type SleeveKey } from '../plan/mix'
 import { NET_FEE_PCT, projectInvestment } from '../plan/projection'
 import { futureValue } from '../plan/returns'
 import { simulate, type Scenario } from '../plan/simulate'
-import { netOfTax } from '../plan/tax'
+import { netOfTax, whoPaysTax } from '../plan/tax'
+import { freeCents, roomText, spendingRoom, upcomingAdvice, upcomingExpenses } from '../plan/upcoming'
 import type { AxisDecision, AxisMemory } from '../types'
 import { withUnits } from './said-figures'
 import { CALC_TOOLS, sameRequest, TOOL_LIMITS, type CalcCase, type CalcVerdict, type ChatToolRequest, type ChatToolResult } from './tools'
@@ -68,6 +69,9 @@ const NOT_PRICE = /(?<!\p{L})(?:ahorr\p{L}*|objetivo|meta|tengo|me quedan?|me so
 
 /** El mensaje entero es un precio: «300», «unos 300 €», «cuesta 80». */
 const JUST_PRICE = /^[^\p{L}\d?¿]*(?:(?:unos|unas|sobre|como|cuestan?|vale|valen|son|por|pues|creo que|mas o menos|aprox\p{L}*)\s+)*\d[\d.,]*\s?(?:€|euros?)?[^\p{L}\d?¿]*$/u
+/** «¿Cuánto puedo gastar este mes?», «¿qué gastos me vienen?», «¿llego a fin de mes?» */
+const COMING =
+  /(?<!\p{L})(?:cuanto (?:mas )?(?:puedo|podria|debo|deberia|me queda para|queda para|tengo para) (?:\p{L}+ )?gastar(?:me)?|cuanto me queda (?:de|este) mes|(?:llego|llegare|voy a llegar) a fin de mes|proximos gastos|(?:que|cuales|algun\p{L}*) (?:son )?(?:los |mis )?gastos?.{0,20}(?:vienen?|vendran?|esperan?|proxim\p{L}*|se acercan?))(?!\p{L})/u
 /** Dejar de pagar algo que ya paga. */
 const CANCEL = /(?<!\p{L})(?:quit\p{L}*|cancel\p{L}*|doy de baja|dar de baja|darme de baja|me borro|borrarme|dejo de pagar)(?!\p{L})/u
 
@@ -147,6 +151,7 @@ export function detectCalc(message: string, previousUserMessage?: string, generi
   const said = amountsOf(message)
   const text = fold(message)
   const months = monthsOf(message)
+  if (said.length === 0 && COMING.test(text)) return [{ herramienta: 'lo_que_viene' }]
   // «¿Me compro una bici?» … «300 €»: la respuesta al precio que se le preguntó.
   if (JUST_PRICE.test(fold(withUnits(message)))) {
     const price = said[0] ?? amountsOf(`cuesta ${message}`)[0]
@@ -176,10 +181,29 @@ function baseOf(deps: CalcDeps): Base {
   return { decision, plan: buildAllocationPlan(decision, { inflation: deps.inflation, ...(deps.equityReturn !== undefined ? { equityReturn: deps.equityReturn } : {}), ...(deps.generic ? { generic: true } : {}) }) }
 }
 
-/** Dinero que no es colchón ni está apartado para un objetivo. */
-function freeCents({ decision, plan }: Base): number {
-  const { liquidCents, reservedForObjectivesCents } = decision.context.wealth
-  return Math.max(0, liquidCents - Math.max(plan.cushion?.targetCents ?? 0, reservedForObjectivesCents))
+const freeOf = ({ decision, plan }: Base): number => freeCents(plan, decision.context.wealth)
+
+const comingFor = ({ plan }: Base, deps: CalcDeps) =>
+  upcomingExpenses({ movements: deps.snapshot.movements, recurring: deps.snapshot.recurring, asOf: deps.asOf, giftsCovered: plan.steps.some((s) => s.kind === 'plan-gifts') })
+
+/** Lo que ya se ve venir, para no gastar hoy lo que hará falta dentro de un mes. */
+function comingLine(base: Base, deps: CalcDeps): Record<string, string> {
+  const u = comingFor(base, deps)
+  return u && u.items.length > 0 ? { ojo_con_lo_que_viene: `En los próximos 3 meses vienen unos ${eur(u.totalCents)} de gastos que no son de cada mes.` } : {}
+}
+
+function upcomingResult(deps: CalcDeps): Record<string, unknown> {
+  const base = baseOf(deps)
+  const room = spendingRoom({ movements: deps.snapshot.movements, recurring: deps.snapshot.recurring, asOf: deps.asOf, plan: base.plan })
+  const u = comingFor(base, deps)
+  const advice = u && upcomingAdvice(u, freeOf(base))
+  return {
+    este_mes: room ? roomText(room) : 'Hacen falta dos meses completos de movimientos para saber tu gasto normal.',
+    ...(u && u.items.length > 0 ? { lo_que_viene: u.items.slice(0, 6).map((i) => i.text) } : {}),
+    ...(advice ? { consejo: advice } : {}),
+    ...(u?.hint ? { aviso: u.hint } : {}),
+    ...(!u ? { aviso: 'No veo gastos especiales en los próximos 3 meses con lo que tienes apuntado.' } : {}),
+  }
 }
 
 /** La mezcla que le tocaría a ese plazo con tu perfil: la del plan si ya inviertes. */
@@ -189,6 +213,12 @@ function weightsFor({ decision, plan }: Base, months: number): Record<SleeveKey,
   const total = mix.reduce((t, p) => t + p.pct, 0)
   if (months > 60 && total > 0) return { 'global-equity': 0, bonds: 0, risky: 0, ...Object.fromEntries(mix.map((p) => [p.key, (p.pct * 100) / total])) }
   return mixWeights(decision.profile.fields.riskAttitude ?? 'balanced', months > 60 ? 'long' : 'medium', false)
+}
+
+/** Quién paga los impuestos, si es menor: cambia lo que le queda de verdad. */
+const taxPayer = ({ decision }: Base): Record<string, string> => {
+  const who = whoPaysTax(decision.profile.fields)
+  return who ? { quien_paga_los_impuestos: who } : {}
 }
 
 function invested(base: Base, deps: CalcDeps, amount: { lumpCents: number; monthlyCents: number }, months: number) {
@@ -217,7 +247,7 @@ function planLine({ plan, decision }: Base): string {
 const monthlySavings = (plan: AllocationPlan) => Math.max(0, plan.monthly?.savingsCents ?? 0)
 
 function waitFor(base: Base, cents: number): Record<string, string> {
-  const free = freeCents(base)
+  const free = freeOf(base)
   const missing = cents - free
   const savings = monthlySavings(base.plan)
   if (missing <= 0) return { sin_tocar_colchon_ni_objetivos: `Te llega: tienes ${eur(free)} libres, que no son colchón ni están apartados para un objetivo.` }
@@ -242,7 +272,7 @@ function runScenario(base: Base, deps: CalcDeps, scenario: Scenario) {
 /** Si no llega con lo libre, saldría del colchón o de un objetivo: no es un «sí» a secas, y se dice de dónde. */
 function fromWhere(base: Base, cents: number, r: ReturnType<typeof runScenario>): ReturnType<typeof runScenario> {
   const { liquidCents } = base.decision.context.wealth
-  if (cents <= freeCents(base) || cents > liquidCents) return r
+  if (cents <= freeOf(base) || cents > liquidCents) return r
   const cushion = liquidCents - cents < (base.plan.cushion?.targetCents ?? 0)
   return {
     ...r,
@@ -262,6 +292,7 @@ function simulateCase(request: ChatToolRequest, deps: CalcDeps): Record<string, 
         ...fromWhere(base, cents, runScenario(base, deps, { kind: 'purchase', cents })),
         ...(savings > 0 ? { equivale_a: `${durationText(Math.max(1, Math.round(cents / savings)))} de lo que ahorras (${eur(savings)} al mes)` } : {}),
         ...waitFor(base, cents),
+        ...comingLine(base, deps),
         tu_plan: planLine(base),
         si_en_vez_de_comprarlo_lo_inviertes: invested(base, deps, { lumpCents: cents, monthlyCents: 0 }, DEFAULT_INVEST_MONTHS),
       }
@@ -277,16 +308,17 @@ function simulateCase(request: ChatToolRequest, deps: CalcDeps): Record<string, 
     case 'prestamo':
       return { cuenta: `Un préstamo de ${eur(cents)}`, ...runScenario(base, deps, { kind: 'loan', cents, months: request.meses ?? 12, aprPct: request.interes ?? 0 }), ...waitFor(base, cents) }
     case 'invertir_una_vez':
-      return { cuenta: `Invertir ${eur(cents)} una vez`, ...invested(base, deps, { lumpCents: cents, monthlyCents: 0 }, request.meses ?? DEFAULT_INVEST_MONTHS), ...waitFor(base, cents), tu_plan: planLine(base) }
+      return { cuenta: `Invertir ${eur(cents)} una vez`, ...invested(base, deps, { lumpCents: cents, monthlyCents: 0 }, request.meses ?? DEFAULT_INVEST_MONTHS), ...waitFor(base, cents), ...comingLine(base, deps), tu_plan: planLine(base), ...taxPayer(base) }
     case 'invertir_cada_mes':
       return {
         cuenta: `Invertir ${eur(cents)} cada mes`,
         ...invested(base, deps, { lumpCents: 0, monthlyCents: cents }, request.meses ?? DEFAULT_INVEST_MONTHS),
         ...(savings > 0 && cents > savings ? { cuidado: `Es más de lo que ahorras ahora (${eur(savings)} al mes).` } : {}),
         tu_plan: planLine(base),
+        ...taxPayer(base),
       }
     case 'ahorrar': {
-      const missing = cents - freeCents(base)
+      const missing = cents - freeOf(base)
       return {
         cuenta: `Juntar ${eur(cents)}`,
         ...waitFor(base, cents),
@@ -348,7 +380,8 @@ export const isCalcRequest = (r: ChatToolRequest): boolean => CALC_TOOLS.has(r.h
 
 /** Hace la cuenta. `request` ya viene validada (`parseToolRequest`) o de `detectCalc`. */
 export function runCalc(request: ChatToolRequest, deps: CalcDeps): ChatToolResult {
-  return { consulta: request, resultado: request.herramienta === 'comparar_productos' ? compareProducts(request, deps) : simulateCase(request, deps) }
+  const run = request.herramienta === 'comparar_productos' ? compareProducts : request.herramienta === 'lo_que_viene' ? (_: ChatToolRequest, d: CalcDeps) => upcomingResult(d) : simulateCase
+  return { consulta: request, resultado: run(request, deps) }
 }
 
 /* --------------------------------- sin IA --------------------------------- */
@@ -370,18 +403,20 @@ function oneLocal({ consulta, resultado: r }: ChatToolResult): string[] {
       `Calculado con ${text(r.con)}.`,
     ]
   }
+  if (consulta.herramienta === 'lo_que_viene') return [text(r.este_mes), ...(Array.isArray(r.lo_que_viene) ? (r.lo_que_viene as string[]).map((t) => `- ${t}`) : []), text(r.consejo), text(r.aviso)]
   const lines = [`${text(r.cuenta)}:`]
   if (r.te_lo_puedes_permitir) lines.push(`¿Te lo puedes permitir? ${text(r.te_lo_puedes_permitir).replace(/^./, (c) => c.toUpperCase())}.`)
   for (const k of ['por_que', 'cuentas']) if (Array.isArray(r[k])) lines.push(...(r[k] as string[]).map((t) => `- ${t}`))
   if (consulta.caso === 'invertir_una_vez' || consulta.caso === 'invertir_cada_mes') lines.push(`Pondrías ${text(r.pondrias)} y ${investLine(r)}. ${text(r.ojo)}`)
   if (r.equivale_a) lines.push(`Son unos ${text(r.equivale_a)}.`)
-  for (const k of ['sin_tocar_colchon_ni_objetivos', 'esperando', 'cuidado']) if (r[k]) lines.push(text(r[k]))
+  for (const k of ['sin_tocar_colchon_ni_objetivos', 'esperando', 'cuidado', 'ojo_con_lo_que_viene']) if (r[k]) lines.push(text(r[k]))
   if (r.al_ano) lines.push(`Al año son ${text(r.al_ano)}.`)
   if (r.juntarias) lines.push(`Juntarías ${text(r.juntarias)}. ${text(r.en_una_cuenta_que_pague)}`)
   if (r.para_tenerlo_en_6_meses) lines.push(`Para tenerlo en 6 meses, ${text(r.para_tenerlo_en_6_meses)}; en 12, ${text(r.para_tenerlo_en_12_meses)}.`)
   const instead = r.si_en_vez_de_comprarlo_lo_inviertes ?? r.si_en_vez_de_gastarlo_lo_inviertes
   if (instead) lines.push(`Si lo invirtieras, ${investLine(instead)}. ${text((instead as Record<string, unknown>).ojo)}`)
   if (r.tu_plan) lines.push(text(r.tu_plan))
+  if (r.quien_paga_los_impuestos) lines.push(text(r.quien_paga_los_impuestos))
   return lines
 }
 

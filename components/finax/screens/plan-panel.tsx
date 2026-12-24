@@ -27,7 +27,8 @@ import { useState, type ReactNode } from 'react'
 import { FilterTabs } from '../filter-tabs'
 import { Row, RowGroup } from '../row-list'
 import { equityReturnNote } from '@/lib/axis/plan/equity-return'
-import { projectWealth, PROJECTION_YEARS, type ProjectionYears } from '@/lib/axis/plan/projection'
+import { NET_FEE_PCT, projectWealth, PROJECTION_YEARS, type ProjectionYears } from '@/lib/axis/plan/projection'
+import { TAX_NOTICE, whoPaysTax } from '@/lib/axis/plan/tax'
 import { inflationFrom, inflationPhrase } from '@/lib/axis/plan/inflation'
 import type { FinancialContext } from '@/lib/axis/types'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -39,6 +40,7 @@ import { PROFILE_QUESTIONS } from '@/lib/axis/profile/questionnaire'
 import { UpdateValuesForm } from '../forms/update-values-form'
 import { useMarketSignals } from '@/hooks/use-market-signals'
 import { MarketSignalsCard } from '../market-signals-card'
+import { UpcomingCard } from '../upcoming-card'
 import { UPDATE_INVESTMENTS_ID, type ChecklistTarget } from '@/lib/axis/plan/checklist'
 import type { Position } from '@/lib/types'
 import { reviewYear, yearsWithData } from '@/lib/axis/plan/year-review'
@@ -155,6 +157,7 @@ export function PlanPanel({ overview, onNavigate }: Pick<ScreenProps, 'overview'
       <section aria-label="Este mes" className="space-y-3">
         <SectionTitle>Este mes</SectionTitle>
         {plan.monthly && <MonthlySummary plan={plan} />}
+        <UpcomingCard snapshot={overview.axisSnapshot} plan={plan} decision={decision} />
         {checklist && checklist.items.length > 0 && <MonthChecklist checklist={checklist} overview={overview} memories={memories} onNavigate={onNavigate} />}
         {checklist && !checklist.checkedIn && <MonthCheckIn checklist={checklist} memories={memories} onSimulate={() => onNavigate('simulador')} />}
         {market.signals.length > 0 && <MarketSignalsCard signals={market.signals} onDebts={() => onNavigate('deudas')} />}
@@ -204,6 +207,7 @@ export function ProgressPanel({ overview, onNavigate, insight }: Pick<ScreenProp
           safeRatePct={market.safeRatePct}
           longHorizon={decision.profile.fields.horizon === 'long'}
           adulthoodDate={decision.profile.fields.age && decision.profile.fields.age.years < 18 ? decision.profile.fields.age.adulthoodDate : undefined}
+          taxPayer={whoPaysTax(decision.profile.fields)}
         />
         <YearReviewCard overview={overview} plan={plan} memories={memories} onStats={() => onNavigate('estadisticas')} />
         <Disclaimer plan={plan} />
@@ -574,7 +578,7 @@ const YEAR_LABEL = (y: number) => `${y} años`
 /** «Cómo podría crecer tu patrimonio»: proyección ilustrativa del plan frente a dejarlo todo quieto. */
 const ADULT_LABEL = 'A tus 18'
 
-function ProjectionCard({ plan, context, safeRatePct, longHorizon, adulthoodDate }: { plan: AllocationPlan; context: FinancialContext; safeRatePct: number | null; longHorizon: boolean; adulthoodDate?: string }) {
+function ProjectionCard({ plan, context, safeRatePct, longHorizon, adulthoodDate, taxPayer }: { plan: AllocationPlan; context: FinancialContext; safeRatePct: number | null; longHorizon: boolean; adulthoodDate?: string; taxPayer: string | null }) {
   // Empieza por el plazo que importa: tus 18 si eres menor (2026-12-12); si no, 5 años si dijiste que necesitarás el dinero antes (2026-11-11, QA).
   const [choice, setChoice] = useState<ProjectionYears | 'adult'>(adulthoodDate ? 'adult' : longHorizon ? 10 : 5)
   const toAdult = adulthoodDate && adulthoodDate > context.asOf ? monthsUntil(context.asOf, adulthoodDate) / 12 : null
@@ -603,6 +607,21 @@ function ProjectionCard({ plan, context, safeRatePct, longHorizon, adulthoodDate
         {row('Normal', p.midCents, true)}
         {row('Si va bien', p.goodCents)}
       </div>
+      {p.taxCents > 0 && (
+        <div className="space-y-1.5 rounded-xl bg-finax-soft px-3 py-2.5">
+          {row('Normal, limpio para ti', p.netCents, true)}
+          <p className="text-[11.5px] font-medium leading-snug text-grafito/80 text-pretty">
+            Quitando una comisión del {String(NET_FEE_PCT).replace('.', ',')} % al año y unos {formatCents(p.taxCents)} de impuestos por lo ganado.
+          </p>
+          <details className="text-[11.5px] font-medium leading-snug text-grafito/80">
+            <summary className="cursor-pointer font-semibold text-finax-dark">¿Cómo se calculan los impuestos?</summary>
+            <p className="mt-1 text-pretty">
+              {TAX_NOTICE}
+              {taxPayer ? ` ${taxPayer}` : ''}
+            </p>
+          </details>
+        </div>
+      )}
       <div className="space-y-1.5 rounded-xl bg-muted px-3 py-2.5">
         {row('Normal, en euros de hoy', p.midTodayCents)}
         {row('Todo quieto en la cuenta, en euros de hoy', p.stillTodayCents)}
@@ -611,7 +630,7 @@ function ProjectionCard({ plan, context, safeRatePct, longHorizon, adulthoodDate
         </p>
       </div>
       <p className="text-[11.5px] font-medium leading-snug text-muted-foreground text-pretty">
-        Es una aproximación con supuestos generales, no una previsión: sin comisiones ni impuestos, y el dinero líquido no crece.{safeRatePct !== null ? ` El ahorro seguro, al ${String(safeRatePct).replace('.', ',')} % que paga hoy el BCE.` : ''} «Si va mal» y «si va bien» son 1 de cada 10 casos por abajo y por arriba.{plan.equityReturn ? ` ${equityReturnNote(plan.equityReturn)}` : ''}
+        Es una aproximación con supuestos generales, no una previsión: las tres primeras cifras van sin comisiones ni impuestos, y el dinero líquido no crece.{safeRatePct !== null ? ` El ahorro seguro, al ${String(safeRatePct).replace('.', ',')} % que paga hoy el BCE.` : ''} «Si va mal» y «si va bien» son 1 de cada 10 casos por abajo y por arriba.{plan.equityReturn ? ` ${equityReturnNote(plan.equityReturn)}` : ''}
       </p>
     </FinancialCard>
   )

@@ -24,9 +24,9 @@ import { looksLikeSecret } from './secrets'
 
 const CATEGORIES: readonly string[] = [...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES]
 
-export const CHAT_TOOLS = ['resumen_mes', 'gasto_por_categoria', 'buscar_movimientos', 'buscar_mercado', 'simular', 'comparar_productos'] as const
+export const CHAT_TOOLS = ['resumen_mes', 'gasto_por_categoria', 'buscar_movimientos', 'buscar_mercado', 'simular', 'comparar_productos', 'lo_que_viene'] as const
 /** Las que hacen cuentas con tus datos (chat/calc.ts). */
-export const CALC_TOOLS: ReadonlySet<ChatToolName> = new Set(['simular', 'comparar_productos'])
+export const CALC_TOOLS: ReadonlySet<ChatToolName> = new Set(['simular', 'comparar_productos', 'lo_que_viene'])
 /** Qué se puede simular. */
 export const CALC_CASES = ['compra', 'gasto_mensual', 'ingreso_mensual', 'prestamo', 'invertir_una_vez', 'invertir_cada_mes', 'ahorrar', 'ahorrar_cada_mes'] as const
 export type CalcCase = (typeof CALC_CASES)[number]
@@ -89,6 +89,7 @@ export const TOOLS_FOR_PROMPT = {
 const CALC_TOOLS_FOR_PROMPT = {
   simular:
     'Hace las cuentas de una decisión con sus datos y su plan. Requiere «caso» e «importe» (euros). Casos: compra (¿me lo puedo permitir?, y cuánto sería invertido), gasto_mensual (una suscripción, un gimnasio), ingreso_mensual (le suben la paga), prestamo (requiere «meses» e «interes» en %), invertir_una_vez, invertir_cada_mes («meses» opcional: 120 por defecto), ahorrar (cuánto tarda en juntar esa cantidad) y ahorrar_cada_mes (cuánto junta; «meses» opcional).',
+  lo_que_viene: 'Cuánto puede gastar aún este mes sin bajar su ahorro y qué gastos que no son de cada mes vienen en los próximos 3 meses. Sin más datos.',
   comparar_productos: 'Compara dos o más fondos o ETF del catálogo de Finax: comisión, coste con sus aportaciones y si llevan lo mismo. Requiere «texto» con sus nombres separados por «;».',
 } as const
 
