@@ -159,6 +159,7 @@ export function PositionForm({ position, initial, onDone }: PositionFormProps) {
           value={isin}
           onChange={(e) => {
             setIsin(e.target.value)
+            setErrors((prev) => ({ ...prev, isin: undefined }))
             const found = owner ? productByIsin(cleanIsin(e.target.value)) : undefined
             if (found && !name.trim()) setName(found.name)
           }}
@@ -170,7 +171,10 @@ export function PositionForm({ position, initial, onDone }: PositionFormProps) {
         />
       </Field>
       <Field label="Participaciones (opcional)" error={errors.units} hint="Cuántas tienes, según tu plataforma. Así, para ponerlo al día solo tendrás que escribir el precio de una.">
-        <TextInput inputMode="decimal" value={units} onChange={(e) => setUnits(e.target.value)} placeholder="Ej. 12,3456" />
+        <TextInput inputMode="decimal" value={units} onChange={(e) => {
+          setUnits(e.target.value)
+          setErrors((prev) => ({ ...prev, units: undefined }))
+        }} placeholder="Ej. 12,3456" />
       </Field>
       <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-border bg-background px-4 py-3">
         <input

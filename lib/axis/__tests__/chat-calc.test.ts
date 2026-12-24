@@ -84,6 +84,17 @@ describe('las cuentas', () => {
     assert.equal(instead.pondrias, '120,00 €')
   })
 
+  it('lo compara con lo que ahorras: en porcentaje si no llega a un mes', () => {
+    assert.match(String(buy(35).resultado.equivale_a), /^el 50 % de lo que ahorras en un mes/)
+    assert.match(String(buy(140).resultado.equivale_a), /^2 meses de lo que ahorras/)
+  })
+
+  it('si dijiste que por ahora no inviertes, lo recuerda', () => {
+    const paused = deps(60_000, { memory: { profileFacts: [{ id: 'cap', updatedAt: 1, fact: { kind: 'investCap', cents: 0 } }] } })
+    assert.match(String(buy(35, paused).resultado.tu_plan), /me dijiste que por ahora prefieres no hacerlo/)
+    assert.doesNotMatch(String(buy(35).resultado.tu_plan), /me dijiste/)
+  })
+
   it('si sale del colchón: con cuidado, y dice de dónde y cuánto hay que esperar', () => {
     const { resultado: r } = buy(750)
     assert.notEqual(r.te_lo_puedes_permitir, 'sí')

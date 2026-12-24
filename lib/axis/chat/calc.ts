@@ -240,6 +240,7 @@ function planLine({ plan, decision }: Base): string {
   const { monthlyCents, lumpCents } = planInvestment(plan)
   if (monthlyCents > 0) return `Tu plan ya invierte ${eur(monthlyCents)} al mes.`
   if (lumpCents > 0) return `Tu plan propone invertir ${eur(lumpCents)} que no tienen destino.`
+  if (decision.profile.fields.investCapCents === 0) return 'Tu plan no invierte porque me dijiste que por ahora prefieres no hacerlo.'
   const first = plan.steps[0]
   return first ? `Hoy tu plan no invierte: antes va «${describeStep(first, plan, decision.context.objectives).title}».` : 'Hoy tu plan no invierte.'
 }
@@ -269,6 +270,13 @@ function runScenario(base: Base, deps: CalcDeps, scenario: Scenario) {
   }
 }
 
+/** Cuánto es comparado con lo que ahorras: en meses o, si no llega a uno, en porcentaje. */
+function savingsShare(cents: number, savings: number): string {
+  const months = Math.round(cents / savings)
+  const share = cents < savings * 0.9 ? `el ${Math.max(1, Math.round((cents / savings) * 100))} % de lo que ahorras en un mes` : `${durationText(Math.max(1, months))} de lo que ahorras`
+  return `${share} (${eur(savings)} al mes)`
+}
+
 /** Si no llega con lo libre, saldría del colchón o de un objetivo: no es un «sí» a secas, y se dice de dónde. */
 function fromWhere(base: Base, cents: number, r: ReturnType<typeof runScenario>): ReturnType<typeof runScenario> {
   const { liquidCents } = base.decision.context.wealth
@@ -290,7 +298,7 @@ function simulateCase(request: ChatToolRequest, deps: CalcDeps): Record<string, 
       return {
         cuenta: `Comprar algo de ${eur(cents)}`,
         ...fromWhere(base, cents, runScenario(base, deps, { kind: 'purchase', cents })),
-        ...(savings > 0 ? { equivale_a: `${durationText(Math.max(1, Math.round(cents / savings)))} de lo que ahorras (${eur(savings)} al mes)` } : {}),
+        ...(savings > 0 ? { equivale_a: savingsShare(cents, savings) } : {}),
         ...waitFor(base, cents),
         ...comingLine(base, deps),
         tu_plan: planLine(base),
@@ -408,7 +416,7 @@ function oneLocal({ consulta, resultado: r }: ChatToolResult): string[] {
   if (r.te_lo_puedes_permitir) lines.push(`¿Te lo puedes permitir? ${text(r.te_lo_puedes_permitir).replace(/^./, (c) => c.toUpperCase())}.`)
   for (const k of ['por_que', 'cuentas']) if (Array.isArray(r[k])) lines.push(...(r[k] as string[]).map((t) => `- ${t}`))
   if (consulta.caso === 'invertir_una_vez' || consulta.caso === 'invertir_cada_mes') lines.push(`Pondrías ${text(r.pondrias)} y ${investLine(r)}. ${text(r.ojo)}`)
-  if (r.equivale_a) lines.push(`Son unos ${text(r.equivale_a)}.`)
+  if (r.equivale_a) lines.push(`Es más o menos ${text(r.equivale_a)}.`)
   for (const k of ['sin_tocar_colchon_ni_objetivos', 'esperando', 'cuidado', 'ojo_con_lo_que_viene']) if (r[k]) lines.push(text(r[k]))
   if (r.al_ano) lines.push(`Al año son ${text(r.al_ano)}.`)
   if (r.juntarias) lines.push(`Juntarías ${text(r.juntarias)}. ${text(r.en_una_cuenta_que_pague)}`)

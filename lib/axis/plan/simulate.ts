@@ -280,7 +280,7 @@ export function simulate(input: { snapshot: FinancialSnapshot; memory?: AxisMemo
   const months = after.plan.monthly && after.plan.monthly.spendingCents > 0 ? after.liquidCents / after.plan.monthly.spendingCents : null
   if (months !== null && after.liquidCents >= 0) {
     const wanted = CUSHION_MONTHS.regular
-    checks.push({ ok: months >= wanted, text: `Tu líquido cubriría unos ${durationText(Math.max(0, Math.floor(months)))} de gasto${months >= wanted ? '' : ` (lo prudente son al menos ${wanted})`}.` })
+    checks.push({ ok: months >= wanted, text: `Tu líquido cubriría ${months < 1 ? 'menos de 1 mes' : `más o menos ${durationText(Math.floor(months))}`} de gasto${months >= wanted ? '' : ` (lo prudente son al menos ${wanted})`}.` })
   }
   if (ratioPct !== null) {
     const max = scenario.kind === 'move-out' ? RENT_MAX_PCT : DEBT_LOAD_MAX_PCT

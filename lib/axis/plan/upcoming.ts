@@ -150,5 +150,5 @@ export function upcomingExpenses(input: { movements: readonly Movement[]; recurr
 /** Qué hacer con lo que viene, según el dinero que no tiene otro destino. */
 export function upcomingAdvice(u: Upcoming, free: number): string | null {
   if (u.items.length === 0) return null
-  return free >= u.totalCents ? `Suman ${eur(u.totalCents)} y los tienes libres: no los gastes ni los inviertas.` : `Suman ${eur(u.totalCents)}: si apartas unos ${eur(u.perMonthCents)} al mes desde ya, llegas sin tocar tu colchón.`
+  return free >= u.totalCents ? `Suman ${eur(u.totalCents)} y los tienes libres: apártalos primero, antes de gastar o invertir el resto.` : `Suman ${eur(u.totalCents)}: si apartas unos ${eur(u.perMonthCents)} al mes desde ya, llegas sin tocar tu colchón.`
 }
