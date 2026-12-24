@@ -38,7 +38,7 @@ import { historyFigures, monthsWithHistory } from './financial-history'
 import { chatPlanOf, planFigures, planProducts, type ChatPlan } from '../plan/chat'
 import { planProtectsMoney } from '../plan/allocation'
 import { reviewUserPlan, userPlanFigures } from './user-plan'
-import { halfFigures, onlyPlanAmounts, withEuros } from './said-figures'
+import { halfFigures, leftAfterFigures, onlyPlanAmounts, withEuros } from './said-figures'
 import { toolResultFigures } from './tools'
 import { chatGuideOf, guideFigures, guideProducts } from '../guide/chat'
 import { productNames, replaceProducts, type Product } from '../guide/picks'
@@ -79,6 +79,7 @@ export function buildChatGuard(input: ChatInput): ChatGuard {
   const extra = [
     ...earlierUserTexts.flatMap((t) => messageFigures(withEuros(t))),
     ...halfFigures(input.context, input.message),
+    ...leftAfterFigures(input.context, input.message),
     ...(decision.profile.fields.minLiquidityCents !== undefined ? [moneyFigure('Mínimo de liquidez que quieres mantener', decision.profile.fields.minLiquidityCents, 'context')] : []),
     ...historyFigures(input.history),
     // Resultado de la consulta que pidió el modelo (parte 4c): calculado por Finax en el dispositivo.

@@ -38,6 +38,15 @@ describe('importes como se habla', () => {
   })
 })
 
+describe('lo que faltaría', () => {
+  it('resta lo que dice el usuario a lo que falta de un objetivo, y nada más', () => {
+    const left = context.objectives.find((o) => o.remainingCents > 50_000)!.remainingCents
+    const euros = (c: number) => plain(withEuros(String(Math.round(c / 100))))
+    assert.ok(verdict('quiero meter 500', `Te faltarían ${euros(left - 50_000)}.`).v.ok)
+    assert.ok(!verdict('quiero meter 500', `Te faltarían ${euros(left - 40_000)}.`).v.ok)
+  })
+})
+
 describe('explicar el plan y aconsejar no es aportar a mano ni prometer', () => {
   it('el reparto del plan se puede contar con sus importes; otro importe u otro objetivo, no', () => {
     const { guard } = verdict('mejor ahorrar o invertir', '')

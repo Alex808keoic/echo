@@ -45,6 +45,14 @@ export function halfFigures(ctx: FinancialContext, message: string): AllowedFigu
   ]
 }
 
+/** «Quiero meter 500» con 870 € por delante: lo que faltaría en cada objetivo después de ese importe. */
+export function leftAfterFigures(ctx: FinancialContext, message: string): AllowedFigure[] {
+  const said = messageFigures(withEuros(message)).flatMap((f) => (f.cents && f.cents > 0 ? [{ text: f.text, cents: f.cents }] : []))
+  return ctx.objectives.flatMap((o) =>
+    said.filter((s) => s.cents < o.remainingCents).map((s) => moneyFigure(`Lo que faltaría para «${o.name}» con ${s.text}`, o.remainingCents - s.cents, 'derived')),
+  )
+}
+
 /** ¿Todos los importes de esta frase son del plan? (y hay al menos uno) */
 export function onlyPlanAmounts(clause: string, plan: readonly AllowedFigure[]): boolean {
   const amounts = extractFigures(clause).filter((f) => f.kind === 'money')
