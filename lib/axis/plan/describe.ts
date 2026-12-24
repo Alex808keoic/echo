@@ -27,6 +27,8 @@ export interface StepView {
 
 const eur = (cents: number) => formatCents(cents)
 /** «8,5 %» */
+/** Comisiones: con dos decimales, que un 0,07 % no es un 0,1 %. */
+export const feeText = (pct: number) => `${String(Math.round(pct * 100) / 100).replace('.', ',')} %`
 export const pctText = (pct: number) => `${String(Math.round(pct * 10) / 10).replace('.', ',')} %`
 /** «2 años y 3 meses», «8 meses». */
 export function durationText(months: number): string {

@@ -123,10 +123,12 @@ export function feeSummary(positions: readonly PositionLike[], monthlyCents: num
       return t + p.valueCents * (a?.kind === 'growth' ? a.mu : 5)
     }, 0) / total
   const noFee = futureValue(total, monthlyCents, gross, FEE_YEARS)
+  const yearly = (total * avgPct) / 100
   const cost = (fee: number) => Math.max(0, Math.round((noFee - futureValue(total, monthlyCents, gross - fee, FEE_YEARS)) / 100) * 100)
   return {
     avgPct: Math.round(avgPct * 100) / 100,
-    yearlyCents: Math.round((total * avgPct) / 100 / 100) * 100,
+    // Por debajo de 10 €, con céntimos: redondeado a euros, lo pequeño parecería gratis.
+    yearlyCents: yearly < 1_000 ? Math.round(yearly) : Math.round(yearly / 100) * 100,
     coveredPct: Math.round((covered / total) * 100),
     longRun: avgPct > 0 ? { years: FEE_YEARS, yoursCents: cost(avgPct), lowCents: cost(Math.min(avgPct, LOW_FEE_PCT)) } : null,
     highFeeCount: valued.filter(isHighFee).length,

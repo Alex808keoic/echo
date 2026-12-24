@@ -117,11 +117,11 @@ export function findOverlaps(positions: ReadonlyArray<{ name: string; isin?: str
       if (relation === 'same') {
         // El mismo producto apuntado dos veces (dos compras) no es un solape.
         if (a.name === b.name || (a.isin !== undefined && a.isin === b.isin)) continue
-        out.push({ kind: 'same', wide: a.name, narrow: b.name, text: `«${a.name}» y «${b.name}» llevan casi lo mismo: ${EXPOSURE_LABEL[a.exposure!]}. Con uno basta; tener los dos no reparte más el riesgo.` })
+        out.push({ kind: 'same', wide: a.name, narrow: b.name, text: `«${a.name}» y «${b.name}» llevan casi lo mismo: ${EXPOSURE_LABEL[a.exposure!].replace(/\.$/, '')}. Con uno basta; tener los dos no reparte más el riesgo.` })
         continue
       }
       const [wide, narrow] = relation === 'first-contains' ? [a, b] : [b, a]
-      out.push({ kind: 'inside', wide: wide.name, narrow: narrow.name, text: `«${narrow.name}» ya va dentro de «${wide.name}»: con los dos, pones más dinero en ${EXPOSURE_LABEL[narrow.exposure!]}. Está bien si es a propósito.` })
+      out.push({ kind: 'inside', wide: wide.name, narrow: narrow.name, text: `«${narrow.name}» ya va dentro de «${wide.name}»: con los dos, pones más dinero en ${EXPOSURE_LABEL[narrow.exposure!].replace(/\.$/, '')}. Está bien si es a propósito.` })
     }
   })
   return out

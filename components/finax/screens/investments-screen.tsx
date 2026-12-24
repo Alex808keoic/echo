@@ -22,7 +22,7 @@ import { useAllocationPlan } from '@/hooks/use-allocation-plan'
 import { monthlyInvestCents } from '@/lib/axis/plan/allocation'
 import { feeSummary, isHighFee, LOW_FEE_PCT, portfolioReturn, type FeeSummary, type PortfolioReturn } from '@/lib/axis/plan/returns'
 import { inflationFrom, inflationPhrase, type InflationRef } from '@/lib/axis/plan/inflation'
-import { pctText } from '@/lib/axis/plan/describe'
+import { feeText } from '@/lib/axis/plan/describe'
 import { netOfTax } from '@/lib/axis/plan/tax'
 import { findOverlaps } from '@/lib/axis/guide/exposure'
 import { decimalText } from '@/lib/finance/units'
@@ -110,7 +110,7 @@ export function InvestmentsScreen({ overview, onNavigate, onBack }: ScreenProps)
                   <li key={o.text}>{o.text}</li>
                 ))}
               </ul>
-              <p className="text-[11.5px] font-medium leading-snug text-muted-foreground text-pretty">No hace falta vender: basta con que lo nuevo vaya a uno solo. Si son fondos, puedes traspasar de uno a otro sin pagar impuestos.</p>
+              <p className="text-[11.5px] font-medium leading-snug text-muted-foreground text-pretty">No hace falta vender: basta con que lo nuevo vaya a uno solo. Entre fondos puedes traspasar el dinero sin pagar impuestos; con los ETF, no.</p>
             </FinancialCard>
           )}
 
@@ -174,7 +174,7 @@ export function InvestmentsScreen({ overview, onNavigate, onBack }: ScreenProps)
                         <p className="flex flex-wrap gap-x-1 text-[12px] font-medium text-muted-foreground">
                           <span className="whitespace-nowrap">{formatCents(p.investedCents)}</span>
                           <span className="whitespace-nowrap">· {formatShortDate(p.date)}</span>
-                          {p.feeBp !== undefined && <span className="whitespace-nowrap">· comisión {pctText(p.feeBp / 100)} ({formatCents(Math.round((p.valueCents * p.feeBp) / 10_000))} al año)</span>}
+                          {p.feeBp !== undefined && <span className="whitespace-nowrap">· comisión {feeText(p.feeBp / 100)} ({formatCents(Math.round((p.valueCents * p.feeBp) / 10_000))} al año)</span>}
                           {p.units !== undefined && <span className="whitespace-nowrap">· {decimalText(p.units)} participaciones</span>}
                           {p.isin && <span className="whitespace-nowrap">· {p.isin}</span>}
                         </p>
@@ -236,12 +236,12 @@ function ReturnCard({ ret, fees, inflation, monthlyInvest }: { ret: PortfolioRet
       {fees ? (
         <div className="space-y-1.5 rounded-xl bg-muted px-3 py-2.5 text-[12.5px] leading-snug text-pretty">
           <p className="font-semibold text-grafito">
-            Pagas de media un {pctText(fees.avgPct)} al año: unos {formatCents(fees.yearlyCents)} con lo que tienes hoy.
+            Pagas de media un {feeText(fees.avgPct)} al año: unos {formatCents(fees.yearlyCents)} con lo que tienes hoy.
           </p>
           {fees.longRun && (
             <p className="font-medium text-grafito/85">
               En {fees.longRun.years} años, con lo de hoy{monthlyInvest > 0 ? ` y los ${formatCents(monthlyInvest)} al mes de tu plan` : ''}, tus comisiones se llevarían unos {formatCents(fees.longRun.yoursCents)}
-              {fees.avgPct > LOW_FEE_PCT ? `; con un ${pctText(LOW_FEE_PCT)}, unos ${formatCents(fees.longRun.lowCents)}` : ''}.
+              {fees.avgPct > LOW_FEE_PCT ? `; con un ${feeText(LOW_FEE_PCT)}, unos ${formatCents(fees.longRun.lowCents)}` : ''}.
             </p>
           )}
           {fees.highFeeCount > 0 && (

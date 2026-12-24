@@ -69,6 +69,7 @@ describe('inversiones que se pisan', () => {
   it('mundo y S&P 500: uno va dentro del otro', () => {
     const [o] = findOverlaps([p('S&P 500', 900), p('MSCI World', 100)])
     assert.deepEqual([o.kind, o.wide, o.narrow], ['inside', 'MSCI World', 'S&P 500'])
+    assert.doesNotMatch(o.text, /\.\./)
   })
   it('dos compras del mismo, lo ya vendido o cosas distintas no avisan', () => {
     assert.deepEqual(findOverlaps([p('MSCI World', 100), p('MSCI World', 200)]), [])
