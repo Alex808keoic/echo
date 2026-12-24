@@ -311,6 +311,9 @@ const P = {
 }
 
 export const ALL_PRODUCTS: readonly Product[] = Object.values(P)
+/** El producto del catálogo con ese ISIN o con ese nombre exacto. */
+export const productByIsin = (isin: string): Product | undefined => ALL_PRODUCTS.find((p) => p.isin === isin)
+export const productByName = (name: string): Product | undefined => ALL_PRODUCTS.find((p) => p.name.toLowerCase() === name.trim().toLowerCase())
 
 /** Una de las otras opciones, con en qué se diferencia de la elegida. */
 export interface Option {

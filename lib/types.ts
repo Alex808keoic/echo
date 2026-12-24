@@ -336,6 +336,10 @@ export interface Position {
   assetType?: PositionAssetType
   /** Comisión anual (TER o gastos corrientes) en centésimas de punto: 20 = 0,20 %. Opcional. */
   feeBp?: number
+  /** Código exacto del producto (`finance/units.ts`). Opcional, desde el 2026-12-24. */
+  isin?: string
+  /** Participaciones que tienes, con hasta 6 decimales: con ellas, el valor sale de escribir el precio. Opcional. */
+  units?: number
   /**
    * Valores que ha tenido, de antiguo a reciente y uno por día: se apunta cada
    * vez que cambias el valor (desde el 2026-10-20; lo anterior no se conoce).

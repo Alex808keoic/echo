@@ -11,6 +11,9 @@ import { AmountInput, ChipGroup, Field, TextInput } from '../field'
 import { Confirm } from '../confirm'
 import { attemptWrite } from '@/lib/db/storage-errors'
 import { TrashIcon } from '../icons'
+import { useOwner } from '@/lib/access/owner'
+import { productByIsin, productByName } from '@/lib/axis/guide/picks'
+import { cleanIsin, decimalText, isIsin, parseDecimal } from '@/lib/finance/units'
 
 interface PositionFormProps {
   position?: Position
@@ -35,6 +38,8 @@ interface Errors {
   value?: string
   date?: string
   fee?: string
+  isin?: string
+  units?: string
 }
 
 /**
@@ -51,7 +56,15 @@ export function PositionForm({ position, initial, onDone }: PositionFormProps) {
   // Tipo para comparar tu mezcla con la del plan: el guardado o, si no lo has elegido, el que sugiere el nombre.
   const [assetType, setAssetType] = useState<PositionAssetType | null>(position?.assetType ?? initial?.assetType ?? null)
   const shownType = assetType ?? guessAssetType(name)
-  const [fee, setFee] = useState(position?.feeBp !== undefined ? bpToInputValue(position.feeBp) : '')
+  const [typedFee, setFee] = useState<string | null>(position?.feeBp !== undefined ? bpToInputValue(position.feeBp) : null)
+  // El ISIN y la comisión de los productos que propone Finax se rellenan solos (solo en la cuenta del dueño).
+  const owner = useOwner()
+  const named = owner && !position && initial?.name ? productByName(initial.name) : undefined
+  const [isin, setIsin] = useState(position?.isin ?? named?.isin ?? '')
+  const [units, setUnits] = useState(position?.units !== undefined ? decimalText(position.units) : '')
+  const known = owner ? productByIsin(cleanIsin(isin)) : undefined
+  // Mientras no la escribas tú, vale la del catálogo.
+  const fee = typedFee ?? (known?.feePct !== undefined ? String(known.feePct).replace('.', ',') : '')
   const [errors, setErrors] = useState<Errors>({})
   const [busy, setBusy] = useState(false)
   /** Error al guardar (almacenamiento), distinto de la validación de cada campo. */
@@ -65,6 +78,10 @@ export function PositionForm({ position, initial, onDone }: PositionFormProps) {
     const parsedValue = value.trim() ? parseBalanceToCents(value) : investedCents
     const valueCents = parsedValue !== null && parsedValue >= 0 ? parsedValue : null
     const next: Errors = {}
+    const code = cleanIsin(isin)
+    if (code && !isIsin(code)) next.isin = 'Ese ISIN no es correcto: revisa que lo hayas copiado entero.'
+    const unitCount = units.trim() ? parseDecimal(units) : undefined
+    if (unitCount === null) next.units = 'Escribe el número con coma, p. ej. 12,3456.'
     if (!name.trim()) next.name = 'Indica el activo.'
     if (investedCents === null) next.invested = 'Introduce un importe mayor que cero.'
     if (valueCents === null) next.value = 'Valor no válido.'
@@ -73,9 +90,9 @@ export function PositionForm({ position, initial, onDone }: PositionFormProps) {
     const feeBp = fee.trim() ? parsePercentToBp(fee, 10) : undefined
     if (feeBp === null) next.fee = 'Introduce un porcentaje entre 0 y 10, p. ej. 0,2.'
     setErrors(next)
-    if (Object.keys(next).length > 0 || investedCents === null || valueCents === null || feeBp === null) return
+    if (Object.keys(next).length > 0 || investedCents === null || valueCents === null || feeBp === null || unitCount === null) return
 
-    const input: PositionInput = { name, investedCents, valueCents, date, fromLiquid, assetType: shownType, ...(feeBp !== undefined ? { feeBp } : {}) }
+    const input: PositionInput = { name, investedCents, valueCents, date, fromLiquid, assetType: shownType, ...(feeBp !== undefined ? { feeBp } : {}), ...(code ? { isin: code } : {}), ...(unitCount !== undefined ? { units: unitCount } : {}) }
     setBusy(true)
     setSaveError(null)
     const result = await attemptWrite(() => (position ? updatePosition(position.id, input) : addPosition(input)))
@@ -132,6 +149,28 @@ export function PositionForm({ position, initial, onDone }: PositionFormProps) {
         hint="La «TER» o «gastos corrientes» del fondo, o lo que cobre tu plataforma. Sirve para decirte cuánto te cuestan tus comisiones."
       >
         <TextInput inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} placeholder="Ej. 0,2" />
+      </Field>
+      <Field
+        label="ISIN (opcional)"
+        error={errors.isin}
+        hint={known ? `Es «${known.name}»${known.feePct !== undefined ? `, con una comisión del ${String(known.feePct).replace('.', ',')} % al año` : ''}.` : 'El código de 12 letras y números que identifica el fondo o ETF exacto.'}
+      >
+        <TextInput
+          value={isin}
+          onChange={(e) => {
+            setIsin(e.target.value)
+            const found = owner ? productByIsin(cleanIsin(e.target.value)) : undefined
+            if (found && !name.trim()) setName(found.name)
+          }}
+          placeholder="Ej. IE00B03HD191"
+          maxLength={20}
+          autoCapitalize="characters"
+          autoComplete="off"
+          spellCheck={false}
+        />
+      </Field>
+      <Field label="Participaciones (opcional)" error={errors.units} hint="Cuántas tienes, según tu plataforma. Así, para ponerlo al día solo tendrás que escribir el precio de una.">
+        <TextInput inputMode="decimal" value={units} onChange={(e) => setUnits(e.target.value)} placeholder="Ej. 12,3456" />
       </Field>
       <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-border bg-background px-4 py-3">
         <input

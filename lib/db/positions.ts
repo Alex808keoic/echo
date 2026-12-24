@@ -48,6 +48,8 @@ export async function updatePosition(id: string, input: PositionInput): Promise<
       fromLiquid: n.fromLiquid === true,
       assetType: n.assetType,
       feeBp: n.feeBp,
+      isin: n.isin,
+      units: n.units,
       ...(valueChanged ? { valueHistory: withValue(current.valueHistory, valueDate(n.date), n.valueCents) } : {}),
       updatedAt: Date.now(),
     })

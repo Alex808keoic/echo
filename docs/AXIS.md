@@ -541,6 +541,14 @@ El plan con dos fondos y una sola orden (PR nº 4) hizo que la versión reducida
 - El importe se guarda como dato del perfil, `investCap` (0 = por ahora, nada). **El plan nunca pide más que eso**: primero los objetivos lejanos, luego el largo plazo y, si queda sitio, el dinero sin destino; lo que no cabe va a ahorro seguro. No cambia la mezcla ni sube importes. En «Tu plan a 10 años» vale hasta la siguiente etapa.
 - La respuesta se apunta en el mes (`planChecks.investAnswer`) y no se vuelve a preguntar hasta que pasen otros 3 meses. El tope se quita con un toque.
 
+### Inversiones exactas (`finance/units.ts`, `guide/exposure.ts`)
+
+- Una inversión puede llevar su **ISIN** (con dígito de control) y sus **participaciones**. Con participaciones, «Actualizar valores» pide solo el precio de una.
+- **El precio no se consulta solo.** Se buscó una fuente gratuita el 24-12-2026: justETF prohíbe en sus condiciones las consultas automáticas de precios y las demás (Yahoo, FT, Stooq, Vanguard) tampoco lo permiten o no sirven. No añadir ninguna sin leer antes sus condiciones.
+- **Inversiones que se pisan** (`findOverlaps`): avisa si dos llevan el mismo índice o uno va dentro del otro. Solo índices amplios; los sectores y las versiones con filtro no se comparan. Es por el nombre del índice, no por la cartera real.
+- La comisión de cada inversión sale también en euros al año.
+- Rellenar la comisión con el catálogo y los avisos de solape, solo en la cuenta del dueño (`useOwner`).
+
 ### Impuestos y lo «limpio» (`plan/tax.ts`)
 
 - Escala del ahorro del IRPF, comprobada en la Agencia Tributaria el 24-12-2026 (manual de la Renta 2025). Si cambia: `SAVINGS_BRACKETS`, `TAX_CHECKED` y `SAVINGS_TAX` de `guide/expertise.ts`.

@@ -8,7 +8,8 @@ import { lastValueDate } from '@/lib/finance/position-values'
 import { setPositionValues } from '@/lib/db/positions'
 import { attemptWrite } from '@/lib/db/storage-errors'
 import { Button } from '../button'
-import { AmountInput, Field } from '../field'
+import { AmountInput, Field, TextInput } from '../field'
+import { decimalText, parseDecimal, priceOf, valueOfUnits } from '@/lib/finance/units'
 
 interface UpdateValuesFormProps {
   positions: Position[]
@@ -21,15 +22,24 @@ interface UpdateValuesFormProps {
  */
 export function UpdateValuesForm({ positions, onDone }: UpdateValuesFormProps) {
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(positions.map((p) => [p.id, centsToInputValue(p.valueCents)])))
+  // Con participaciones se escribe el precio de una; sin tocarlo, se queda el valor que había.
+  const [prices, setPrices] = useState<Record<string, string>>({})
+  const valueOf = (p: Position): number | null => {
+    if (p.units === undefined) return parseBalanceToCents(values[p.id] ?? '')
+    const typed = prices[p.id]
+    if (typed === undefined) return p.valueCents
+    const price = parseDecimal(typed, true)
+    return price === null ? null : valueOfUnits(p.units, price)
+  }
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    const parsed = positions.map((p) => ({ id: p.id, valueCents: parseBalanceToCents(values[p.id] ?? '') }))
+    const parsed = positions.map((p) => ({ id: p.id, valueCents: valueOf(p), byPrice: p.units !== undefined }))
     const next: Record<string, string> = {}
-    for (const v of parsed) if (v.valueCents === null || v.valueCents < 0) next[v.id] = 'Valor no válido (puede ser 0).'
+    for (const v of parsed) if (v.valueCents === null || v.valueCents < 0) next[v.id] = v.byPrice ? 'Escribe el precio de una participación con coma, p. ej. 34,5678.' : 'Valor no válido (puede ser 0).'
     setErrors(next)
     if (Object.keys(next).length > 0) return
     setBusy(true)
@@ -47,6 +57,14 @@ export function UpdateValuesForm({ positions, onDone }: UpdateValuesFormProps) {
       </p>
       {positions.map((p, i) => {
         const last = lastValueDate(p) ?? toISODate(new Date(p.updatedAt))
+        if (p.units !== undefined) {
+          const now = valueOf(p)
+          return (
+            <Field key={p.id} label={`${p.name}: precio de una participación`} error={errors[p.id]} hint={`${decimalText(p.units)} participaciones${now !== null ? ` = ${formatCents(now)}` : ''} · último valor el ${formatShortDate(last)}`}>
+              <TextInput inputMode="decimal" value={prices[p.id] ?? decimalText(priceOf(p.valueCents, p.units))} onChange={(e) => setPrices((prev) => ({ ...prev, [p.id]: e.target.value }))} autoFocus={i === 0} />
+            </Field>
+          )
+        }
         return (
           <Field key={p.id} label={p.name} error={errors[p.id]} hint={`Aportado ${formatCents(p.investedCents)} · último valor el ${formatShortDate(last)}`}>
             <AmountInput value={values[p.id] ?? ''} onChange={(e) => setValues((prev) => ({ ...prev, [p.id]: e.target.value }))} autoFocus={i === 0} />

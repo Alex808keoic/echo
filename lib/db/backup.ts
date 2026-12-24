@@ -52,6 +52,7 @@ import type { UserMemory } from '../axis/chat/types'
 import { isEcosystemSharing } from '../ecosystem/sharing'
 import type { PlanChecksEntry } from './plan-checks'
 import { INVEST_ANSWERS } from '../axis/plan/habits'
+import { isIsin, isUnits } from '../finance/units'
 import { isDecadeSettings } from '../axis/plan/decade-stages'
 
 export const BACKUP_FORMAT = 'finax-backup'
@@ -201,6 +202,8 @@ function isPosition(v: unknown): v is Position {
     (v.fromLiquid === undefined || typeof v.fromLiquid === 'boolean') &&
     (v.assetType === undefined || (POSITION_ASSET_TYPES as readonly unknown[]).includes(v.assetType)) &&
     (v.feeBp === undefined || (isInt(v.feeBp) && v.feeBp >= 0 && v.feeBp <= 1000)) &&
+    (v.isin === undefined || (isStr(v.isin) && isIsin(v.isin))) &&
+    (v.units === undefined || isUnits(v.units)) &&
     (v.valueHistory === undefined ||
       (Array.isArray(v.valueHistory) &&
         v.valueHistory.every((h) => isRecord(h) && isStr(h.date) && isValidISODate(h.date) && isInt(h.valueCents) && h.valueCents >= 0))) &&

@@ -24,6 +24,9 @@ import { feeSummary, isHighFee, LOW_FEE_PCT, portfolioReturn, type FeeSummary, t
 import { inflationFrom, inflationPhrase, type InflationRef } from '@/lib/axis/plan/inflation'
 import { pctText } from '@/lib/axis/plan/describe'
 import { netOfTax } from '@/lib/axis/plan/tax'
+import { findOverlaps } from '@/lib/axis/guide/exposure'
+import { decimalText } from '@/lib/finance/units'
+import { useOwner } from '@/lib/access/owner'
 import { todayISO } from '@/lib/dates'
 import { positionPerformance, RISKY_DROP_PCT, STALE_VALUE_DAYS } from '@/lib/axis/plan/performance'
 import { guessAssetType } from '@/lib/axis/plan/mix'
@@ -31,11 +34,14 @@ import { guessAssetType } from '@/lib/axis/plan/mix'
 export function InvestmentsScreen({ overview, onNavigate, onBack }: ScreenProps) {
   const { open, close } = useSheet()
   const result = useAllocationPlan(overview)
+  const owner = useOwner()
   if (!overview) return <ScreenLoading />
   const inflation = result?.plan.inflation ?? inflationFrom(null)
   const monthlyInvest = result ? monthlyInvestCents(result.plan) : 0
   const ret = portfolioReturn(overview.positions, todayISO(), inflation.pct)
   const fees = feeSummary(overview.positions, monthlyInvest)
+  // Habla de productos concretos: solo en la cuenta del dueño (lib/access/owner.ts).
+  const overlaps = owner ? findOverlaps(overview.positions) : []
 
   const { positions } = overview
   const invested = totalInvestedCents(positions)
@@ -95,6 +101,18 @@ export function InvestmentsScreen({ overview, onNavigate, onBack }: ScreenProps)
               Actualizar valores
             </Button>
           </FinancialCard>
+
+          {overlaps.length > 0 && (
+            <FinancialCard className="space-y-2">
+              <h2 className="text-[16px] font-bold tracking-tight text-grafito">Inversiones que se pisan</h2>
+              <ul className="list-disc space-y-1.5 pl-4 text-[12.5px] font-medium leading-snug text-grafito/85 text-pretty">
+                {overlaps.map((o) => (
+                  <li key={o.text}>{o.text}</li>
+                ))}
+              </ul>
+              <p className="text-[11.5px] font-medium leading-snug text-muted-foreground text-pretty">No hace falta vender: basta con que lo nuevo vaya a uno solo. Si son fondos, puedes traspasar de uno a otro sin pagar impuestos.</p>
+            </FinancialCard>
+          )}
 
           {ret && <ReturnCard ret={ret} fees={fees} inflation={inflation} monthlyInvest={monthlyInvest} />}
 
@@ -156,7 +174,9 @@ export function InvestmentsScreen({ overview, onNavigate, onBack }: ScreenProps)
                         <p className="flex flex-wrap gap-x-1 text-[12px] font-medium text-muted-foreground">
                           <span className="whitespace-nowrap">{formatCents(p.investedCents)}</span>
                           <span className="whitespace-nowrap">· {formatShortDate(p.date)}</span>
-                          {p.feeBp !== undefined && <span className="whitespace-nowrap">· comisión {pctText(p.feeBp / 100)}</span>}
+                          {p.feeBp !== undefined && <span className="whitespace-nowrap">· comisión {pctText(p.feeBp / 100)} ({formatCents(Math.round((p.valueCents * p.feeBp) / 10_000))} al año)</span>}
+                          {p.units !== undefined && <span className="whitespace-nowrap">· {decimalText(p.units)} participaciones</span>}
+                          {p.isin && <span className="whitespace-nowrap">· {p.isin}</span>}
                         </p>
                         {moves.length > 0 && <p className="text-[11.5px] font-medium text-muted-foreground tabular-nums">{moves.join(' · ')}</p>}
                         {isHighFee(p) && <p className="text-[11.5px] font-semibold text-negative">Comisión alta para su tipo</p>}
