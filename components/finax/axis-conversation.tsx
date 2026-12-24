@@ -10,6 +10,7 @@
  */
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import type { ChatMessage, MemoryProposal, UserMemory } from '@/lib/axis/chat/types'
+import { canRetry } from '@/lib/axis/chat/history'
 import { CHAT_LIMITS } from '@/lib/axis/chat/types'
 import type { AxisNextStep } from '@/lib/axis/types'
 import { describeFact } from '@/lib/axis/profile/describe'
@@ -40,6 +41,7 @@ interface AxisConversationProps {
   messages: ChatMessage[]
   memories: UserMemory[]
   onSend: (text: string) => Promise<void>
+  onRetry: () => Promise<void>
   onResolveProposal: (messageId: string, accept: boolean, edited?: MemoryProposal, confirmedEvictions?: readonly string[]) => Promise<unknown>
   onClear: () => Promise<void>
   onForget: (id: string) => Promise<void>
@@ -369,7 +371,7 @@ function MemoriesList({ memories, onForget, onNavigate }: { memories: UserMemory
   )
 }
 
-export function AxisConversation({ status, online, messages, memories, onSend, onResolveProposal, onClear, onForget, onNavigate }: AxisConversationProps) {
+export function AxisConversation({ status, online, messages, memories, onSend, onRetry, onResolveProposal, onClear, onForget, onNavigate }: AxisConversationProps) {
   const [draft, setDraft] = useState('')
   const endRef = useRef<HTMLDivElement>(null)
   const working = status === 'analyzing' || status === 'consulting' || status === 'responding'
@@ -438,6 +440,17 @@ export function AxisConversation({ status, online, messages, memories, onSend, o
               <Message key={m.id} message={m} memories={memories} onResolve={(accept, edited, confirmed) => onResolveProposal(m.id, accept, edited, confirmed)} onNavigate={onNavigate} />
             ))}
           </ul>
+        )}
+
+        {!working && online && canRetry(messages) && (
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => void onRetry()}
+            className="mt-3 min-h-10 rounded-full border border-axis-violet/25 bg-white px-4 py-2 text-[12.5px] font-semibold text-axis-indigo transition-all hover:bg-axis-soft disabled:opacity-50"
+          >
+            Reintentar con IA
+          </button>
         )}
 
         {(STATUS_LABEL[status] || !online) && (

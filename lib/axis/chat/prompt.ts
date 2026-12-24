@@ -158,7 +158,7 @@ export function buildChatRequest(input: ChatInput, { tools = false }: { tools?: 
     consulta_actual: message,
     ...(userPlan ? { plan_que_propone: userPlanForPrompt(userPlan) } : {}),
     ...(compactGuide
-      ? { guia_para_invertir: { ...compactGuide, ...(level > 0 ? shortGuideParts(compactGuide) : {}), tipos: compactGuide.tipos.map(({ historia: _h, como_compararlo: _c, ...t }) => (void _h, void _c, level > 0 ? { nombre: t.nombre, que_es: t.que_es, riesgo: t.riesgo, plazo: t.plazo, tener_en_cuenta: t.tener_en_cuenta } : t)) } }
+      ? { guia_para_invertir: { ...compactGuide, ...(level > 0 ? shortGuideParts(compactGuide) : {}), tipos: compactGuide.tipos.map(({ historia: _h, como_compararlo: _c, ...t }) => (void _h, void _c, level > 1 ? { nombre: t.nombre, riesgo: t.riesgo, plazo: t.plazo } : level > 0 ? { nombre: t.nombre, que_es: t.que_es, riesgo: t.riesgo, plazo: t.plazo, tener_en_cuenta: t.tener_en_cuenta } : t)) } }
       : {}),
     ...(toolResults ? { resultados_de_consultas: payload.resultados_de_consultas } : {}),
   })

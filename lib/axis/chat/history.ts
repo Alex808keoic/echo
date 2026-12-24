@@ -63,3 +63,15 @@ export function updateMessage(state: ConversationState, id: string, patch: (m: C
 }
 
 export const EMPTY_CONVERSATION: ConversationState = { summary: null, messages: [] }
+
+/**
+ * ¿Tiene sentido «Reintentar»? Solo si lo último es una respuesta del motor local por un fallo pasajero (la IA no
+ * respondió, sin cupo o sin conexión). Si había una propuesta de memoria ya decidida, no se toca.
+ */
+export function canRetry(messages: readonly ChatMessage[]): boolean {
+  const last = messages[messages.length - 1]
+  const question = messages[messages.length - 2]
+  if (last?.role !== 'axis' || question?.role !== 'user') return false
+  if (last.memoryProposal && last.memoryProposal.status !== 'pending') return false
+  return last.fallbackReason === 'error' || last.fallbackReason === 'rate-limited' || last.fallbackReason === 'offline'
+}

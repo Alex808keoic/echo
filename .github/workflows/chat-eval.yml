@@ -1,0 +1,46 @@
+# Batería de preguntas del chat con la IA real y datos inventados (scripts/eval/chat.ts).
+# Gasta cupo gratuito: solo a mano, o al cambiar la batería en una rama fase-6-*. No publica ni guarda nada.
+name: chat-eval
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['fase-6-*']
+    paths: ['scripts/eval/**', 'lib/axis/personality.ts', 'lib/axis/prompts/**', '.github/workflows/chat-eval.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chat-eval
+  cancel-in-progress: true
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - provider: cloudflare
+            args: --every=4000
+          # Groq gratuito: 8.000 tokens por minuto, así que una pregunta por minuto.
+          - provider: groq
+            args: --every=62000 --only=1,2,5,8,11
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec tsx scripts/eval/chat.ts ${{ matrix.args }}
+        env:
+          AXIS_AI_PROVIDER: ${{ matrix.provider }}
+          AXIS_AI_MODEL_GROQ: openai/gpt-oss-120b
+          AXIS_DECISION_FIRST: 'true'
+          CF_ACCOUNT_ID: ${{ matrix.provider == 'cloudflare' && secrets.CF_ACCOUNT_ID || '' }}
+          CF_API_TOKEN: ${{ matrix.provider == 'cloudflare' && secrets.CF_API_TOKEN || '' }}
+          GROQ_API_KEY: ${{ matrix.provider == 'groq' && secrets.GROQ_API_KEY || '' }}

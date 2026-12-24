@@ -320,6 +320,7 @@ export function AxisScreen({ overview, onNavigate }: ScreenProps) {
             messages={chat.messages}
             memories={chat.memories}
             onSend={chat.send}
+            onRetry={chat.retry}
             onResolveProposal={chat.resolveProposal}
             onClear={chat.clear}
             onForget={chat.forget}

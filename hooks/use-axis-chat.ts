@@ -22,7 +22,7 @@ import { browserChatTransport } from '@/lib/axis/chat/browser-transport'
 import { createChatEngine, type ChatPhase } from '@/lib/axis/chat/engine'
 import { runChatTool } from '@/lib/axis/chat/tools'
 import type { Movement } from '@/lib/types'
-import { appendMessage, updateMessage, windowForModel } from '@/lib/axis/chat/history'
+import { appendMessage, canRetry, updateMessage, windowForModel } from '@/lib/axis/chat/history'
 import { redactSecrets } from '@/lib/axis/chat/secrets'
 import { CHAT_LIMITS, type ChatMessage, type ConversationState, type MemoryProposal, type UserMemory } from '@/lib/axis/chat/types'
 import type { MarketContext } from '@/lib/axis/types'
@@ -89,14 +89,14 @@ export function useAxisChat(overview: FinancialOverview | undefined, market: Mar
   }, [])
 
   const send = useCallback(
-    async (rawText: string) => {
+    async (rawText: string, base: ConversationState | null = conversation) => {
       // Un secreto detectable (clave, IBAN, tarjeta…) se redacta ANTES de persistir y de enviar; sin secretos, el texto no cambia.
       const text = redactSecrets(rawText.replace(/\s+/g, ' ').trim()).text.slice(0, CHAT_LIMITS.MAX_MESSAGE_CHARS)
-      if (!text || !overview || !conversation || busy.current) return
+      if (!text || !overview || !base || busy.current) return
       busy.current = true
       const userMessage: ChatMessage = { id: newId(), role: 'user', text, createdAt: Date.now() }
       // El mensaje del usuario se guarda antes de la consulta: se conserva aunque falle.
-      const withUser = appendMessage(conversation, userMessage)
+      const withUser = appendMessage(base, userMessage)
       await persist(withUser)
       setStatus('analyzing')
       try {
@@ -128,6 +128,13 @@ export function useAxisChat(overview: FinancialOverview | undefined, market: Mar
     [overview, conversation, market, persist, engine, owner],
   )
 
+  /** Repite la última pregunta si no la contestó la IA: quita ese intento y la vuelve a enviar, sin duplicarla. */
+  const retry = useCallback(async () => {
+    if (!conversation || !canRetry(conversation.messages)) return
+    const question = conversation.messages[conversation.messages.length - 2]
+    await send(question.text, { ...conversation, messages: conversation.messages.slice(0, -2) })
+  }, [conversation, send])
+
   const resolveProposal = useCallback(
     async (messageId: string, accept: boolean, edited?: MemoryProposal, confirmedEvictions: readonly string[] = []) => {
       if (!conversation) return
@@ -158,5 +165,5 @@ export function useAxisChat(overview: FinancialOverview | undefined, market: Mar
 
   const messages = useMemo(() => conversation?.messages ?? [], [conversation])
 
-  return { status, online, messages, memories: memories ?? [], send, resolveProposal, clear, forget }
+  return { status, online, messages, memories: memories ?? [], send, retry, resolveProposal, clear, forget }
 }

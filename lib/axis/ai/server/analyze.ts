@@ -76,7 +76,7 @@ export interface AIServerConfig {
   provider: AxisAiProviderId | null
   /** Proveedor de fallback (`AXIS_AI_FALLBACK_PROVIDER`), distinto del principal. */
   fallbackProvider: AxisAiProviderId | null
-  /** La cadena en orden (principal, fallback), con o sin credenciales. */
+  /** La cadena en orden (principal, fallback y, si hay clave, Gemini). */
   providers: ProviderSettings[]
   /** Decision First activo (`AXIS_DECISION_FIRST=true`). */
   decisionFirst: boolean
@@ -101,7 +101,9 @@ export function readAIServerConfig(env: Record<string, string | undefined> = pro
   const provider = providerIdOf(env.AXIS_AI_PROVIDER)
   const fallback = provider ? providerIdOf(env.AXIS_AI_FALLBACK_PROVIDER) : null
   const fallbackProvider = fallback !== provider ? fallback : null
-  const providers = [provider, fallbackProvider].filter((id): id is AxisAiProviderId => id !== null).map((id, i) => settingsOf(id, env, i === 0))
+  // Tercera opción (fase 6): Gemini gratis, solo si hay clave y no está ya en la cadena.
+  const third = provider && fallbackProvider && provider !== 'gemini' && fallbackProvider !== 'gemini' && clean(env.GEMINI_API_KEY) ? 'gemini' : null
+  const providers = [provider, fallbackProvider, third].filter((id): id is AxisAiProviderId => id !== null).map((id, i) => settingsOf(id, env, i === 0))
   const decisionFirst = env.AXIS_DECISION_FIRST?.trim().toLowerCase() === 'true'
   return { enabled, provider, fallbackProvider, providers, decisionFirst }
 }
