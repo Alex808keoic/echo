@@ -41,6 +41,7 @@ import { reviewUserPlan, userPlanFigures } from './user-plan'
 import { toolResultFigures } from './tools'
 import { chatGuideOf, guideFigures, guideProducts } from '../guide/chat'
 import { productNames, replaceProducts, type Product } from '../guide/picks'
+import { chatSeasonOf, seasonFigures } from './season'
 import { chatPanoramaOf, panoramaFigures } from './market-panorama'
 
 /** Lo que la validación necesita del turno: la decisión de AXIS y las cifras que existen. */
@@ -84,6 +85,7 @@ export function buildChatGuard(input: ChatInput): ChatGuard {
     ...guideFigures(guide),
     // Cómo van las familias de inversión (calculado por Finax), si el mercado trae esos datos.
     ...panoramaFigures(chatPanoramaOf(input.market)),
+    ...seasonFigures(chatSeasonOf(input.market), input.generic),
   ]
   // El plan sale de la misma decisión: sus importes (los de «Tu plan») se pueden citar.
   const plan = chatPlanOf(decision, input.market, input.generic)

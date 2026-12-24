@@ -11,6 +11,7 @@ import { analyzeLocally, LOCAL_RULES_ENGINE_INFO } from '../local-engine'
 import { profileFromMemory } from '../profile/derive'
 import { decide } from '../core/decision'
 import { chatPlanOf, planLocalReply, PLAN_QUESTION } from '../plan/chat'
+import { chatSeasonOf, SEASON_QUESTION, seasonLocalReply } from './season'
 import { reviewUserPlan, userPlanLocalReply } from './user-plan'
 import { coachingTone, TONE_OPENER } from '../coaching'
 import { chatGuideOf, guideLocalReply } from '../guide/chat'
@@ -41,6 +42,10 @@ export function composeLocalReply(input: ChatInput, reason: FallbackReason, now:
   // Ha propuesto su propio plan: se revisa parte por parte, con las mismas reglas que usa la IA.
   const userPlan = reviewUserPlan(input.message, decision, chatPlanOf(decision, input.market, input.generic).plan)
   if (userPlan) return { ...base, text: `Ahora no puedo usar la IA, pero esto sí lo sé calcular. ${userPlanLocalReply(userPlan)}`, nextStep: { label: 'Ver tu plan', to: 'plan' } }
+
+  // Cómo está el mundo o la economía: la época, que también sale de reglas fijas.
+  const season = SEASON_QUESTION.test(input.message) ? chatSeasonOf(input.market) : null
+  if (season) return { ...base, text: `Ahora no puedo usar la IA, pero esto sí lo sé. ${seasonLocalReply(season, input.generic)}` }
 
   // Preguntas sobre un tipo de producto: la guía para invertir y su encaje con el plan (antes que el plan).
   const guide = chatGuideOf(input.message, decision, input.market, input.generic)

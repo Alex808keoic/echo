@@ -37,6 +37,7 @@ const SERIES: Array<{ id: string; key: string; label: string; group: MarketIndic
   // Añadidas el 2026-10-24 (renta fija y materias primas).
   { id: 'DGS10', key: 'us-10y', label: 'Bono a 10 años de EE. UU.', group: 'bond', unit: '%', limit: 30 },
   { id: 'BAMLHE00EHYIEY', key: 'eu-hy', label: 'Bonos de empresas europeas de alto rendimiento', group: 'bond', unit: '%', limit: 30 },
+  { id: 'VIXCLS', key: 'vix', label: 'Índice del miedo de la bolsa (VIX)', group: 'economy', unit: 'pts', limit: 30 },
   { id: 'PCOPPUSDM', key: 'copper', label: 'Cobre (dólares por tonelada, media mensual)', group: 'commodity', unit: 'USD', limit: 2, monthly: true },
   { id: 'PNGASEUUSDM', key: 'gas-eu', label: 'Gas natural en Europa (dólares por MMBtu, media mensual)', group: 'commodity', unit: 'USD', limit: 2, monthly: true },
 ]

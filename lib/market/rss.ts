@@ -23,7 +23,7 @@ export function parseRSS(xml: string, sourceName: string, max = 15): Headline[] 
     const published = pick(block, 'pubDate') || pick(block, 'published') || pick(block, 'updated') || pick(block, 'dc:date')
     const t = Date.parse(published)
     return {
-      title: pick(block, 'title').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'"),
+      title: pick(block, 'title').replace(/&amp;/g, '&').replace(/&apos;/g, "'").replace(/&quot;/g, '"').replace(/&#39;/g, "'"),
       link: pick(block, 'link') || linkAttr || '',
       publishedAt: Number.isNaN(t) ? '' : new Date(t).toISOString(),
       source: sourceName,

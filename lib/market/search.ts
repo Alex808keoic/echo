@@ -5,8 +5,8 @@
  * «¿cómo están los depósitos?»), AXIS puede pedir esta consulta. Reúne, en el
  * momento y sin coste ni claves:
  *
- *   - titulares recientes (≤ 30 días) de feeds oficiales (BCE, Fed, Banco de
- *     España) que mencionan el tema, como mucho 5, con fuente, fecha y enlace;
+ *   - titulares recientes (≤ 30 días) de feeds oficiales y de prensa
+ *     (`feeds.ts`) que mencionan el tema, como mucho 5, con fuente, fecha y enlace;
  *   - de la investigación de mercado de Finax (rama pública), la nota de la
  *     clase de activo y los eventos del tema, solo si no está desactualizada.
  *
@@ -16,16 +16,13 @@
  * Cada fuente tiene su plazo; si falla, se omite.
  */
 import { formatShortDate } from '../dates'
+import { MARKET_FEEDS } from './feeds'
 import { freshnessOf } from './freshness'
 import { parseRSS, type Headline } from './rss'
 import { parseMarketResearch } from './validate'
 import type { MarketResearch } from './types'
 
-export const MARKET_FEEDS = [
-  { name: 'BCE · prensa', url: 'https://www.ecb.europa.eu/rss/press.html' },
-  { name: 'Fed · prensa', url: 'https://www.federalreserve.gov/feeds/press_all.xml' },
-  { name: 'Banco de España · noticias', url: 'https://www.bde.es/wbe/es/inicio/rss/rss-noticias/' },
-] as const
+export { MARKET_FEEDS }
 
 export const SEARCH_LIMITS = Object.freeze({ MAX_HEADLINES: 5, MAX_AGE_DAYS: 30, MAX_EVENTS: 3, TIMEOUT_MS: 4_000, MAX_TEXT: 220 })
 
@@ -40,6 +37,10 @@ const SYNONYMS: Record<string, string[]> = {
   bolsa: ['bolsa', 'acciones', 'renta variable', 'equity', 'stock', 'ibex', 'stoxx'],
   bonos: ['bono', 'bonos', 'renta fija', 'bond', 'bonds', 'letras del tesoro'],
   cripto: ['bitcoin', 'cripto', 'criptomonedas', 'crypto'],
+  guerra: ['guerra', 'war', 'ceasefire', 'invasion'],
+  arancel: ['arancel', 'aranceles', 'tariff', 'tariffs', 'trade war'],
+  petroleo: ['petroleo', 'brent', 'oil', 'opec', 'opep'],
+  recesion: ['recesion', 'recession'],
   empleo: ['empleo', 'paro', 'employment', 'labor'],
 }
 const STOPWORDS = new Set(['que', 'como', 'estan', 'esta', 'los', 'las', 'del', 'para', 'con', 'por', 'una', 'uno', 'invertir', 'invierto', 'recomiendas', 'merece', 'pena', 'actual', 'actuales', 'ahora', 'hoy', 'sobre'])

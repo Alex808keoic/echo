@@ -81,7 +81,7 @@ export function ToolsPanel({ overview, onNavigate }: Pick<ScreenProps, 'onNaviga
           }
         />
         <Row title="Guía para invertir" description={owner ? 'Cuánto invertir, en qué productos exactos y por qué esos.' : 'Qué tipos de inversión existen, qué riesgo tienen y cómo compararlos.'} onClick={() => onNavigate('guia')} />
-        <Row title="Cómo van las inversiones" description="Ahorro, bonos, bolsa, oro, vivienda, cripto…: qué ha pasado este mes." onClick={() => onNavigate('mercados')} />
+        <Row title="Cómo van las inversiones" description="En qué época estamos, qué ha cambiado y cómo va cada tipo de inversión." onClick={() => onNavigate('mercados')} />
       </RowGroup>
 
       <RowGroup title="Sobre ti">

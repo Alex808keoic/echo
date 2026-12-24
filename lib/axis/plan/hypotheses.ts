@@ -198,7 +198,7 @@ export function buildHypotheses(plan: AllocationPlan, decision: AxisDecision, ma
   if (best && sight && best.value > (sight.value as number) && still >= 10_000)
     changes.push({
       title: 'Lo que no inviertes, que no esté parado',
-      text: `Tus ${eur(still)} en una cuenta normal ganarían unos ${formatCents(Math.round((still * (sight.value as number)) / 100))} al año (${pct(sight.value as number)} de media); al ${pct(best.value)} de ${best.name}, unos ${formatCents(Math.round((still * best.value) / 100))}. El colchón, en una cuenta remunerada de la que puedas sacarlo el mismo día.`,
+      text: `Tus ${eur(still)} en una cuenta normal ganarían unos ${formatCents(Math.round((still * (sight.value as number)) / 100))} al año (${pct(sight.value as number)} de media); al ${pct(best.value)} de ${best.name}, unos ${formatCents(Math.round((still * best.value) / 100))}.${changeOf(ecb) > 0 ? ' Con los tipos subiendo, mejor a 3 o 6 meses que a un año: así renuevas antes si pagan más.' : ''} El colchón, en una cuenta remunerada de la que puedas sacarlo el mismo día.`,
     })
 
   return { hypotheses, baseCents, verdict, changes, hasData: [ecb, ipc, hicp, ...equities].some((i) => i !== null) }

@@ -483,6 +483,14 @@ plan igual que un dato numérico. Todo determinista; la IA no decide.
 - **Regalos** (`plan/gifts.ts`): se proponen repartidos en 12 meses, y un mes que se pasa solo por regalos no bloquea el plan.
 - **El plan que propone el usuario en el chat** (`chat/user-plan.ts`): lo revisan reglas fijas, parte por parte; la IA solo lo cuenta y, sin IA, se enseña tal cual.
 
+## La época (24-12-2026)
+
+- **En qué época estamos** (`lib/market/season.ts`): seis épocas con reglas fijas y datos vigentes; sin inflación o sin tipo del BCE, no se dice ninguna. Cambia el plazo de los bonos nuevos y del ahorro seguro. **No cambia la parte en bolsa.**
+- **Por qué no** (`scripts/backtest/season.ts`): se probó una regla que movía hasta 10 puntos el dinero nuevo, con el listón fijado antes de ver resultados (ganar en el 60 % de los periodos de 10 años y un 0,5 % de mejora mediana, en EE. UU. y en la eurozona). Ganó en el 45 % en EE. UU. y en el 19 % en la eurozona. No reajustar la regla hasta que pase: sería elegir la que acertó por casualidad.
+- **Épocas parecidas** (`season-history.ts`): cifras fijas de `scripts/backtest/history.ts`. La regla de bonos cortos fue mejor el 63 % de las veces, con solo 27 meses de prueba (39 % cuando está apagada).
+- **Marcador** (`track.ts`, `seasons.json` en la rama de datos): se apunta una vez al mes y no se reescribe; se juzga a los 3 meses.
+- **Chat** (`chat/season.ts`): `epoca_actual` viaja si se habla de mercado. A un suscriptor no se le dice qué haría Finax.
+
 ## Límites actuales
 
 - Motor local determinista: los textos son plantillas con cifras reales.

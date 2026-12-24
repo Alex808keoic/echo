@@ -6,6 +6,7 @@ import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { MarketHistoryEntry, MarketResearch } from '../../lib/market/types'
 import { parseMarketHistory, parseMarketResearch } from '../../lib/market/validate'
+import { parseSeasonLog, type SeasonEntry } from '../../lib/market/track'
 import { parseLedger, type BudgetLedger } from './budget'
 import { parseSampledSeries, type SampledSeries } from './sampled'
 
@@ -35,6 +36,9 @@ export interface DataStore {
   /** `series.json`: valores que el job apunta cada día para fuentes sin histórico (`sampled.ts`). */
   readSeries?(): Promise<SampledSeries>
   writeSeries?(series: SampledSeries): Promise<void>
+  /** `seasons.json`: la época y lo que se recomendaba, una vez al mes (`lib/market/track.ts`). */
+  readSeasons?(): Promise<SeasonEntry[]>
+  writeSeasons?(log: SeasonEntry[]): Promise<void>
 }
 
 async function readJson(path: string): Promise<unknown | undefined> {
@@ -93,6 +97,8 @@ export function fileStore(dir: string): DataStore {
     writeLight: (r) => write(p('light.json'), r),
     readSeries: async () => parseSampledSeries(await readJson(p('series.json'))),
     writeSeries: (s) => write(p('series.json'), s),
+    readSeasons: async () => parseSeasonLog(await readJson(p('seasons.json'))),
+    writeSeasons: (l) => write(p('seasons.json'), l),
   }
 }
 
@@ -148,6 +154,12 @@ export function memoryStore(initial: { latest?: MarketResearch | null; history?:
     },
     async writeSeries(s) {
       files.set('series.json', s)
+    },
+    async readSeasons() {
+      return parseSeasonLog(files.get('seasons.json'))
+    },
+    async writeSeasons(l) {
+      files.set('seasons.json', l)
     },
   }
 }

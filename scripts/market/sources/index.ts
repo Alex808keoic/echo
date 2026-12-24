@@ -9,6 +9,7 @@ import { ecbBondYields } from './bonds'
 import { goldApiSpot, imfCommodities } from './commodities'
 import { coingeckoCrypto } from './crypto'
 import { ecbDepositRate, ecbEuribor12m, ecbEuroStoxx50 } from './ecb'
+import { ecbStress, eurostatEconomy, shillerValuation } from './economy'
 import { fredSeries, SourceSkipped } from './fred'
 import { ineHousePrices } from './housing'
 import { eurostatHicp, ineIpc } from './inflation'
@@ -37,6 +38,9 @@ export const ALL_SOURCES: NamedSource[] = [
   { name: 'gold-api (oro)', run: goldApiSpot },
   { name: 'FMI (materias primas)', run: imfCommodities },
   { name: 'CoinGecko (criptomonedas)', run: coingeckoCrypto },
+  { name: 'Eurostat (paro y PIB)', run: eurostatEconomy },
+  { name: 'BCE (divisa y tensión)', run: ecbStress },
+  { name: 'Shiller (precio de la bolsa)', run: shillerValuation },
   ...rssFeeds,
 ]
 

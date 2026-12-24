@@ -7,6 +7,7 @@
  * Devuelve si procede disparar una investigación profunda por evento.
  */
 import type { MarketResearch } from '../../lib/market/types'
+import { logSeason } from '../../lib/market/track'
 import { assertBudget, emptyLedger, type BudgetLedger } from './budget'
 import { detectEvents, type DetectedEvent } from './material'
 import type { CollectedMaterial } from './sources'
@@ -50,6 +51,13 @@ export async function runLightCheck(deps: LightDeps): Promise<LightOutcome> {
   const latest = await deps.store.readLatest()
   const since = new Date(now.getTime() - 2 * 86_400_000).toISOString()
   const events = detectEvents(material, latest, since)
+
+  // Con lo último conocido de cada fuente, por si hoy falla alguna.
+  if (deps.store.readSeasons && deps.store.writeSeasons) {
+    const log = await deps.store.readSeasons()
+    const next = logSeason(log, latest ? mergeIndicators(latest, material.indicators) : material.indicators, now)
+    if (next.length !== log.length || next.at(-1)?.date !== log.at(-1)?.date) await deps.store.writeSeasons(next)
+  }
 
   let latestUpdated = false
   if (latest && material.indicators.length > 0) {
