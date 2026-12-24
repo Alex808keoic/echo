@@ -254,7 +254,7 @@ describe('caso real: la lista del mes y la nota dicen lo mismo', () => {
     const items = monthChecklist(plan, ctx.objectives).filter((i) => i.id.startsWith('goal-invest'))
     assert.equal(items.length, 1)
     assert.equal(items[0].id, 'goal-invest:together')
-    assert.match(items[0].text, /un solo fondo mixto \(unos \d+ % acciones y \d+ % bonos\)/)
+    assert.match(items[0].text, /inviértelos en (?:un solo fondo mixto|dos fondos) \(unos \d+ % acciones y \d+ % bonos\)/)
   })
 })
 

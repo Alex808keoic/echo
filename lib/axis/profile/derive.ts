@@ -13,6 +13,7 @@
  * contiene cifras del contexto; su única cifra (liquidez mínima) es una
  * preferencia declarada, que las reglas usarán como umbral en el bloque 3.
  */
+import { isCushionName } from '../../finance/objectives'
 import type { AxisMemory, FinancialContext, ProfileFactEntry } from '../types'
 import type { UserMemory } from '../chat/types'
 import { EMPTY_PROFILE, isValidMemoryFact, MEMORY_FACT_KINDS, RECURRING_INCOME_CATEGORIES, type DroppedPriority, type MemoryFact, type MemoryFactKind, type ProfileConflict, type ReconciledProfile, type UserProfile } from './types'
@@ -264,7 +265,6 @@ export function adulthoodDate(birthDate: string): string {
 export function hasSpendGoal(ctx: Pick<FinancialContext, 'objectives'>): boolean {
   return ctx.objectives.some((o) => o.targetDate !== undefined && o.keepGrowing !== true && o.status !== 'achieved' && !isCushionName(o.name))
 }
-const isCushionName = (name: string) => name.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase() === 'fondo de emergencia'
 
 /** Perfil vacío reconciliado (lo que devuelve `reconcileProfile(EMPTY_PROFILE, ctx)`). */
 export const EMPTY_RECONCILED_PROFILE: Readonly<ReconciledProfile> = Object.freeze({ ...EMPTY_PROFILE, droppedPriorities: Object.freeze([]) as unknown as DroppedPriority[] })

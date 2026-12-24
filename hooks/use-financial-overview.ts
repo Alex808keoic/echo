@@ -27,7 +27,7 @@ import {
   wealthBeforeMonth,
   type PatrimonioPoint,
 } from '@/lib/finance/patrimonio'
-import { inMonth, onDate, pctChange, summarize, type PeriodSummary } from '@/lib/finance/summary'
+import { inMonth, onDate, ownMovements, pctChange, summarize, type PeriodSummary } from '@/lib/finance/summary'
 import { allocateObjectives, totalValueCents, type ObjectivesAllocation } from '@/lib/finance/objectives'
 import type { FinancialSnapshot } from '@/lib/axis/context'
 import { goalInvestedPool } from '@/lib/axis/plan/mix'
@@ -129,9 +129,11 @@ function buildOverview(
 
   // Variación del patrimonio TOTAL, como la gráfica: invertir desde el líquido no es una pérdida.
   const monthKey = currentMonthKey()
-  const month = summarize(inMonth(movements, monthKey))
-  const previousMonth = summarize(inMonth(movements, shiftedMonthKey(-1)))
-  const hasMonthData = month.movementCount > 0 || positions.some((p) => p.date.startsWith(monthKey))
+  // Ingresos y gastos tuyos: sin lo que adelantaste y te devuelven, como en AXIS.
+  const own = ownMovements(movements)
+  const month = summarize(inMonth(own, monthKey))
+  const previousMonth = summarize(inMonth(own, shiftedMonthKey(-1)))
+  const hasMonthData = inMonth(movements, monthKey).length > 0 || positions.some((p) => p.date.startsWith(monthKey))
   const baseCents = wealthBeforeMonth(series, monthKey, initialBalanceCents)
   const monthChangeCents = hasMonthData ? patrimonioCents - baseCents : null
   const monthChangePct = monthChangeCents !== null ? pctChange(patrimonioCents, baseCents) : null

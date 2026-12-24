@@ -10,10 +10,10 @@ import { formatCents } from '../../money'
 import { formatMonthYear } from '../../dates'
 import { computeLiquidCents } from '../../finance/patrimonio'
 import type { AppConfig, Debt, Movement, Position } from '../../types'
-import { inMonth, totalsByCategory } from '../../finance/summary'
+import { inMonth, ownMovements, totalsByCategory } from '../../finance/summary'
 import { closedMonthsOf, monthKeyOf } from '../context'
 import { regularExpenseCents, regularIncomeCents } from '../rules/shared'
-import { monthlyInvestCents, type AllocationPlan } from './allocation'
+import { EXTRAS_MIN_CENTS, plannedInvestCents, type AllocationPlan } from './allocation'
 import { inflationPhrase, type InflationRef } from './inflation'
 
 export interface PlannedSnapshot {
@@ -40,9 +40,12 @@ export interface MonthReview {
 const eur = (cents: number) => formatCents(cents)
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
+/** Diferencia de ahorro que no es un fallo: con ahorros de unos euros, el 10 % son céntimos. */
+export const SAVINGS_TOLERANCE_CENTS = 500
+
 /** Planificado del plan actual, cuando no hay foto del mes revisado. */
 export function plannedFromPlan(plan: AllocationPlan, items: number): PlannedSnapshot {
-  return { savingsCents: plan.monthly?.savingsCents ?? 0, investCents: monthlyInvestCents(plan), items }
+  return { savingsCents: plan.monthly?.savingsCents ?? 0, investCents: plannedInvestCents(plan), items }
 }
 
 export function reviewMonth(input: {
@@ -63,7 +66,7 @@ export function reviewMonth(input: {
   // Ahorro (sin lo puntual) frente a lo habitual del plan.
   const saved = regularIncomeCents(closed) - regularExpenseCents(closed)
   const oneOff = (closed.oneOffIncomeCents ?? 0) - (closed.oneOffExpenseCents ?? 0)
-  const savedOk = planned.savingsCents <= 0 || saved >= planned.savingsCents * 0.9
+  const savedOk = planned.savingsCents <= 0 || saved >= Math.min(planned.savingsCents * 0.9, planned.savingsCents - SAVINGS_TOLERANCE_CENTS)
   lines.push(
     saved >= 0
       ? `Ahorraste ${eur(saved)}${planned.savingsCents > 0 ? `; tu plan contaba con unos ${eur(planned.savingsCents)}` : ''}.`
@@ -71,13 +74,16 @@ export function reviewMonth(input: {
   )
   if (oneOff !== 0) lines.push(`Aparte, lo puntual del mes ${oneOff > 0 ? `sumó ${eur(oneOff)}` : `restó ${eur(-oneOff)}`}.`)
   // Sin lo puntual, como el ahorro de arriba (2026-11-11, QA: destacaba «Claude», un gasto puntual, justo después de decir que lo puntual va aparte).
-  const top = totalsByCategory(inMonth(input.snapshot.movements, month).filter((m) => m.puntual !== true), 'gasto')[0]
+  const top = totalsByCategory(inMonth(ownMovements(input.snapshot.movements), month).filter((m) => m.puntual !== true), 'gasto')[0]
   if (top) lines.push(`Donde más gastaste (sin lo puntual): «${top.label}», ${eur(top.cents)} (el ${top.pct} % de tus gastos habituales).`)
 
   // Inversiones apuntadas con fecha de ese mes, por tipo.
   const investedThere = input.snapshot.positions.filter((p) => p.date.startsWith(month)).reduce((t, p) => t + Math.max(0, p.investedCents), 0)
-  const investOk = planned.investCents <= 0 || investedThere >= planned.investCents * 0.9
-  if (planned.investCents > 0)
+  // Con importes pequeños el propio plan dice «apártalos hasta juntar 50 €»: no haberlos invertido es seguirlo (2026-12-23).
+  const setAside = investedThere === 0 && planned.investCents > 0 && planned.investCents < EXTRAS_MIN_CENTS
+  const investOk = planned.investCents <= 0 || setAside || investedThere >= planned.investCents * 0.9
+  if (setAside) lines.push(`Tu plan pedía apartar ${eur(planned.investCents)} para invertirlos cuando juntes ${eur(EXTRAS_MIN_CENTS)}: que no haya ninguna inversión apuntada es lo normal.`)
+  else if (planned.investCents > 0)
     lines.push(
       investedThere > 0
         ? `Invertiste ${eur(investedThere)} de los ${eur(planned.investCents)} que proponía el plan.`

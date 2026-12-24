@@ -48,15 +48,15 @@ describe('adelantos', () => {
     const a = adelanto('2026-11-10', 2_000, 1_000)
     assert.equal(reimbursedExpenses([a]).get(a.id), 1_000)
     const ctxBefore = buildFinancialContext(snapshot({ movements: [a] }), ASOF)
-    assert.equal(ctxBefore.flows.current.expenseCents, 2_000)
-    assert.equal(ctxBefore.flows.current.oneOffExpenseCents, 1_000)
+    assert.equal(ctxBefore.flows.current.expenseCents, 1_000, 'solo tu parte')
+    assert.equal(ctxBefore.flows.current.oneOffExpenseCents, undefined)
 
     const back = devolucion(a, '2026-11-12', 1_000)
     // Enlazada: no se empareja otra vez por texto, así que no cubre más de lo que toca.
     assert.equal(reimbursedExpenses([a, back]).get(a.id), 1_000)
     const ctxAfter = buildFinancialContext(snapshot({ movements: [a, back] }), ASOF)
-    assert.equal(ctxAfter.flows.current.oneOffExpenseCents, 1_000)
-    assert.equal(ctxAfter.flows.current.oneOffIncomeCents, 1_000, 'lo devuelto no es un ingreso nuevo')
+    assert.equal(ctxAfter.flows.current.expenseCents, 1_000)
+    assert.equal(ctxAfter.flows.current.incomeCents, 0, 'lo devuelto no es un ingreso nuevo')
   })
 
   it('un adelanto no sale como «préstamo apuntado como gasto»', () => {

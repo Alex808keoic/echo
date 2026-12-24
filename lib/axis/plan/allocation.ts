@@ -36,7 +36,7 @@
  * Los movimientos puntuales no entran en el gasto ni en el ahorro habituales.
  * Importes en céntimos, redondeados a euros enteros hacia abajo.
  */
-import { prioritiesOf, recurringIncomesOf, regularExpenseCents, regularIncomeCents, habitualIncomeCents, usualExpenseMonths, usualMonthlyExpense, usualMonthlySavings, MIN_USUAL_EXPENSE_MONTHS } from '../rules/shared'
+import { giftExpenseCents, prioritiesOf, recurringIncomesOf, regularExpenseCents, regularIncomeCents, habitualIncomeCents, usualExpenseMonths, usualMonthlyExpense, usualMonthlySavings, MIN_USUAL_EXPENSE_MONTHS } from '../rules/shared'
 import type { AxisDecision, ClosedMonth, ObjectiveContext, PeriodStats } from '../types'
 import type { ReconciledProfile, RiskAttitude } from '../profile/types'
 import type { InflationRef } from './inflation'
@@ -47,6 +47,8 @@ import { INVESTED_GOAL_MIN_MONTHS, LONG_GOAL_MONTHS, TO_SAFE_MONTHS, isLongGoal 
 import type { DebtContext } from '../types'
 import { RISKY_DROP_PCT, STALE_VALUE_DAYS } from './performance'
 import type { DataIssue } from './data-checks'
+import type { GiftSpend } from './gifts'
+import { idleSpread } from './spread'
 import { hasSpendGoal } from '../profile/derive'
 import { projectWealth } from './projection'
 import { inflationFrom } from './inflation'
@@ -169,6 +171,8 @@ export type PlanStep =
       splitHorizon?: true
       /** Solo si tu mezcla real se aleja de la del plan: el reparto de este mes la acerca, sin vender. */
       rebalance?: { heldPct: Record<SleeveKey, number>; targetPct: Record<SleeveKey, number> }
+      /** Va en la misma compra que el dinero sin destino (paso `idle-money`, que sale antes): una sola orden. */
+      joined?: true
       /** Solo si tus inversiones valen al menos un `DRAWDOWN_NOTICE_PCT` % menos de lo que aportaste. */
       drawdownPct?: number
     }
@@ -181,6 +185,14 @@ export type PlanStep =
       spreadMonths: number
       perMonthCents: number
       adult: boolean | null
+      /**
+       * Tu ahorro del mes es tan pequeño (menos de `EXTRAS_MIN_CENTS`) que va en la misma compra (2026-12-23): `cents`,
+       * lo de cada mes entre los dos, y su reparto.
+       */
+      monthly?: { savingsCents: number; cents: number; mix: MixPart[] }
+      /** Lo que ya has invertido este mes, y si con eso lo de este mes está hecho. */
+      investedNowCents?: number
+      doneThisMonth?: true
       /** Con el plazo de tu perfil de 2 a 5 años (la renta fija, de corto plazo). */
       mediumHorizon?: true
       /** Largo plazo porque solo gastarás una parte al llegar la fecha. */
@@ -271,6 +283,8 @@ export type PlanStep =
   | { kind: 'create-spend-goal'; name: string; targetDate?: string; suggestedCents: number }
   /** Cómo empezar a invertir siendo menor (2026-12-12): de quién es el dinero según a nombre de quién esté, y qué pasa a los 18. */
   | { kind: 'minor-invest'; account: 'own' | 'parents' | null; adulthoodDate?: string }
+  /** Regalos y cumpleaños (2026-12-23, `plan/gifts.ts`): lo que gastaste en 12 meses, repartido. */
+  | { kind: 'plan-gifts'; spentCents: number; perMonthCents: number; partialYear: boolean; restCents: number }
   /** Mucho dinero en efectivo (2026-12-12): no rinde nada y se pierde más fácil. `keepCents`: lo que tiene sentido llevar encima. */
   | { kind: 'too-much-cash'; cashCents: number; keepCents: number }
   /**
@@ -428,6 +442,13 @@ export function monthlyInvestCents(plan: AllocationPlan): number {
   return plan.steps.reduce((t, s) => t + (s.kind === 'invest-long-term' || s.kind === 'invest-for-goals' ? s.monthlyCents : 0), 0)
 }
 
+/** Lo que el plan pide invertir ESTE mes, con la parte del dinero sin destino si van en la misma compra (para la revisión). */
+export function plannedInvestCents(plan: AllocationPlan): number {
+  const joined = plan.steps.find((s) => s.kind === 'idle-money' && s.monthly !== undefined)
+  if (joined?.kind !== 'idle-money' || !joined.monthly) return monthlyInvestCents(plan)
+  return monthlyInvestCents(plan) - joined.monthly.savingsCents + joined.monthly.cents
+}
+
 /**
  * Objetivo «sigue creciendo» cuyo plazo choca con tu perfil (2026-11-08, revisión como asesor): su fecha
  * está a 5 años o menos (o no tiene) y tu perfil no dice «más de 5 años». Su plazo real no se sabe: el
@@ -506,6 +527,12 @@ export function planInvestment(plan: AllocationPlan): PlanInvestment {
   return { monthlyCents, monthlyMix: mergeMixes(monthly), lumpCents, lumpMix: mergeMixes(lump), spreadMonths, lumpPerMonthCents, goalLumpCents }
 }
 
+/** El plan no invierte por un motivo firme (colchón, deuda, plazo o falta de ahorro), no por falta de datos. */
+export function planProtectsMoney(plan: AllocationPlan): boolean {
+  if (plan.status === 'blocked') return plan.blocker !== 'insufficient-data'
+  return ['cushion-incomplete', 'short-horizon', 'no-room', 'debt-first'].includes(plan.longTerm.reason)
+}
+
 export function planSleeves(plan: AllocationPlan): Set<SleeveKey> {
   const keys = new Set<SleeveKey>()
   for (const s of plan.steps) if (s.kind === 'invest-long-term' || s.kind === 'idle-money' || s.kind === 'invest-goal-money' || s.kind === 'invest-for-goals') for (const p of s.mix) if (p.cents > 0) keys.add(p.key)
@@ -553,7 +580,8 @@ function overspendsUsualIncome(current: PeriodStats, closedMonths: readonly Clos
   const received = regularIncomeCents(current)
   const incomeStillMissing = received * 2 < usualIncome
   const expected = Math.max(received, validCents(fixedMonthlyIncomeCents), incomeStillMissing ? usualIncome : 0)
-  return regularExpenseCents(current) > expected
+  // Los regalos llegan por fechas: un diciembre con regalos no bloquea el plan.
+  return regularExpenseCents(current) - giftExpenseCents(current) > expected
 }
 
 export interface PlanOptions {
@@ -571,6 +599,8 @@ export interface PlanOptions {
   equityMove?: EquityMove | null
   /** Lo que tienes en efectivo (`walletBalances`). Solo lo conoce el dispositivo: el contexto no lleva los traspasos. */
   cashCents?: number
+  /** Lo que gastas en regalos (`giftSpend`). Solo lo conoce el dispositivo. */
+  gifts?: GiftSpend | null
   /** El BCE sube tipos con la inflación alta (`risingRates`): los bonos nuevos, de corto plazo. Nunca cambia importes. */
   risingRates?: boolean
   /** Sin productos exactos: solo tipos de producto (quien no es el dueño, `lib/access/owner.ts`). */
@@ -663,6 +693,11 @@ function withAdvisorSteps(plan: AllocationPlan, decision: AxisDecision, options:
   const cash = validCents(options.cashCents)
   const keepCents = Math.min(CASH_KEEP_MAX_CENTS, Math.max(CASH_KEEP_MIN_CENTS, Math.ceil(spending / 1_000) * 1_000))
   if (cash - keepCents >= CASH_EXCESS_MIN_CENTS) extra.push({ kind: 'too-much-cash', cashCents: cash, keepCents })
+
+  if (options.gifts && plan.status === 'ready') {
+    const rest = plan.steps.find((s) => s.kind === 'rest-to-objectives')
+    extra.push({ kind: 'plan-gifts', spentCents: options.gifts.cents, perMonthCents: options.gifts.perMonthCents, partialYear: options.gifts.partialYear, restCents: rest?.kind === 'rest-to-objectives' ? rest.monthlyCents : 0 })
+  }
 
   if (adulthood && plan.status === 'ready' && plan.monthly) {
     const months = monthsUntil(ctx.asOf, adulthood)
@@ -1049,14 +1084,24 @@ function buildPlanCore(decision: AxisDecision, options: PlanOptions): Allocation
     const safe = profile.horizon === 'short'
     const drop = strongDrop(options.equityMove)
     const nowCents = euros(idleCents * DROP_BOOST_SHARE)
-    steps.push({
+    // Con un ahorro de unos euros al mes, dos órdenes («aparta 6 €» e «invierte 749 €») se pisaban: van juntas y las primeras.
+    const own = steps.findIndex((s) => s.kind === 'invest-long-term')
+    const joins = !safe && !drop && mixFor !== null && own >= 0 && longTerm.monthlyCents > 0 && longTerm.monthlyCents < EXTRAS_MIN_CENTS
+    const spread = idleSpread(ctx.investments.positions, idleCents, joins ? longTerm.monthlyCents : 0, ctx.asOf, IDLE_SPREAD_MONTHS)
+    // El dinero sin destino ya incluye lo que has ahorrado hasta hoy: el último mes no se pide más de lo que queda.
+    const monthCents = Math.min(spread.perMonthCents + longTerm.monthlyCents, euros(idleCents))
+    if (joins) steps[own] = { ...(steps[own] as Extract<PlanStep, { kind: 'invest-long-term' }>), joined: true }
+    steps.splice(joins ? own : steps.length, 0, {
       kind: 'idle-money',
       idleCents,
       safe,
       mix: !safe && mixFor ? mixFor(idleCents) : [],
-      spreadMonths: IDLE_SPREAD_MONTHS,
-      perMonthCents: euros(idleCents / IDLE_SPREAD_MONTHS),
+      spreadMonths: spread.months,
+      perMonthCents: spread.perMonthCents,
       adult: profile.adult ?? null,
+      ...(joins && mixFor ? { monthly: { savingsCents: longTerm.monthlyCents, cents: monthCents, mix: mixFor(monthCents) } } : {}),
+      ...(!safe && spread.investedNowCents > 0 ? { investedNowCents: spread.investedNowCents } : {}),
+      ...(!safe && spread.doneThisMonth ? { doneThisMonth: true as const } : {}),
       ...(!safe && profile.horizon === 'medium' ? { mediumHorizon: true as const } : {}),
       ...(!safe && profile.declaredHorizon !== undefined ? { splitHorizon: true as const } : {}),
       // Con la bolsa más barata, se adelanta la mitad; el resto, poco a poco. Nunca el colchón ni lo de tus objetivos.

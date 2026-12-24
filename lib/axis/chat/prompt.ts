@@ -25,6 +25,7 @@ import type { AIRequest } from '../ai/provider'
 import type { FinancialContext, MarketContext, Signal } from '../types'
 import { AXIS_CHAT_SCHEMA } from './schema'
 import { historyForPrompt } from './financial-history'
+import { reviewUserPlan, userPlanForPrompt } from './user-plan'
 import { TOOL_REQUEST_SCHEMA, TOOLS_FOR_PROMPT } from './tools'
 import type { ChatInput } from './types'
 
@@ -85,6 +86,9 @@ export function buildChatRequest(input: ChatInput, { tools = false }: { tools?: 
   // La misma decisión que el análisis y la validación: de ella salen el plan y el tono.
   const decision = decide({ context, market: market ?? null, memory })
   const guide = chatGuideOf(message, decision, market, input.generic)
+  const chatPlan = chatPlanOf(decision, market, input.generic)
+  // Si propone su propio plan, su revisión parte por parte (la hace Finax, no el modelo).
+  const userPlan = reviewUserPlan(message, decision, chatPlan.plan)
   const marketTopic = talksAboutMarket(message, conversation)
   const panorama = marketTopic ? chatPanoramaOf(market) : null
   const payload = {
@@ -98,7 +102,7 @@ export function buildChatRequest(input: ChatInput, { tools = false }: { tools?: 
       // Movimientos reales ya resumidos por Finax: para preguntas sobre meses anteriores o el mayor gasto.
       ...(history ? { historico_de_movimientos: historyForPrompt(history) } : {}),
       // Plan de reparto de Finax (fase 2d): recalculado aquí con los mismos datos; ningún dato nuevo.
-      plan_de_reparto: planForPrompt(chatPlanOf(decision, market, input.generic)),
+      plan_de_reparto: planForPrompt(chatPlan),
       // Tono de coach decidido por Finax (coaching.ts), no por el modelo.
       tono_sugerido: TONE_GUIDE[coachingTone(decision).tone],
     },
@@ -113,6 +117,7 @@ export function buildChatRequest(input: ChatInput, { tools = false }: { tools?: 
     consulta_actual: message,
     // Guía para invertir: solo si el mensaje nombra tipos de producto (información general y encaje con su plan).
     ...(guide ? { guia_para_invertir: guideForPrompt(guide) } : {}),
+    ...(userPlan ? { plan_que_propone: userPlanForPrompt(userPlan) } : {}),
     ...(offerTools ? { consultas_disponibles: TOOLS_FOR_PROMPT } : {}),
     ...(toolResults ? { resultados_de_consultas: toolResults.map((r) => ({ consulta: r.consulta, resultado: r.resultado })) } : {}),
   }
@@ -130,6 +135,7 @@ export function buildChatRequest(input: ChatInput, { tools = false }: { tools?: 
     memoria: { memorias_del_usuario: payload.memoria.memorias_del_usuario },
     conversacion_actual: { resumen_de_lo_anterior: conversation.summary, ultimos_mensajes: conversation.recent.slice(-2).map((m) => ({ ...m, text: m.text.length > 600 ? `${m.text.slice(0, 600)}…` : m.text })) },
     consulta_actual: message,
+    ...(userPlan ? { plan_que_propone: userPlanForPrompt(userPlan) } : {}),
     ...(compactGuide
       ? { guia_para_invertir: { ...compactGuide, tipos: compactGuide.tipos.map(({ historia: _h, como_compararlo: _c, ...t }) => (void _h, void _c, t)) } }
       : {}),

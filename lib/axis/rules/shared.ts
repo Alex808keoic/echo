@@ -155,6 +155,12 @@ export function regularExpenseCents(m: WithOneOff): number {
   return Math.max(0, m.expenseCents - oneOff(m.oneOffExpenseCents))
 }
 
+/** Regalos del mes (de su parte habitual): llegan por fechas, no son un ritmo de gasto (2026-12-23, Navidad). */
+export function giftExpenseCents(m: WithOneOff & { expensesByCategory?: ReadonlyArray<{ label: string; cents: number }> }): number {
+  const gifts = (m.expensesByCategory ?? []).find((c) => c.label === 'Regalos')?.cents ?? 0
+  return Math.min(regularExpenseCents(m), Math.max(0, gifts))
+}
+
 /** Ingresos del mes sin la parte puntual. */
 export function regularIncomeCents(m: WithOneOff): number {
   return Math.max(0, m.incomeCents - oneOff(m.oneOffIncomeCents))

@@ -474,6 +474,15 @@ plan igual que un dato numérico. Todo determinista; la IA no decide.
 - **Tu decisión del mes lleva a los datos** (2026-12-11): cada paso de revisar algo lleva `target`
   (`plan/checklist.ts`): el movimiento dudoso, la deuda, el objetivo, la inversión, el saldo inicial, el perfil o
   la pantalla que toca. Un paso por dato dudoso.
+## Revisión con una cuenta real (23-12-2026)
+
+- **Lo adelantado no es gasto tuyo** (`ownMovements`, `lib/finance/summary.ts`): fuera de los adelantos y sus devoluciones en el contexto, las revisiones, el histórico del chat y «Tu dinero». El saldo nunca se calcula con eso.
+- **Una sola orden**: con menos de 50 € al mes, el ahorro va en la misma compra que el dinero sin destino (`idle-money.monthly`), y ese paso sale el primero. `plan/spread.ts` cuenta los meses ya cumplidos por las inversiones que salieron del líquido.
+- **El colchón nunca cuenta como invertido**, aunque esté marcado «sigue creciendo», y un objetivo a 5 años o menos usa antes el líquido que lo invertido.
+- **Fondo mixto comparado** (`mixedChoice`, `guide/picks.ts`): coste, plataforma y distancia a tu mezcla, contra dos fondos indexados. Las penalizaciones son criterio de Finax.
+- **Regalos** (`plan/gifts.ts`): se proponen repartidos en 12 meses, y un mes que se pasa solo por regalos no bloquea el plan.
+- **El plan que propone el usuario en el chat** (`chat/user-plan.ts`): lo revisan reglas fijas, parte por parte; la IA solo lo cuenta y, sin IA, se enseña tal cual.
+
 ## Límites actuales
 
 - Motor local determinista: los textos son plantillas con cifras reales.

@@ -8,7 +8,7 @@
  * subida respecto al mes anterior se mide sin lo puntual.
  */
 import type { Signal } from '../types'
-import { comparedAmounts, decidingChangePct, eur, pct, regularExpenseCents, regularIncomeCents, THRESHOLDS, type Rule } from './shared'
+import { comparedAmounts, decidingChangePct, eur, pct, giftExpenseCents, regularExpenseCents, regularIncomeCents, THRESHOLDS, type Rule } from './shared'
 
 export const expenseRules: Rule = (ctx, _market, _profile) => {
   const { current, previous } = ctx.flows
@@ -19,7 +19,11 @@ export const expenseRules: Rule = (ctx, _market, _profile) => {
   // Con una tasa de ahorro sólida, las variaciones del gasto son informativas, no accionables.
   const tightMargin = current.savingsRatePct === null || current.savingsRatePct < THRESHOLDS.healthySavingsRatePct
   const overIncome = current.expenseCents > current.incomeCents && current.expenseCents > 0
-  const regularOverIncome = regularExpenseCents(current) > regularIncomeCents(current) && regularExpenseCents(current) > 0
+  // Los regalos (Navidad, un cumpleaños) llegan por fechas: si el mes se pasa solo por ellos, no es un ritmo de gasto.
+  const giftCents = giftExpenseCents(current)
+  const steadyCents = regularExpenseCents(current) - giftCents
+  const regularOverIncome = steadyCents > regularIncomeCents(current) && steadyCents > 0
+  const byGifts = !regularOverIncome && giftCents > 0 && regularExpenseCents(current) > regularIncomeCents(current)
 
   if (overIncome && !regularOverIncome) {
     const oneOffExpense = current.oneOffExpenseCents ?? 0
@@ -27,8 +31,8 @@ export const expenseRules: Rule = (ctx, _market, _profile) => {
       id: 'expenses.one-off',
       domain: 'expenses',
       priority: 'medium',
-      fact: `Este mes los gastos (${eur(current.expenseCents)}) superan a los ingresos (${eur(current.incomeCents)}) por algo puntual${oneOffExpense > 0 ? `: ${eur(oneOffExpense)} de gastos puntuales` : ''}.`,
-      interpretation: 'Sin lo puntual, tus gastos habituales no superan a tus ingresos. Tu dinero líquido baja este mes, pero tu ritmo habitual no está en negativo.',
+      fact: `Este mes los gastos (${eur(current.expenseCents)}) superan a los ingresos (${eur(current.incomeCents)})${byGifts ? `, sobre todo por los regalos (${eur(giftCents)})` : ` por algo puntual${oneOffExpense > 0 ? `: ${eur(oneOffExpense)} de gastos puntuales` : ''}`}.`,
+      interpretation: byGifts ? 'Sin los regalos, tus gastos no superan a tus ingresos. No es tu ritmo de siempre, pero se repite cada año: conviene apartar algo cada mes.' : 'Sin lo puntual, tus gastos habituales no superan a tus ingresos. Tu dinero líquido baja este mes, pero tu ritmo habitual no está en negativo.',
       alternative: {
         name: 'Recuperarlo poco a poco',
         summary: 'Si quieres reponer lo que ha salido, puedes gastar algo menos los próximos meses; el reparto automático irá llevando lo que ahorres a tus objetivos.',
@@ -69,10 +73,10 @@ export const expenseRules: Rule = (ctx, _market, _profile) => {
     signals.push({
       id: 'expenses.increase',
       domain: 'expenses',
-      priority: current.savingsCents < 0 ? 'high' : tightMargin ? 'medium' : 'low',
+      priority: byGifts ? 'low' : current.savingsCents < 0 ? 'high' : tightMargin ? 'medium' : 'low',
       fact: shown.sentence(`los gastos han subido un ${pct(expenseChangePct)} respecto al mes anterior: ${eur(shown.previous)} → ${eur(shown.current)}.`),
       interpretation: driver,
-      recommendation: tightMargin
+      recommendation: tightMargin && !byGifts
         ? {
             what: top
               ? `Revisa «${top.label}» antes de asumir nuevos compromisos.`

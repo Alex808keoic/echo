@@ -128,6 +128,8 @@ export interface PositionContext {
   valueCents: number
   /** Peso sobre el valor total invertido, 0–100 (los pesos suman 100). */
   weightPct: number
+  /** Fecha de la aportación, solo si salió de tu líquido: con ella el plan sabe qué meses ya cumpliste. */
+  investedOn?: string
   /** Tipo de inversión (el guardado o, si no hay, el deducido del nombre). */
   assetType?: PositionAssetType
   /** Comisión anual en %, si la has indicado. */

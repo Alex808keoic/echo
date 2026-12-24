@@ -38,8 +38,14 @@ export function isLongGoal(o: { monthsLeft?: number; keepGrowing?: boolean }): b
   return o.keepGrowing === true || (o.monthsLeft !== undefined && o.monthsLeft > LONG_GOAL_MONTHS)
 }
 
+/** Es el colchón, por su nombre («Fondo de emergencia»). */
+export const isCushionName = (name: string): boolean => name.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase() === 'fondo de emergencia'
+
 /** El objetivo puede recibir lo invertido: «sigue creciendo», o con fecha a más de `INVESTED_GOAL_MIN_MONTHS`. */
-export function takesInvested(o: Pick<Objective, 'targetDate' | 'keepGrowing'>, asOf: string): boolean {
+export function takesInvested(o: Pick<Objective, 'targetDate' | 'keepGrowing'> & { name?: string }, asOf: string): boolean {
+  // El colchón, nunca, aunque esté marcado «sigue creciendo»: invertido no te sirve en una emergencia y, si contara,
+  // tu dinero de emergencia parecería libre para invertir (2026-12-23).
+  if (o.name !== undefined && isCushionName(o.name)) return false
   return o.keepGrowing === true || (o.targetDate !== undefined && monthsBetween(asOf, o.targetDate) > INVESTED_GOAL_MIN_MONTHS)
 }
 
@@ -169,15 +175,24 @@ function cascade(ordered: Objective[], poolCents: number, admits: (o: Objective)
 export function allocateObjectives(objectives: Objective[], liquidCents: number, invested?: InvestedPool): ObjectivesAllocation {
   const ordered = activeInOrder(objectives)
   const none = ordered.map(() => 0)
-  const fromInvested = invested ? cascade(ordered, invested.cents, (o) => takesInvested(o, invested.asOf), none) : none
-  const fromSafe = invested ? cascade(ordered, invested.safeCents ?? 0, (o) => takesSafe(o, invested.asOf), fromInvested) : none
+  // Lo invertido, primero para lo que de verdad es a largo plazo. Un objetivo cercano usa antes tu ahorro seguro y tu
+  // líquido, y lo invertido solo para lo que falte (2026-12-23: 50 € para gastar pronto salían «cubiertos» por un fondo).
+  const isFar = (o: Objective, asOf: string) => isLongGoal({ keepGrowing: o.keepGrowing, monthsLeft: o.targetDate !== undefined ? monthsBetween(asOf, o.targetDate) : undefined })
+  const farInvested = invested ? cascade(ordered, invested.cents, (o) => takesInvested(o, invested.asOf) && isFar(o, invested.asOf), none) : none
+  const fromSafe = invested ? cascade(ordered, invested.safeCents ?? 0, (o) => takesSafe(o, invested.asOf), farInvested) : none
   let pool = Math.max(0, liquidCents)
+  const fromLiquid = ordered.map((o, i) => {
+    const cents = Math.min(Math.max(0, o.targetCents) - farInvested[i] - fromSafe[i], pool)
+    pool -= cents
+    return cents
+  })
+  const investedLeft = (invested?.cents ?? 0) - farInvested.reduce((t, c) => t + c, 0)
+  const lateInvested = invested ? cascade(ordered, investedLeft, (o) => takesInvested(o, invested.asOf), ordered.map((_, i) => farInvested[i] + fromSafe[i] + fromLiquid[i])) : none
   const active = ordered.map((objective, i): ObjectiveAllocation => {
     const target = Math.max(0, objective.targetCents)
-    const fromInvestedCents = fromInvested[i]
+    const fromInvestedCents = farInvested[i] + lateInvested[i]
     const fromSafeCents = fromSafe[i]
-    const fromLiquidCents = Math.min(target - fromInvestedCents - fromSafeCents, pool)
-    pool -= fromLiquidCents
+    const fromLiquidCents = fromLiquid[i]
     const allocatedCents = fromInvestedCents + fromSafeCents + fromLiquidCents
     const covered = target > 0 && allocatedCents >= target
     return {

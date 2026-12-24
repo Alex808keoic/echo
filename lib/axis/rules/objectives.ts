@@ -103,7 +103,8 @@ const baseObjectiveRules: Rule = (ctx, _market, profile) => {
         priority: 'low',
         fact: `Tu dinero líquido cubre ahora «${o.name}»: ${eur(o.currentCents)} de ${eur(o.targetCents)}.`,
         interpretation: 'Está cubierto mientras tu líquido se mantenga: si baja, volverá a estar en curso. No es lo mismo que conseguido.',
-        recommendation: {
+        // Con la fecha por llegar, ese dinero está esperando a gastarse: no hay nada que marcar.
+        recommendation: o.monthsLeft !== undefined && o.monthsLeft > 0 ? undefined : {
           what: `Cuando hayas conseguido «${o.name}», márcalo como conseguido para que tu dinero vaya a tus demás objetivos.`,
           why: 'Mientras siga activo, el reparto automático le sigue asignando dinero.',
           nextStep: { label: 'Ver objetivos', to: 'objetivos' },

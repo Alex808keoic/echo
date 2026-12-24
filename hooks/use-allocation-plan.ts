@@ -8,6 +8,7 @@ import { decide } from '@/lib/axis/core/decision'
 import { noteCounts } from '@/lib/axis/plan/note-auto'
 import { buildAllocationPlan, type AllocationPlan } from '@/lib/axis/plan/allocation'
 import { checkPlan } from '@/lib/axis/plan/invariants'
+import { giftSpend } from '@/lib/axis/plan/gifts'
 import { checkData } from '@/lib/axis/plan/data-checks'
 import type { AxisDecision } from '@/lib/axis/types'
 import { getAxisMemory } from '@/lib/db/axis-memory'
@@ -35,7 +36,7 @@ export function useAllocationPlan(overview: FinancialOverview | undefined): { pl
     const { movements, recurring, objectives } = overview.axisSnapshot
     const dataIssues = checkData({ movements, recurring, objectives, memories, asOf: decision.context.asOf })
     const notes = noteCounts(overview.noteUses)
-    const plan = buildAllocationPlan(decision, { pendingNotes: notes.unread, noteSuggestions: notes.suggestions, estimatedNotes: notes.estimated, dataIssues, cashCents: overview.wallets.cashCents, ...marketPlanOptions(market), generic: !owner })
+    const plan = buildAllocationPlan(decision, { pendingNotes: notes.unread, noteSuggestions: notes.suggestions, estimatedNotes: notes.estimated, dataIssues, cashCents: overview.wallets.cashCents, gifts: giftSpend(movements, decision.context.asOf), ...marketPlanOptions(market), generic: !owner })
     // En desarrollo, las reglas de asesor sobre el plan real: cualquier incoherencia sale en la consola.
     if (process.env.NODE_ENV !== 'production') {
       const violations = checkPlan(plan, decision)

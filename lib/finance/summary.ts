@@ -70,7 +70,16 @@ const sameText = (a: string, b: string) => a.length > 0 && b.length > 0 && (a ==
  * entran en el emparejamiento por texto.
  */
 export function reimbursedExpenses(movements: readonly Movement[]): Map<string, number> {
+  const { covered } = matchRefunds(movements)
+  // Gastos que ya no pagas (`ultimoPago`, 2026-12-12): ese y los anteriores con el mismo texto dejan de ser habituales.
+  for (const [id, cents] of endedExpenses(movements)) covered.set(id, cents)
+  return covered
+}
+
+/** Lo cubierto de cada gasto y lo usado de cada devolución suelta (por id). */
+function matchRefunds(movements: readonly Movement[]): { covered: Map<string, number>; used: Map<string, number> } {
   const covered = new Map<string, number>()
+  const used = new Map<string, number>()
   for (const m of movements) {
     if (!isOneOff(m) && isAdvance(m)) covered.set(m.id, advanceCents(m))
   }
@@ -84,11 +93,45 @@ export function reimbursedExpenses(movements: readonly Movement[]): Map<string, 
       .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))[0]
     if (!match) continue
     const already = covered.get(match.id) ?? 0
-    covered.set(match.id, already + Math.min(match.amountCents - already, r.amountCents))
+    const cents = Math.min(match.amountCents - already, r.amountCents)
+    covered.set(match.id, already + cents)
+    used.set(r.id, cents)
   }
-  // Gastos que ya no pagas (`ultimoPago`, 2026-12-12): ese y los anteriores con el mismo texto dejan de ser habituales.
-  for (const [id, cents] of endedExpenses(movements)) covered.set(id, cents)
-  return covered
+  return { covered, used }
+}
+
+/**
+ * Tus movimientos sin el dinero que no era tuyo (2026-12-23: 202 € adelantados y devueltos salían como «en lo que
+ * más gastaste»). De un adelanto queda solo tu parte y sus devoluciones desaparecen; de un gasto que te devolvieron
+ * queda la diferencia. Lo puntual y lo que ya no pagas siguen: ese dinero sí lo gastaste.
+ * `all`: todos los movimientos, porque la devolución puede ser de otro mes. El saldo nunca se calcula con esto.
+ */
+export function ownMovements(movements: readonly Movement[], all: readonly Movement[] = movements): Movement[] {
+  const { covered, used } = matchRefunds(all)
+  const advances = new Map(all.filter(isAdvance).map((m) => [m.id, advanceCents(m)]))
+  const returned = new Map<string, number>()
+  return movements.flatMap((m): Movement[] => {
+    let out = 0
+    if (m.type === 'gasto') out = advances.get(m.id) ?? covered.get(m.id) ?? 0
+    else if (m.devolucionDe && advances.has(m.devolucionDe)) {
+      // Si te devolvieron más de lo que adelantaste, lo de más sí es un ingreso tuyo.
+      const already = returned.get(m.devolucionDe) ?? 0
+      out = Math.min(m.amountCents, Math.max(0, advances.get(m.devolucionDe)! - already))
+      returned.set(m.devolucionDe, already + out)
+    } else out = used.get(m.id) ?? 0
+    if (out <= 0) return [m]
+    if (out >= m.amountCents) return []
+    // Solo tu parte: ya no es un adelanto.
+    const { porDevolver: _advance, ...rest } = m
+    void _advance
+    return [{ ...rest, amountCents: m.amountCents - out }]
+  })
+}
+
+/** Gasto de estos movimientos que no era tuyo (adelantado o devuelto), en céntimos. */
+export function notOwnExpenseCents(movements: readonly Movement[], all: readonly Movement[] = movements): number {
+  const cents = (list: readonly Movement[]) => list.reduce((t, m) => (m.type === 'gasto' ? t + m.amountCents : t), 0)
+  return cents(movements) - cents(ownMovements(movements, all))
 }
 
 /**

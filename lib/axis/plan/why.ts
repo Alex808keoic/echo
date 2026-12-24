@@ -82,7 +82,11 @@ export function stepReasons(step: PlanStep, plan: AllocationPlan, profile: Profi
       if (plan.inflation) why.push(`Con ${inflationPhrase(plan.inflation)}, el dinero quieto en la cuenta pierde poder de compra cada año; invertir a largo plazo busca crecer más que la inflación, aunque con altibajos.`)
       break
     }
+    case 'plan-gifts':
+      why.push('Los regalos no salen en tu gasto de cada mes, pero llegan todos los años y, si no los apartas, se comen el ahorro de ese mes.')
+      break
     case 'idle-money':
+      if (step.monthly) why.push(`Tu ahorro para invertir es de ${formatCents(step.monthly.savingsCents)} al mes: por separado tardarías meses en poder invertirlo, así que va en la misma compra.`)
       why.push('Tu colchón está completo y tus objetivos tienen lo que necesitan: este dinero no tiene ningún destino.')
       if (step.boost) {
         why.push('Invertir de una vez ha salido mejor que esperar unas 2 de cada 3 veces. Decidiste que, cuando la bolsa cae con fuerza, tu plan adelante parte de tu dinero sin destino: el mismo dinero compra más participaciones, aunque nadie sabe si seguirá bajando.')

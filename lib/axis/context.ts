@@ -5,7 +5,7 @@
  * Dexie) y devuelve el contexto que consume el motor. No inventa nada: lo que
  * no existe queda como lista vacía, `null` o un flag en `quality`.
  */
-import { roundedShares, summarize, totalsByCategory, inMonth, oneOffTotals, pctChange, reimbursedExpenses } from '../finance/summary'
+import { roundedShares, summarize, totalsByCategory, inMonth, oneOffTotals, pctChange, endedExpenses, ownMovements } from '../finance/summary'
 import { buildPatrimonioSeries, computeLiquidCents } from '../finance/patrimonio'
 import { allocateObjectives, totalInvestedCents, totalValueCents, type ObjectiveAllocation } from '../finance/objectives'
 import { toISODate, todayISO } from '../dates'
@@ -89,16 +89,17 @@ function toShares(totals: ReturnType<typeof totalsByCategory>): CategoryShare[] 
 }
 
 /**
- * Parte puntual de un mes, solo con las claves mayores que 0 (sin puntuales, el objeto queda vacío). Lo que te
- * devolvieron de un gasto (`reimbursedExpenses`, sobre todos los movimientos) cuenta como gasto puntual.
+ * Parte puntual de un mes, solo con las claves mayores que 0 (sin puntuales, el objeto queda vacío). `inPeriod` ya
+ * viene sin lo devuelto (`ownMovements`); los gastos que ya no pagas (`endedExpenses`) cuentan como puntuales.
  */
 function oneOffFields(inPeriod: Movement[], all: readonly Movement[]): { oneOffIncomeCents?: number; oneOffExpenseCents?: number } {
-  const o = oneOffTotals(inPeriod, reimbursedExpenses(all))
+  const o = oneOffTotals(inPeriod, endedExpenses(all))
   return { ...(o.incomeCents > 0 ? { oneOffIncomeCents: o.incomeCents } : {}), ...(o.expenseCents > 0 ? { oneOffExpenseCents: o.expenseCents } : {}) }
 }
 
 function periodStats(movements: Movement[], key: string): PeriodStats {
-  const inPeriod = inMonth(movements, key)
+  // Sin lo que adelantaste y te devuelven: no es gasto ni ingreso tuyo (2026-12-23).
+  const inPeriod = inMonth(ownMovements(movements), key)
   const s = summarize(inPeriod)
   return {
     key,
@@ -106,7 +107,7 @@ function periodStats(movements: Movement[], key: string): PeriodStats {
     expenseCents: s.expenseCents,
     savingsCents: s.balanceCents,
     savingsRatePct: s.incomeCents > 0 ? (s.balanceCents / s.incomeCents) * 100 : null,
-    movementCount: s.movementCount,
+    movementCount: inMonth(movements, key).length,
     expensesByCategory: toShares(totalsByCategory(inPeriod, 'gasto')),
     incomeByCategory: toShares(totalsByCategory(inPeriod, 'ingreso')),
     ...oneOffFields(inPeriod, movements),
@@ -125,16 +126,18 @@ export const MAX_CLOSED_MONTHS = 6
 export function closedMonthsOf(movements: Movement[], asOf: string, opts: { startedOn?: string; recurring?: readonly RecurringMovement[] } = {}): ClosedMonth[] {
   const currentKey = monthKeyOf(asOf)
   const keys = [...new Set(movements.map((m) => m.date.slice(0, 7)))].filter((k) => k < currentKey).sort().reverse().slice(0, MAX_CLOSED_MONTHS)
+  const own = ownMovements(movements)
   return keys.map((key) => {
-    const inPeriod = inMonth(movements, key)
+    const real = inMonth(movements, key)
+    const inPeriod = inMonth(own, key)
     const s = summarize(inPeriod)
-    const partial = isPartialStart(key, inPeriod, opts.startedOn)
+    const partial = isPartialStart(key, real, opts.startedOn)
     const pending = pendingFixedIncome(key, opts.recurring ?? [])
     return {
       key,
       incomeCents: s.incomeCents,
       expenseCents: s.expenseCents,
-      movementCount: s.movementCount,
+      movementCount: real.length,
       ...oneOffFields(inPeriod, movements),
       ...(partial && opts.startedOn ? { partial: true as const, trackedDays: daysInMonthOf(key) - Number(opts.startedOn.slice(8, 10)) + 1 } : {}),
       ...(pending > 0 ? { pendingFixedIncomeCents: pending } : {}),
@@ -233,6 +236,7 @@ function positionContexts(positions: Position[], asOf: string): PositionContext[
       valueCents: p.valueCents,
       weightPct: weights[i],
       assetType: p.assetType ?? guessAssetType(p.name),
+      ...(p.fromLiquid === true ? { investedOn: p.date } : {}),
       ...(p.feeBp !== undefined ? { feePct: p.feeBp / 100 } : {}),
       ...(perf.changePct !== null ? { changePct: perf.changePct } : {}),
       ...(perf.monthChangePct !== null ? { monthChangePct: perf.monthChangePct } : {}),

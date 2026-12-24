@@ -87,7 +87,8 @@ export function buildHypotheses(plan: AllocationPlan, decision: AxisDecision, ma
   const held = heldBySleeve(ctx.investments.positions)
   const long = profile.horizon === 'long'
   // Con importes pequeños todo va a un solo fondo mixto: ahí no se eligen los bonos y no hay nada que cambiar.
-  const rising = plan.choice?.risingRates === true && plan.steps.some((s) => stepPicks(s, plan).some((p) => p.sleeves.length === 1 && p.sleeves[0] === 'bonds'))
+  const ownBonds = plan.steps.some((s) => stepPicks(s, plan).some((p) => p.sleeves.length === 1 && p.sleeves[0] === 'bonds'))
+  const rising = plan.choice?.risingRates === true && ownBonds
   // Lo de hoy y lo que se pone de una vez vive el año entero; las aportaciones de cada mes, de media la mitad.
   const keys: SleeveKey[] = ['global-equity', 'bonds', 'risky']
   const centsIn = (mix: typeof invested.lumpMix, k: SleeveKey) => mix.reduce((t, p) => t + (p.key === k ? p.cents : 0), 0)
@@ -102,6 +103,7 @@ export function buildHypotheses(plan: AllocationPlan, decision: AxisDecision, ma
   const invests = baseCents > 0
   const investsMonthly = invested.monthlyCents > 0
   const hasBonds = parts.some((p) => p.k === 'bonds' && p.held + p.lump + p.year > 0)
+  const picksBonds = hasBonds && (ownBonds || held.bonds > 0 || plan.generic === true)
   const hasRisky = parts.some((p) => p.k === 'risky' && p.held + p.lump + p.year > 0)
   const soon = ctx.objectives.some((o) => !o.completed && o.targetDate !== undefined && o.targetDate !== null && Date.parse(o.targetDate) - Date.parse(ctx.asOf) < 3 * 365 * 86_400_000)
 
@@ -138,7 +140,7 @@ export function buildHypotheses(plan: AllocationPlan, decision: AxisDecision, ma
       [...(ecb ? [level(ecb, 'Tipo del BCE')] : []), ...(ipc ? [level(ipc, 'Inflación en España')] : [])],
       [
         keep,
-        ...(hasBonds ? ['En bonos, los de corto plazo sufren mucho menos que los largos.'] : []),
+        ...(picksBonds ? ['En bonos, los de corto plazo sufren mucho menos que los largos.'] : []),
         ...((ctx.debts ?? []).length > 0 ? ['Si alguna deuda es a tipo variable, su cuota subiría: mírala en Deudas antes de invertir más.'] : []),
         'Compara cada pocos meses lo que paga tu ahorro seguro: con tipos altos, cambiar de cuenta se nota.',
       ],

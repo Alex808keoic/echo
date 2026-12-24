@@ -166,6 +166,7 @@ export function costOf(c: Candidate, platform: Exclude<InvestPlatform, 'undecide
   return { years, totalCents: Math.round(fees + orders), pct: balanceYears > 0 ? ((fees + orders) / balanceYears) * 100 : feeOf(c) }
 }
 
+const lowerFirst = (s: string) => `${s.charAt(0).toLowerCase()}${s.slice(1)}`
 const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
 const euros = (cents: number) => (cents < 100 ? 'menos de 1 €' : `unos ${formatWholeCurrency(cents / 100)}`)
 const CONCENTRATED = /s&p|sp500|nasdaq|ee\.? ?uu|eeuu|estados unidos|\busa\b|tecnolog|technology|semiconduct|inteligencia artificial/
@@ -196,7 +197,7 @@ export function choose(candidates: readonly Candidate[], ctx: ChoiceContext, par
   const kindOk = (c: Candidate) => only === undefined || isFund(c.product) === (only === 'fund')
   const pool = candidates.filter(kindOk)
   const wanted = (c: Candidate) =>
-    c.scope === undefined || ((ctx.ethical === true) === (c.ethical === true) && (ctx.worldScope === undefined || ctx.worldScope === 'any' || (c.companion ? 'whole' : c.scope) === ctx.worldScope))
+    c.scope === undefined || ((ctx.ethical === true) === (c.ethical === true) && (ctx.worldScope === undefined || ctx.worldScope === 'any' || c.scope === ctx.worldScope))
   const sold = (c: Candidate, id: Exclude<InvestPlatform, 'undecided'>) => (isFund(c.product) ? PLATFORMS[id].funds : PLATFORMS[id].etfs) && !(c.companion && id === 'trade-republic')
   const answered = ctx.platform
   let platform: Exclude<InvestPlatform, 'undecided'> = answered === undefined || answered === 'undecided' ? 'myinvestor' : answered
@@ -231,7 +232,7 @@ export function choose(candidates: readonly Candidate[], ctx: ChoiceContext, par
   const reasons: string[] = []
   const cost = costOf(main, platform, ctx, amounts, years)
   const next = rivals[0] && costOf(rivals[0], platform, ctx, amounts, years)
-  reasons.push(`Te costaría ${euros(cost.totalCents)} en ${years} años entre comisiones y compras${next ? `; el siguiente que comparé, ${euros(next.totalCents)}` : ''}.`)
+  reasons.push(`Te costaría ${euros(cost.totalCents)} en ${years} años entre comisiones y compras${next ? `; el siguiente que comparé, ${euros(next.totalCents)}${next.totalCents < cost.totalCents && rivals[0].drawback ? `, pero no lo elijo por esto: ${lowerFirst(rivals[0].drawback.text).replace(/\.$/, '')}` : ''}` : ''}.`)
   if (holds(main)) reasons.push('Ya lo tienes: sigue con el mismo, así no abres otro casi igual.')
   else {
     const other = candidates.find((c) => c !== main && holds(c))

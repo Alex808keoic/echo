@@ -36,6 +36,8 @@ import type { AxisAction, AxisDecision } from '../types'
 import type { ChatInput, ChatReply } from './types'
 import { historyFigures, monthsWithHistory } from './financial-history'
 import { chatPlanOf, planFigures, planProducts, type ChatPlan } from '../plan/chat'
+import { planProtectsMoney } from '../plan/allocation'
+import { reviewUserPlan, userPlanFigures } from './user-plan'
 import { toolResultFigures } from './tools'
 import { chatGuideOf, guideFigures, guideProducts } from '../guide/chat'
 import { productNames, replaceProducts, type Product } from '../guide/picks'
@@ -85,7 +87,7 @@ export function buildChatGuard(input: ChatInput): ChatGuard {
   ]
   // El plan sale de la misma decisión: sus importes (los de «Tu plan») se pueden citar.
   const plan = chatPlanOf(decision, input.market, input.generic)
-  const figures = [...base.figures, ...extra, ...planFigures(plan)]
+  const figures = [...base.figures, ...extra, ...planFigures(plan), ...userPlanFigures(reviewUserPlan(input.message, decision, plan.plan))]
   return {
     decision,
     allowed: { figures, keys: new Set(figures.map((f) => f.key)) },
@@ -219,10 +221,7 @@ const CONDITIONAL = /\b(?:cuando|una vez|despues de|mas adelante|en el futuro|ma
  * negativo, gasto o falta de ahorro; o colchón incompleto, horizonte corto o
  * sin margen. Sin datos suficientes o sin perfil, el plan no lo sabe: no prohíbe.
  */
-function planForbidsInvesting({ plan }: ChatPlan): boolean {
-  if (plan.status === 'blocked') return plan.blocker !== 'insufficient-data'
-  return plan.longTerm.reason === 'cushion-incomplete' || plan.longTerm.reason === 'short-horizon' || plan.longTerm.reason === 'no-room' || plan.longTerm.reason === 'debt-first'
-}
+const planForbidsInvesting = ({ plan }: ChatPlan): boolean => planProtectsMoney(plan)
 
 /**
  * El plan propone mover dinero entre tipos (vender lo que sobra, recoger beneficios de la parte arriesgada:
