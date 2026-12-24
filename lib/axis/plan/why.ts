@@ -92,7 +92,8 @@ export function stepReasons(step: PlanStep, plan: AllocationPlan, profile: Profi
         why.push('Invertir de una vez ha salido mejor que esperar unas 2 de cada 3 veces. Decidiste que, cuando la bolsa cae con fuerza, tu plan adelante parte de tu dinero sin destino: el mismo dinero compra más participaciones, aunque nadie sabe si seguirá bajando.')
         why.push('Solo se adelanta la mitad: si sigue bajando, todavía te queda para seguir comprando. Lo que inviertes cada mes no cambia.')
       }
-      if (step.safe && horizon) why.push(`Sobre cuándo necesitarás el dinero respondiste ${horizon}: por eso no se invierte.`)
+      if (step.byCap) why.push('Dijiste cuánto puedes invertir de verdad cada mes: el plan no te pide más. Puedes cambiarlo en «Tu decisión del mes».')
+      else if (step.safe && horizon) why.push(`Sobre cuándo necesitarás el dinero respondiste ${horizon}: por eso no se invierte.`)
       else if (risk) why.push(`Se reparte con tu misma mezcla, que sale de tu respuesta sobre el riesgo: ${risk}.`)
       break
     case 'invest-for-goals':

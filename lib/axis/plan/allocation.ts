@@ -113,6 +113,8 @@ export type LongTermReason =
   | 'no-room'
   /** Primero, devolver deudas caras. */
   | 'debt-first'
+  /** Dijiste que, por ahora, prefieres no invertir (`investCap` a 0). */
+  | 'paused'
 
 export type PlanStep =
   | { kind: 'fix-negative-liquidity' }
@@ -175,6 +177,8 @@ export type PlanStep =
       rebalance?: { heldPct: Record<SleeveKey, number>; targetPct: Record<SleeveKey, number> }
       /** Va en la misma compra que el dinero sin destino (paso `idle-money`, que sale antes): una sola orden. */
       joined?: true
+      /** Recortado a lo máximo que dijiste que puedes invertir al mes (`investCapCents`, plan/habits.ts). */
+      cappedCents?: number
       /** Solo si tus inversiones valen al menos un `DRAWDOWN_NOTICE_PCT` % menos de lo que aportaste. */
       drawdownPct?: number
     }
@@ -183,6 +187,8 @@ export type PlanStep =
       kind: 'idle-money'
       idleCents: number
       safe: boolean
+      /** A ahorro seguro no por tu plazo, sino por lo que dijiste que puedes invertir al mes. */
+      byCap?: true
       mix: MixPart[]
       spreadMonths: number
       perMonthCents: number
@@ -534,7 +540,7 @@ export function planInvestment(plan: AllocationPlan): PlanInvestment {
 /** El plan no invierte por un motivo firme (colchón, deuda, plazo o falta de ahorro), no por falta de datos. */
 export function planProtectsMoney(plan: AllocationPlan): boolean {
   if (plan.status === 'blocked') return plan.blocker !== 'insufficient-data'
-  return ['cushion-incomplete', 'short-horizon', 'no-room', 'debt-first'].includes(plan.longTerm.reason)
+  return ['cushion-incomplete', 'short-horizon', 'no-room', 'debt-first', 'paused'].includes(plan.longTerm.reason)
 }
 
 export function planSleeves(plan: AllocationPlan): Set<SleeveKey> {
@@ -983,7 +989,10 @@ function buildPlanCore(decision: AxisDecision, options: PlanOptions): Allocation
     ? []
     : active.filter((o) => !isCushionObjective(o) && o.status === 'in-progress' && o.monthsLeft !== undefined && o.monthsLeft > 0 && investableGoal(o, profile.horizon))
   const farNeed = farGoals.reduce((t, o) => t + Math.ceil(o.remainingCents / (o.monthsLeft as number) / 100) * 100, 0)
-  const farMonthly = Math.min(euros(afterShort), farNeed)
+  // Lo que dijiste que puedes invertir de verdad al mes (plan/habits.ts): el plan nunca pide más. 0 = por ahora, nada.
+  const cap = profile.investCapCents === undefined ? Infinity : validCents(profile.investCapCents)
+  const paused = cap === 0
+  const farMonthly = Math.min(euros(afterShort), farNeed, cap)
   // Plazo de la mezcla de los objetivos: largo, salvo que alguno sea «sigue creciendo» con el plazo en duda.
   const goalHorizon = (goals: readonly ObjectiveContext[]): 'medium' | 'long' => (goals.some((o) => horizonInDoubt(o, profile.horizon)) ? 'medium' : 'long')
   const doubtful = needsProfile ? [] : active.filter((o) => !isCushionObjective(o) && !o.completed && o.status !== 'achieved' && horizonInDoubt(o, profile.horizon))
@@ -1014,6 +1023,7 @@ function buildPlanCore(decision: AxisDecision, options: PlanOptions): Allocation
 
   // 3. Largo plazo, repartido en TIPOS de inversión según el perfil.
   let longTerm: AllocationPlan['longTerm']
+  let capped = false
   let mixFor: ((cents: number) => MixPart[]) | null = null
   let rebalance: { heldPct: Record<SleeveKey, number>; targetPct: Record<SleeveKey, number> } | null = null
   let plainFor: ((cents: number) => MixPart[]) | null = null
@@ -1034,10 +1044,12 @@ function buildPlanCore(decision: AxisDecision, options: PlanOptions): Allocation
       paused: riskyDrops.length > 0,
     })
     const weights = mixWeights(risk as RiskAttitude, horizon, risky)
-    if (room <= 0) longTerm = noLongTerm('no-room')
+    if (paused) longTerm = noLongTerm('paused')
+    else if (room <= 0) longTerm = noLongTerm('no-room')
     else {
       const pct = (noObjectives ? LONG_TERM_PCT_NO_OBJECTIVES : LONG_TERM_PCT)[risk as RiskAttitude]
-      longTerm = { pct, monthlyCents: euros((room * pct) / 100), reason: 'ok' }
+      longTerm = { pct, monthlyCents: Math.min(euros((room * pct) / 100), cap - farMonthly), reason: 'ok' }
+      if (longTerm.monthlyCents < euros((room * pct) / 100)) capped = true
     }
     // Descuadre grande (una subida o una caída fuerte): vender lo que sobra. El dinero nuevo se reparte con la mezcla de después.
     const { proposals, heldAfter } = sellProposals(held, weights, longTerm.monthlyCents)
@@ -1071,6 +1083,7 @@ function buildPlanCore(decision: AxisDecision, options: PlanOptions): Allocation
       noObjectives,
       ...(profile.horizon === 'medium' ? { mediumHorizon: true as const } : {}),
       ...(profile.declaredHorizon !== undefined ? { splitHorizon: true as const } : {}),
+      ...(capped ? { cappedCents: cap } : {}),
       // Solo se explica el reequilibrio si de verdad cambia el reparto de este mes.
       ...(rebalance && plainFor && !sameMix(mix, plainFor(longTerm.monthlyCents)) ? { rebalance } : {}),
       ...(drawdownPct >= DRAWDOWN_NOTICE_PCT ? { drawdownPct } : {}),
@@ -1088,14 +1101,19 @@ function buildPlanCore(decision: AxisDecision, options: PlanOptions): Allocation
   if (rest > 0) steps.push({ kind: 'rest-to-objectives', monthlyCents: rest, ...(noObjectives ? { noObjectives: true as const } : {}) })
 
   // 5. Dinero parado: de una vez o repartido en meses (eliges tú); con plazo corto, a ahorro seguro.
+  // Con un tope al mes, lo que queda de él tras tu ahorro es lo que se saca del dinero parado.
+  let capLeft = Math.max(0, cap - farMonthly - longTerm.monthlyCents)
   if (!needsProfile && idleCents >= Math.max(IDLE_MIN_CENTS, monthly.spendingCents)) {
-    const safe = profile.horizon === 'short'
-    const drop = strongDrop(options.equityMove)
+    const byCap = profile.horizon !== 'short' && capLeft < 100
+    const safe = profile.horizon === 'short' || byCap
+    const drop = cap === Infinity ? strongDrop(options.equityMove) : null
     const nowCents = euros(idleCents * DROP_BOOST_SHARE)
     // Con un ahorro de unos euros al mes, dos órdenes («aparta 6 €» e «invierte 749 €») se pisaban: van juntas y las primeras.
     const own = steps.findIndex((s) => s.kind === 'invest-long-term')
     const joins = !safe && !drop && mixFor !== null && own >= 0 && longTerm.monthlyCents > 0 && longTerm.monthlyCents < EXTRAS_MIN_CENTS
-    const spread = idleSpread(ctx.investments.positions, idleCents, joins ? longTerm.monthlyCents : 0, ctx.asOf, IDLE_SPREAD_MONTHS)
+    const normal = idleSpread(ctx.investments.positions, idleCents, joins ? longTerm.monthlyCents : 0, ctx.asOf, IDLE_SPREAD_MONTHS)
+    const spread = safe || normal.perMonthCents <= capLeft ? normal : { ...normal, perMonthCents: euros(capLeft), months: Math.ceil(idleCents / euros(capLeft)) }
+    if (!safe) capLeft = Math.max(0, capLeft - spread.perMonthCents)
     // El dinero sin destino ya incluye lo que has ahorrado hasta hoy: el último mes no se pide más de lo que queda.
     const monthCents = Math.min(spread.perMonthCents + longTerm.monthlyCents, euros(idleCents))
     if (joins) steps[own] = { ...(steps[own] as Extract<PlanStep, { kind: 'invest-long-term' }>), joined: true }
@@ -1103,6 +1121,7 @@ function buildPlanCore(decision: AxisDecision, options: PlanOptions): Allocation
       kind: 'idle-money',
       idleCents,
       safe,
+      ...(byCap ? { byCap: true as const } : {}),
       mix: !safe && mixFor ? mixFor(idleCents) : [],
       spreadMonths: spread.months,
       perMonthCents: spread.perMonthCents,
@@ -1132,7 +1151,10 @@ function buildPlanCore(decision: AxisDecision, options: PlanOptions): Allocation
     .filter((o) => !isCushionObjective(o) && !investableGoal(o, profile.horizon))
     .reduce((t, o) => t + inCash(o), 0)
   const goalCents = euros(Math.min(longGoals.reduce((t, o) => t + inCash(o), 0), liquidNow - cushionGoalTarget - nearCash))
-  if (!needsProfile && goalCents >= IDLE_MIN_CENTS) {
+  // Sin sitio en tu tope mensual, ese dinero va a ahorro seguro (paso 6b), no a invertir.
+  const goalsByCap = capLeft < 100
+  if (!needsProfile && !goalsByCap && goalCents >= IDLE_MIN_CENTS) {
+    const perMonthCents = Math.min(euros(goalCents / IDLE_SPREAD_MONTHS), euros(capLeft))
     const withMoney = longGoals.filter((o) => inCash(o) > 0)
     const horizon = goalHorizon(withMoney)
     steps.push({
@@ -1141,8 +1163,8 @@ function buildPlanCore(decision: AxisDecision, options: PlanOptions): Allocation
       objectiveIds: withMoney.map((o) => o.id),
       mix: splitMix(goalCents, mixWeights(risk as RiskAttitude, horizon, false)),
       ...(horizon === 'medium' ? { mediumHorizon: true as const } : {}),
-      spreadMonths: IDLE_SPREAD_MONTHS,
-      perMonthCents: euros(goalCents / IDLE_SPREAD_MONTHS),
+      spreadMonths: cap === Infinity ? IDLE_SPREAD_MONTHS : Math.max(IDLE_SPREAD_MONTHS, Math.ceil(goalCents / perMonthCents)),
+      perMonthCents,
       adult: profile.adult ?? null,
       ...(withMoney.every((o) => o.keepGrowing) ? { keepGrowing: true as const } : withMoney.some((o) => o.keepGrowing) ? { mixedGoals: true as const } : {}),
     })
@@ -1155,7 +1177,7 @@ function buildPlanCore(decision: AxisDecision, options: PlanOptions): Allocation
     (o) =>
       !isCushionObjective(o) &&
       o.status !== 'achieved' &&
-      !investableGoal(o, profile.horizon) &&
+      (goalsByCap || !investableGoal(o, profile.horizon)) &&
       (o.keepGrowing === true || (o.monthsLeft !== undefined && o.monthsLeft > SAFE_GOAL_MIN_MONTHS)) &&
       inCash(o) > 0,
   )
@@ -1174,7 +1196,7 @@ function buildPlanCore(decision: AxisDecision, options: PlanOptions): Allocation
     if (invest) steps.push({ kind: 'extras-split', weights: invest.mix.map(({ key, label, pct }) => ({ key, label, pct })), minCents: EXTRAS_MIN_CENTS, adult: profile.adult ?? null })
     // Sin nada que invertir, los extras también necesitan una regla (2026-11-11: con el objetivo cercano, el plan de un
     // menor cuyos extras son casi todo su ahorro ya no decía qué hacer con ellos).
-    else if (steps.some((s) => s.kind === 'short-term-objectives' || s.kind === 'goal-cash-to-safe'))
+    else if (paused || steps.some((s) => s.kind === 'short-term-objectives' || s.kind === 'goal-cash-to-safe'))
       steps.push({ kind: 'extras-split', weights: [], minCents: EXTRAS_MIN_CENTS, adult: profile.adult ?? null, toSafe: true })
   }
 

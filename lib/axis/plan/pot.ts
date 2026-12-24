@@ -31,6 +31,9 @@ const isSetAside = (id: string) => id.endsWith(':together')
 /** Pasos que son invertir de verdad (sin «apartar» ni «actualizar valores»). */
 const isInvestNow = (id: string) => !isSetAside(id) && (/^(invest|goal-invest)(:|$)/.test(id) || id.startsWith('idle-now:'))
 
+/** Un paso marcado que cuenta como invertir o apartar para invertir. */
+export const isInvestCheck = (id: string): boolean => isSetAside(id) || isInvestNow(id)
+
 export function investPot(months: readonly PotMonth[], positionDates: readonly string[], currentMonth: string): InvestPot {
   const lastInvested = positionDates.reduce((max, d) => (d > max ? d : max), '')
   const lastMonth = lastInvested.slice(0, 7)

@@ -41,6 +41,7 @@ import { UpdateValuesForm } from '../forms/update-values-form'
 import { useMarketSignals } from '@/hooks/use-market-signals'
 import { MarketSignalsCard } from '../market-signals-card'
 import { UpcomingCard } from '../upcoming-card'
+import { InvestHabitCard } from '../invest-habit-card'
 import { UPDATE_INVESTMENTS_ID, type ChecklistTarget } from '@/lib/axis/plan/checklist'
 import type { Position } from '@/lib/types'
 import { reviewYear, yearsWithData } from '@/lib/axis/plan/year-review'
@@ -159,6 +160,7 @@ export function PlanPanel({ overview, onNavigate }: Pick<ScreenProps, 'overview'
         {plan.monthly && <MonthlySummary plan={plan} />}
         <UpcomingCard snapshot={overview.axisSnapshot} plan={plan} decision={decision} />
         {checklist && checklist.items.length > 0 && <MonthChecklist checklist={checklist} overview={overview} memories={memories} onNavigate={onNavigate} />}
+        <InvestHabitCard plan={plan} positions={overview.positions} memories={memories} minor={decision.profile.fields.adult === false} />
         {checklist && !checklist.checkedIn && <MonthCheckIn checklist={checklist} memories={memories} onSimulate={() => onNavigate('simulador')} />}
         {market.signals.length > 0 && <MarketSignalsCard signals={market.signals} onDebts={() => onNavigate('deudas')} />}
         <RowGroup title="Y después">

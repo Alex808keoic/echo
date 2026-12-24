@@ -91,6 +91,7 @@ export function factEquals(a: MemoryFact | undefined, b: MemoryFact | undefined)
   if (a.kind !== b.kind) return false
   switch (a.kind) {
     case 'minLiquidity':
+    case 'investCap':
       return a.cents === (b as typeof a).cents
     case 'priorities':
       return a.objectiveIds.join('\n') === (b as typeof a).objectiveIds.join('\n')

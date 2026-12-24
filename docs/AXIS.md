@@ -535,6 +535,12 @@ El plan con dos fondos y una sola orden (PR nº 4) hizo que la versión reducida
 - Si el plan ya pide apartar para regalos (`plan-gifts`), los regalos no se cuentan aquí otra vez. No cambia los importes del plan.
 - En el chat: `lo_que_viene` («¿cuánto puedo gastar este mes?», «¿llego a fin de mes?»), y las cuentas de comprar o invertir avisan si viene un gasto.
 
+### Que aprenda de ti (`plan/habits.ts`)
+
+- Si el plan lleva 3 meses cerrados seguidos pidiendo invertir y no hay rastro (ni pasos marcados ni inversiones con fecha de esos meses), pregunta por qué y ofrece la mitad o la cuarta parte.
+- El importe se guarda como dato del perfil, `investCap` (0 = por ahora, nada). **El plan nunca pide más que eso**: primero los objetivos lejanos, luego el largo plazo y, si queda sitio, el dinero sin destino; lo que no cabe va a ahorro seguro. No cambia la mezcla ni sube importes. En «Tu plan a 10 años» vale hasta la siguiente etapa.
+- La respuesta se apunta en el mes (`planChecks.investAnswer`) y no se vuelve a preguntar hasta que pasen otros 3 meses. El tope se quita con un toque.
+
 ### Impuestos y lo «limpio» (`plan/tax.ts`)
 
 - Escala del ahorro del IRPF, comprobada en la Agencia Tributaria el 24-12-2026 (manual de la Renta 2025). Si cambia: `SAVINGS_BRACKETS`, `TAX_CHECKED` y `SAVINGS_TAX` de `guide/expertise.ts`.

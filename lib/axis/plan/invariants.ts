@@ -36,6 +36,7 @@ export type InvariantRule =
   | 'pending-goals-see-cushion'
   | 'spend-part-has-goal'
   | 'minor-knows-how'
+  | 'within-invest-cap'
 
 export interface Violation {
   rule: InvariantRule
@@ -81,6 +82,12 @@ export function checkPlan(plan: AllocationPlan, decision: AxisDecision): Violati
     const pct = s.mix.reduce((t, p) => t + p.pct, 0)
     if (pct !== 100) fail('mix-adds-up', `«${s.kind}»: los pesos suman ${pct} %.`)
     if (pctOf(s.mix, 'risky') > RISKY_MAX_PCT) fail('risky-cap', `«${s.kind}»: parte arriesgada del ${pctOf(s.mix, 'risky')} %.`)
+  }
+
+  // 4b. Nunca pide al mes más de lo que dijiste que puedes invertir (2026-12-24).
+  if (profile.investCapCents !== undefined) {
+    const perMonth = investing.reduce((t, s) => t + (s.kind === 'idle-money' || s.kind === 'invest-goal-money' ? (stepAmount(s) > 0 ? s.perMonthCents : 0) : s.monthlyCents), 0)
+    if (perMonth > profile.investCapCents) fail('within-invest-cap', `El plan pide invertir ${perMonth} al mes con un tope de ${profile.investCapCents}.`)
   }
 
   // 5. Con un plazo de menos de 2 años, el largo plazo y el dinero sin destino no se invierten.

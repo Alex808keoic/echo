@@ -186,6 +186,8 @@ interface Model {
   undatedGoalsCents: number
   pct: { withGoals: number; without: number }
   weightsAt: (t: number) => Record<SleeveKey, number> | null
+  /** Lo máximo que dijiste que puedes invertir al mes, hasta que cambie tu vida (la siguiente etapa). */
+  cap: { cents: number; until: number }
   /** Crecimiento mensual de cada parte, en euros de hoy. */
   drift: { equity: number; bonds: number; risky: number }
 }
@@ -380,7 +382,7 @@ function simulateDecade(model: Model, rules: readonly MonthRules[], shock: () =>
       // Un objetivo que ya tiene su dinero apartado no está pendiente (como en «Tu plan»).
       const goalsPending = undated > 0 || goalsNeed >= 1 || rule.farMonthlyCents > 0
       const long = weights ? ((left - far) * (goalsPending ? model.pct.withGoals : model.pct.without)) / 100 : 0
-      const toInvest = far + long
+      const toInvest = t < model.cap.until ? Math.min(far + long, model.cap.cents) : far + long
       invest(toInvest)
       flow.investCents = toInvest
       left -= toInvest
@@ -527,6 +529,7 @@ function modelOf(plan: AllocationPlan, decision: AxisDecision, stages: readonly 
     pct: { withGoals: LONG_TERM_PCT[risk], without: LONG_TERM_PCT_NO_OBJECTIVES[risk] },
     drift: { equity: drift(cautious(EQUITY, plan.equityReturn)), bonds: drift(BONDS), risky: drift(cautious(RISKY, plan.equityReturn)) },
     weightsAt: (t) => (t >= longFrom ? longWeights : nowWeights),
+    cap: { cents: profile.investCapCents ?? Infinity, until: periods[1]?.start ?? DECADE_MONTHS },
   }
 }
 

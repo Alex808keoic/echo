@@ -56,6 +56,9 @@ export function productFit(product: ProductType, plan: AllocationPlan, profile: 
   } else if (plan.longTerm.reason === 'cushion-incomplete') {
     verdict = 'not-now'
     reasons.push('Tu plan dice que primero conviene completar el colchón; después, una parte puede ir a largo plazo.')
+  } else if (plan.longTerm.reason === 'paused') {
+    verdict = 'not-now'
+    reasons.push('Dijiste que, por ahora, prefieres no invertir: tu plan lo respeta.')
   } else if (product.fitOverride) {
     // Planes de pensiones, seguros de ahorro, vivienda para alquilar: su encaje no es el de su familia.
     verdict = product.fitOverride.verdict

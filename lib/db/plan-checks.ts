@@ -5,6 +5,7 @@
  * (opcional, desde el 2026-11-11), se borra al restaurar una copia y con «Borrar
  * todos los datos».
  */
+import type { InvestAnswer } from '../axis/plan/habits'
 import { db } from './db'
 
 /** Foto de lo que proponía el plan ese mes, para la revisión al acabar el mes. */
@@ -27,6 +28,8 @@ export interface PlanChecksEntry {
   planned?: PlannedMonth
   /** Cuándo respondiste «¿Ha cambiado algo este mes?» (ms). */
   checkIn?: number
+  /** Qué respondiste a «Llevas 3 meses sin invertir» (plan/habits.ts). */
+  investAnswer?: InvestAnswer
   updatedAt: number
 }
 
@@ -77,6 +80,14 @@ export async function setPlanCheck(month: string, id: string, done: boolean): Pr
     const current = entry?.done ?? []
     const next = done ? [...new Set([...current, id])] : current.filter((x) => x !== id)
     await db.planChecks.put({ ...entry, key: month, done: next, updatedAt: Date.now() })
+  })
+}
+
+/** Guarda por qué no inviertes, para no volver a preguntarlo en unos meses. */
+export async function setInvestAnswer(month: string, answer: InvestAnswer): Promise<void> {
+  await db.transaction('rw', db.planChecks, async () => {
+    const entry = await db.planChecks.get(month)
+    await db.planChecks.put({ ...entry, key: month, done: entry?.done ?? [], investAnswer: answer, updatedAt: Date.now() })
   })
 }
 

@@ -102,5 +102,7 @@ export function describeFact(fact: MemoryFact, objectiveName: (id: string) => st
       return `Bolsa mundial: ${SCOPE_LABEL[fact.value]}`
     case 'ethicalInvesting':
       return fact.value ? 'Quiere evitar sectores como armas o tabaco' : 'No descarta sectores al invertir'
+    case 'investCap':
+      return fact.cents > 0 ? `Puede invertir como mucho ${formatCents(fact.cents)} al mes` : 'Por ahora prefiere no invertir'
   }
 }

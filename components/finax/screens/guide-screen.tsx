@@ -175,6 +175,7 @@ const NONE_TEXT: Record<Extract<InvestEstimate, { kind: 'none' }>['reason'], str
   blocked: 'Ahora, nada: tu plan dice que primero hay que resolver otra cosa. Mira el primer paso de «Tu plan».',
   'no-profile': 'Para calcularlo necesito saber cuándo necesitarás el dinero y cómo llevas el riesgo: responde «Tu perfil».',
   'short-horizon': 'Nada: dijiste que necesitarás tu dinero en menos de 2 años, así que lo que te sobra va mejor en ahorro seguro, sin riesgo.',
+  paused: 'Por ahora, nada: dijiste que prefieres no invertir. Puedes cambiarlo en «Tu decisión del mes».',
   'no-room': 'Este mes, nada: tus objetivos cercanos necesitan todo lo que ahorras.',
 }
 

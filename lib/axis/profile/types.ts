@@ -65,7 +65,7 @@ export function isValidBirthDate(v: unknown): v is string {
   return y >= 1900 && date.getUTCFullYear() === y && date.getUTCMonth() === mo - 1 && date.getUTCDate() === d && v <= new Date().toISOString().slice(0, 10)
 }
 
-export const MEMORY_FACT_KINDS = ['horizon', 'riskAttitude', 'minLiquidity', 'irregularIncome', 'priorities', 'recurringIncome', 'adult', 'work', 'dependents', 'investingExperience', 'lossCapacity', 'birthDate', 'spendAtHorizon', 'investAccount', 'investPlatform', 'worldScope', 'ethicalInvesting'] as const
+export const MEMORY_FACT_KINDS = ['horizon', 'riskAttitude', 'minLiquidity', 'irregularIncome', 'priorities', 'recurringIncome', 'adult', 'work', 'dependents', 'investingExperience', 'lossCapacity', 'birthDate', 'spendAtHorizon', 'investAccount', 'investPlatform', 'worldScope', 'ethicalInvesting', 'investCap'] as const
 export type MemoryFactKind = (typeof MEMORY_FACT_KINDS)[number]
 
 /**
@@ -114,6 +114,8 @@ export type MemoryFact =
   | { kind: 'investPlatform'; value: InvestPlatform }
   | { kind: 'worldScope'; value: WorldScope }
   | { kind: 'ethicalInvesting'; value: boolean }
+  /** Lo que puede invertir de verdad cada mes, como mucho (2026-12-24, `plan/habits.ts`): 0 = por ahora, nada. */
+  | { kind: 'investCap'; cents: number }
 
 /**
  * Un ingreso recurrente del perfil. Es una PREVISIÓN declarada por el usuario:
@@ -146,6 +148,7 @@ export type ProfileField =
   | 'investPlatform'
   | 'worldScope'
   | 'ethicalInvesting'
+  | 'investCapCents'
 
 export interface ProfileConflict {
   kind: MemoryFactKind
@@ -177,6 +180,7 @@ export interface UserProfile {
   investPlatform?: InvestPlatform
   worldScope?: WorldScope
   ethicalInvesting?: boolean
+  investCapCents?: number
   /** Trazabilidad: id de la memoria que aporta cada campo (los ingresos recurrentes la llevan en cada elemento). */
   sources: Partial<Record<ProfileField, string>>
   conflicts: ProfileConflict[]
@@ -251,6 +255,8 @@ export function isValidMemoryFact(v: unknown): v is MemoryFact {
       return keys.join() === 'kind,value' && RISK_ATTITUDES.includes(v.value as RiskAttitude)
     case 'minLiquidity':
       return keys.join() === 'cents,kind' && Number.isInteger(v.cents) && (v.cents as number) >= PROFILE_LIMITS.MIN_LIQUIDITY_MIN_CENTS && (v.cents as number) <= PROFILE_LIMITS.MIN_LIQUIDITY_MAX_CENTS
+    case 'investCap':
+      return keys.join() === 'cents,kind' && Number.isInteger(v.cents) && (v.cents as number) >= 0 && (v.cents as number) <= PROFILE_LIMITS.MIN_LIQUIDITY_MAX_CENTS
     case 'irregularIncome':
     case 'adult':
     case 'dependents':
@@ -292,5 +298,5 @@ export function isValidMemoryFact(v: unknown): v is MemoryFact {
 }
 
 export function isEmptyProfile(p: UserProfile): boolean {
-  return p.horizon === undefined && p.riskAttitude === undefined && p.minLiquidityCents === undefined && p.irregularIncome === undefined && p.priorities === undefined && p.recurringIncomes === undefined && p.adult === undefined && p.work === undefined && p.dependents === undefined && p.investingExperience === undefined && p.lossCapacity === undefined && p.birthDate === undefined && p.spendAtHorizon === undefined && p.investAccount === undefined && p.investPlatform === undefined && p.worldScope === undefined && p.ethicalInvesting === undefined && Object.keys(p.sources).length === 0 && p.conflicts.length === 0
+  return p.horizon === undefined && p.riskAttitude === undefined && p.minLiquidityCents === undefined && p.irregularIncome === undefined && p.priorities === undefined && p.recurringIncomes === undefined && p.adult === undefined && p.work === undefined && p.dependents === undefined && p.investingExperience === undefined && p.lossCapacity === undefined && p.birthDate === undefined && p.spendAtHorizon === undefined && p.investAccount === undefined && p.investPlatform === undefined && p.worldScope === undefined && p.ethicalInvesting === undefined && p.investCapCents === undefined && Object.keys(p.sources).length === 0 && p.conflicts.length === 0
 }

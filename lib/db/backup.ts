@@ -51,6 +51,7 @@ import { validateImportedMemories } from '../axis/chat/memory'
 import type { UserMemory } from '../axis/chat/types'
 import { isEcosystemSharing } from '../ecosystem/sharing'
 import type { PlanChecksEntry } from './plan-checks'
+import { INVEST_ANSWERS } from '../axis/plan/habits'
 import { isDecadeSettings } from '../axis/plan/decade-stages'
 
 export const BACKUP_FORMAT = 'finax-backup'
@@ -112,6 +113,7 @@ function isPlanChecks(v: unknown): v is PlanChecksEntry {
   if (!isRecord(v) || !isStr(v.key) || !MONTH_KEY.test(v.key) || !isInt(v.updatedAt)) return false
   if (!Array.isArray(v.done) || !v.done.every(isStr)) return false
   if (v.checkIn !== undefined && !isInt(v.checkIn)) return false
+  if (v.investAnswer !== undefined && !(INVEST_ANSWERS as readonly unknown[]).includes(v.investAnswer)) return false
   if (v.planned === undefined) return true
   const p = v.planned
   return (

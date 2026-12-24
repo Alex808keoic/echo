@@ -44,7 +44,7 @@ interface Case {
   run: () => ReturnType<typeof checkPlan>
 }
 
-function makeCase(seed: number): Case {
+function makeCase(seed: number, investCap?: number): Case {
   const r = rng(seed)
   const minor = r.chance(0.3)
   const income = minor ? r.pick([2_000, 3_500, 5_000, 8_000]) : r.int(80, 400) * 1_000
@@ -86,7 +86,9 @@ function makeCase(seed: number): Case {
   if (r.chance(0.6)) facts.push({ kind: 'investingExperience', value: r.pick(INVESTING_EXPERIENCE) })
   if (r.chance(0.3)) facts.push({ kind: 'dependents', value: r.chance(0.5) })
 
-  const label = `semilla ${seed}: ${minor ? 'menor' : 'adulto'}, ingreso ${income / 100} €, gasto ${spend / 100} €, líquido ${liquid / 100} €, ${objectives.length} objetivos${objectives.some((o) => o.keepGrowing) ? ' (con «sigue creciendo»)' : ''}, ${debts.length} deudas, ${positions.length} inversiones, perfil ${facts.map((f) => `${f.kind}=${String((f as { value?: unknown }).value)}`).join(' ')}`
+  if (investCap !== undefined) facts.push({ kind: 'investCap', cents: investCap })
+
+  const label = `semilla ${seed}${investCap !== undefined ? ` (tope ${investCap / 100} €)` : ''}: ${minor ? 'menor' : 'adulto'}, ingreso ${income / 100} €, gasto ${spend / 100} €, líquido ${liquid / 100} €, ${objectives.length} objetivos${objectives.some((o) => o.keepGrowing) ? ' (con «sigue creciendo»)' : ''}, ${debts.length} deudas, ${positions.length} inversiones, perfil ${facts.map((f) => `${f.kind}=${String((f as { value?: unknown }).value)}`).join(' ')}`
   return {
     seed,
     label,
@@ -110,6 +112,18 @@ describe('reglas de asesor sobre situaciones generadas al azar', () => {
       if (violations.length > 0) failures.push(`${c.label}\n    → ${violations.map((v) => `[${v.rule}] ${v.message}`).join('\n    → ')}`)
     }
     assert.equal(failures.length, 0, `${failures.length} de ${CASES} planes incumplen alguna regla:\n${failures.slice(0, 8).join('\n')}`)
+  })
+})
+
+describe('con un tope de lo que puedes invertir al mes (2026-12-24)', () => {
+  it('las mismas situaciones respetan el tope y las demás reglas', () => {
+    const failures: string[] = []
+    for (let seed = 1; seed <= CASES; seed++) {
+      const c = makeCase(seed, [0, 500, 2_000, 10_000][seed % 4])
+      const violations = c.run()
+      if (violations.length > 0) failures.push(`${c.label}\n    → ${violations.map((v) => `[${v.rule}] ${v.message}`).join('\n    → ')}`)
+    }
+    assert.equal(failures.length, 0, `${failures.length} de ${CASES}:\n${failures.slice(0, 8).join('\n')}`)
   })
 })
 

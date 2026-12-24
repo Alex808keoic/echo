@@ -44,7 +44,7 @@ export type InvestEstimate =
       /** Lo que invertirías cada mes con el colchón completo (con tus datos de hoy), si se sabe. */
       thenMonthlyCents: number | null
     }
-  | { kind: 'none'; reason: 'blocked' | 'no-profile' | 'short-horizon' | 'no-room' }
+  | { kind: 'none'; reason: 'blocked' | 'no-profile' | 'short-horizon' | 'no-room' | 'paused' }
 
 /**
  * Lo que tu plan invertiría con el colchón ya completo: el mismo plan con ese
@@ -90,6 +90,8 @@ export function investEstimate(decision: AxisDecision, plan: AllocationPlan): In
       return { kind: 'none', reason: 'no-profile' }
     case 'short-horizon':
       return { kind: 'none', reason: 'short-horizon' }
+    case 'paused':
+      return { kind: 'none', reason: 'paused' }
     default:
       return { kind: 'none', reason: 'no-room' }
   }

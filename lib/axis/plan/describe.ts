@@ -283,7 +283,7 @@ export function describeStep(step: PlanStep, plan: AllocationPlan, contextObject
       if (step.joined)
         return {
           title: `${eur(step.monthlyCents)} al mes de tu ahorro: ya van en la compra de antes`,
-          detail: `Es el ${step.pct} % de lo que te sobra, según tu perfil. No tienes que hacer nada aparte: está incluido en la inversión de cada mes.`,
+          detail: `${step.cappedCents !== undefined ? 'Es lo máximo que me dijiste que puedes invertir al mes.' : `Es el ${step.pct} % de lo que te sobra, según tu perfil.`} No tienes que hacer nada aparte: está incluido en la inversión de cada mes.`,
         }
       const covered = objectives.some((o) => !isCushionObjective(o) && o.status !== 'achieved')
       const why = step.noObjectives
@@ -302,7 +302,7 @@ export function describeStep(step: PlanStep, plan: AllocationPlan, contextObject
           : null
       return {
         title: `${eur(step.monthlyCents)} al mes ${step.mediumHorizon ? 'a medio plazo (2 a 5 años)' : 'a largo plazo'}`,
-        detail: `El ${step.pct} % de lo que te sobra${why}. ${mixSentence(step.mix)}${rebalance}`,
+        detail: `${step.cappedCents !== undefined ? `Es lo máximo que me dijiste que puedes invertir al mes (${eur(step.cappedCents)}); por tus cuentas podría ser más, pero mejor poco y cada mes que mucho y nunca.` : `El ${step.pct} % de lo que te sobra${why}.`} ${mixSentence(step.mix)}${rebalance}`,
         ...riskyWarning(step.mix),
         ...joinNotes(drawdown, step.splitHorizon ? SPLIT_HORIZON_NOTE : null, step.mediumHorizon && step.mix.some((p) => p.key === 'bonds' && p.cents > 0) ? SHORT_BONDS_NOTE : null, minorNote(step.adult, step.mix).note, smallSplitNote(step.mix)),
       }
@@ -354,7 +354,7 @@ export function describeStep(step: PlanStep, plan: AllocationPlan, contextObject
         return {
           title: `Tienes ${eur(step.idleCents)} sin destino`,
           detail:
-            'No lo necesitan ni tu colchón ni tus objetivos. Como esperas necesitar tu dinero en menos de 2 años, mejor en ahorro seguro: una cuenta remunerada, un depósito o Letras del Tesoro (mira «Ahorro seguro» en la Guía).' +
+            `No lo necesitan ni tu colchón ni tus objetivos. ${step.byCap ? 'Como me dijiste lo que puedes invertir y tu plan ya cuenta con eso, este dinero va mejor' : 'Como esperas necesitar tu dinero en menos de 2 años, mejor'} en ahorro seguro: una cuenta remunerada, un depósito o Letras del Tesoro (mira «Ahorro seguro» en la Guía).` +
             (plan.inflation ? ` Ahí rinde algo y compensa en parte ${inflationPhrase(plan.inflation)}.` : ''),
           ...joinNotes(largeSumNote(step.idleCents, plan)),
         }

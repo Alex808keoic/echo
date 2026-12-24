@@ -192,6 +192,8 @@ export function memoryUsage(fact: MemoryFact | undefined, planIgnored = false, p
       return 'AXIS no lo usa para decidir importes: elige un fondo mundial con o sin países emergentes. Se cambia desde «Tu perfil».'
     case 'ethicalInvesting':
       return 'AXIS no lo usa para decidir importes: si quieres evitar sectores como armas o tabaco, elige un producto mundial que los deja fuera. Se cambia desde «Tu perfil».'
+    case 'investCap':
+      return 'En tu plan es lo máximo que te propone invertir cada mes: lo que dijiste que puedes de verdad. Si la olvidas, tu plan vuelve a calcularlo con tu perfil.'
   }
 }
 
