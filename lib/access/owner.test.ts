@@ -32,6 +32,17 @@ test('el dueño lo es al entrar y con el pase de 10 minutos', async () => {
   assert.equal((await authorize(request('u2', pair(first.setCookie!)))).verdict.owner, false)
 })
 
+test('un invitado entra gratis, sin suscripción, y no es el dueño', async () => {
+  process.env.GUEST_EMAILS = 'invitado@example.com'
+  globalThis.fetch = (async (url: string | URL | Request) => {
+    assert.ok(String(url).includes('/auth/v1/user'), 'no debe preguntar a Whop')
+    return Response.json({ id: 'u3', email: 'Invitado@example.com' })
+  }) as typeof fetch
+  const first = await authorize(request('u3'))
+  assert.deepEqual([first.verdict.status, first.verdict.owner], ['ok', false])
+  assert.equal((await authorize(request('u3', pair(first.setCookie!)))).verdict.owner, false)
+})
+
 test('un suscriptor nunca lo es, ni recién comprobado ni con el pase', async () => {
   network('cliente@example.com', 'u2')
   const first = await authorize(request('u2'))
