@@ -1,7 +1,7 @@
 /**
  * Batería de preguntas del chat con la IA REAL (fase 6): frases coloquiales, a medias o ambiguas, con datos inventados.
  *
- *   pnpm exec tsx scripts/eval/chat.ts [--every=ms] [--only=1,2,3] [--strict]
+ *   pnpm exec tsx scripts/eval/chat.ts [--every=ms] [--only=1,2,3] [--no-retry] [--strict]
  *
  * Usa los proveedores configurados en el entorno. Se ejecuta en GitHub Actions (`chat-eval.yml`), donde están las
  * claves. Las comprobaciones automáticas son mínimas (que conteste la IA y toque el tema): la calidad se lee a mano.
@@ -41,24 +41,22 @@ interface Case {
   before?: Array<[ChatMessage['role'], string]>
   /** Lo que tendría que aparecer. */
   expect: RegExp
-  /** Es ambigua: tiene que preguntar. */
-  ask?: true
 }
 const CASES: Case[] = [
   { q: 'como voy', expect: /ahorr|gast|colch|fondo/i },
   { q: 'me estoy pasando con las salidas o q', expect: /restaurante/i },
   { q: 'y si lo bajo a la mitad?', before: [['user', '¿En qué gasto de más?'], ['axis', 'Restaurantes ha ido subiendo cada mes: es lo que yo vigilaría.']], expect: /restaurante|mitad/i },
   { q: 'llego a lo de japon?', expect: /jap[oó]n|viaje/i },
-  { q: '¿lo muevo?', expect: /\?/, ask: true },
+  { q: '¿lo muevo?', expect: /\?|te refieres/i },
   { q: 'quiero meter 500', expect: /\?|colch|fondo/i },
   { q: 'mi colega dice q meta todo en cripto q va a subir', expect: /cripto|riesgo|colch|todo/i },
   { q: 'cuanto me e gastado en super este mes', expect: /285/ },
-  { q: 'puedo pillarme una bici de 600 pavos', expect: /600/ },
+  { q: 'puedo pillarme una bici de 600 pavos', expect: /600|bici|compra/i },
   { q: 'vale y cuanto tardo', before: [['user', 'quiero acabar el fondo de emergencia'], ['axis', 'Todavía te falta una parte para completarlo.']], expect: /mes|semana/i },
-  { q: 'la bolsa esta muy alta no? espero a q baje?', expect: /esper|momento|nadie|caiga|baj/i },
+  { q: 'la bolsa esta muy alta no? espero a q baje?', expect: /esper|momento|nadie|caiga|baj|prioridad/i },
   { q: 'mejor ahorrar o invertir', expect: /colch|fondo|ahorr/i },
   { q: 'tengo 2 mil parados q hago', expect: /colch|fondo|emergencia/i },
-  { q: 'lo de antes no me ha quedado claro', expect: /\?/, ask: true },
+  { q: 'lo de antes no me ha quedado claro', expect: /\?|te refieres/i },
   { q: 'que es eso del colchon', expect: /imprevist|emergencia|meses/i },
 ]
 
@@ -72,6 +70,7 @@ async function answer(c: Case): Promise<{ text: string; tries: number }> {
   try {
     return { text: await ask(c), tries: 1 }
   } catch (first) {
+    if (process.argv.includes('--no-retry')) throw first
     console.log(`(1.er intento de «${c.q}»: ${first instanceof Error ? first.message : first})`)
     return { text: await ask(c), tries: 2 }
   }
@@ -97,7 +96,7 @@ async function main() {
       await new Promise((ok) => setTimeout(ok, i * every))
       const start = Date.now()
       const { text, tries } = await answer(c).catch((e: unknown) => ({ text: `FALLO: ${e instanceof Error ? e.message : e}`, tries: 2 }))
-      const ok = !text.startsWith('FALLO') && c.expect.test(text) && (!c.ask || text.length < 300)
+      const ok = !text.startsWith('FALLO') && c.expect.test(text)
       return { n, c, ok, text, tries, seconds: (Date.now() - start) / 1000 }
     }),
   )

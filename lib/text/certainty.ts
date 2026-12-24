@@ -146,6 +146,8 @@ function licenseFor(kind: CertaintyKind, clause: Clause, matchIndex: number, mat
   }
   if (!NEGATION_LICENSES.has(kind)) return undefined
   // «Yo me aseguraría de tener el colchón», «primero aseguraría tu colchón»: es un consejo, no una promesa.
+  // «Para asegurar tu colchón» o «asegurar que llegas» habla de prepararse; «asegurar una rentabilidad», de prometer.
+  if (kind === 'assurance' && /^asegurar$/.test(match) && /^ (?:(?:el|tu|ese|un|la|esa) (?:colchon|fondo de emergencia|viaje|objetivo|base|liquidez|tranquilidad|estabilidad)|que (?:tengas|tienes|cubres|llegas|llegues))\b/.test(clause.text.slice(matchIndex + match.length))) return 'consejo'
   if (kind === 'assurance' && /asegur(?:o|aria|ar|e)$/.test(match)) {
     const after = clause.text.slice(matchIndex + match.length)
     if (/^me /.test(match) ? /^ (?:antes |primero |bien )?de /.test(after) : /^ (?:antes |primero |bien )?(?:el|tu|ese|un) (?:colchon|fondo de emergencia)\b/.test(after)) return 'consejo'

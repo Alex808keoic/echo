@@ -1,3 +1,4 @@
+import { formatCents } from '../../money'
 import 'fake-indexeddb/auto'
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
@@ -124,8 +125,8 @@ describe('AXIS conversación · contexto', () => {
     )
     const payload = JSON.parse(req.user.slice(req.user.indexOf('{'))) as Record<string, unknown>
     assert.deepEqual(Object.keys(payload), ['datos_actuales', 'memoria', 'conversacion_actual', 'consulta_actual'])
-    const datos = payload.datos_actuales as { contexto_financiero: { wealth: { liquidCents: number }; flows: Record<string, unknown> }; senales_detectadas_por_finax: unknown[] }
-    assert.equal(datos.contexto_financiero.wealth.liquidCents, context().wealth.liquidCents)
+    const datos = payload.datos_actuales as { contexto_financiero: { wealth: { liquid: string }; flows: Record<string, unknown> }; senales_detectadas_por_finax: unknown[] }
+    assert.equal(datos.contexto_financiero.wealth.liquid, formatCents(context().wealth.liquidCents))
     assert.equal('history' in datos.contexto_financiero.flows, false, 'la serie diaria no se envía')
     assert.ok(Array.isArray(datos.senales_detectadas_por_finax))
     const mem = payload.memoria as { memorias_del_usuario: unknown[]; conclusiones_anteriores: unknown[] }
@@ -252,8 +253,8 @@ describe('AXIS conversación · memoria vs. datos', () => {
     const stale = memoriesForModel([memory('a', 'El usuario tiene 500 € de patrimonio.', { category: 'context' })])
     const i = input('¿Cuánto tengo?', { context: ctx, memory: { userMemories: stale } })
     const req = buildChatRequest(i)
-    const payload = JSON.parse(req.user.slice(req.user.indexOf('{'))) as { datos_actuales: { contexto_financiero: { wealth: { totalCents: number } } } }
-    assert.equal(payload.datos_actuales.contexto_financiero.wealth.totalCents, ctx.wealth.totalCents)
+    const payload = JSON.parse(req.user.slice(req.user.indexOf('{'))) as { datos_actuales: { contexto_financiero: { wealth: { total: string } } } }
+    assert.equal(payload.datos_actuales.contexto_financiero.wealth.total, formatCents(ctx.wealth.totalCents))
     const local = composeLocalReply(i, 'unavailable', NOW)
     assert.doesNotMatch(local.text, /500/, 'el motor local nunca usa la memoria como dato')
   })

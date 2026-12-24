@@ -4,6 +4,7 @@
  * preguntas sobre el pasado sin dar al modelo la base de datos, y que la
  * frontera de validación usa para aceptar esas cifras, y solo esas.
  */
+import { formatCents } from '../../money'
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { AI_ENGINE_INFO } from '../ai-engine'
@@ -119,7 +120,7 @@ describe('histórico compacto · construcción', () => {
 
   it('el histórico son movimientos reales: un ingreso recurrente declarado no lo cambia', () => {
     const block = JSON.parse(buildChatRequest(withRecurring('¿Cuánto ingresé en julio?')).user.split('\n\n').slice(1).join('\n\n')).datos_actuales.historico_de_movimientos
-    assert.equal(block.meses_cerrados.find((m: { mes: string }) => m.mes === '2026-07').ingresos, 200_000)
+    assert.equal(block.meses_cerrados.find((m: { mes: string }) => m.mes === '2026-07').ingresos, formatCents(200_000))
     assert.match(block.nota, /No incluye previsiones ni ingresos recurrentes/)
   })
 })
@@ -145,7 +146,7 @@ describe('histórico compacto · forma, límites y privacidad', () => {
   it('el modelo recibe el bloque histórico en «datos_actuales»', () => {
     const user = buildChatRequest(chatInput('¿Cuánto gasté en julio?')).user
     assert.match(user, /"historico_de_movimientos"/)
-    assert.match(user, /"mes":"2026-07","ingresos":200000,"gastos":135000/)
+    assert.match(user, /"mes":"2026-07","ingresos":"2\.000,00\s€","gastos":"1\.350,00\s€"/)
   })
 })
 

@@ -501,6 +501,14 @@ Comprobado con `scripts/backtest/expected.ts` (EE. UU. desde 1926): en general a
 
 El plan con dos fondos y una sola orden (PR nº 4) hizo que la versión reducida pasara de 21.000 caracteres y Groq se saltaba siempre: si fallaba Cloudflare, respondía el motor local. Ahora `planForCompactPrompt` explica cada producto una sola vez y en corto, y `buildChatRequest` recorta por niveles hasta que cabe. `chat-backup-size.test.ts` lo vigila.
 
+## Fase 6: el chat (24-12-2026)
+
+- **Batería** (`scripts/eval/chat.ts`, workflow `chat-eval`): 15 preguntas coloquiales con datos inventados y la IA real. Las comprobaciones automáticas son orientativas; hay que leer las respuestas.
+- **Importes en euros** (`chat/readable.ts`): la IA recibe «2.130,00 €», no «213000». Convertir céntimos la hacía fallar.
+- **El filtro entiende importes coloquiales** (`chat/said-figures.ts`): «500», «600 pavos», «2 mil» y la mitad de un gasto. En la primera pasada se tiraban 5 de 15 respuestas, casi todas buenas.
+- **Ambigüedad**: las instrucciones piden una pregunta corta. **Reintentar con IA**: `canRetry`. **Gemini** es el tercero de la cadena si hay clave.
+- **Sin streaming**: cada respuesta se valida entera antes de enseñarla.
+
 ## Límites actuales
 
 - Motor local determinista: los textos son plantillas con cifras reales.

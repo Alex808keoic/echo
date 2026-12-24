@@ -27,7 +27,7 @@ jobs:
             args: --every=4000
           # Groq gratuito: 8.000 tokens por minuto, así que una pregunta por minuto.
           - provider: groq
-            args: --every=62000 --only=1,2,5,8,11
+            args: --every=62000 --only=1,2,5,8,11 --no-retry
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

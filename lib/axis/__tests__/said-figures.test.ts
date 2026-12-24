@@ -4,6 +4,8 @@ import assert from 'node:assert/strict'
 import { findCertainty } from '../../text/certainty'
 import { buildFinancialContext } from '../context'
 import { buildChatGuard, validateChatReply } from '../chat/semantic'
+import { dottedThousands } from '../ai/server/analyze'
+import { readable } from '../chat/readable'
 import { withEuros } from '../chat/said-figures'
 import type { AxisMemory } from '../types'
 import { config, movement, objective, snapshot } from './fixtures'
@@ -47,7 +49,21 @@ describe('explicar el plan y aconsejar no es aportar a mano ni prometer', () => 
     assert.equal(advice(`Destina ${amount} a tu objetivo Viaje a Japón.`).length, 1)
   })
   it('«me aseguraría de» es un consejo; «te aseguro que» sigue vetado', () => {
-    for (const ok of ['Yo me aseguraría de tener el colchón completo.', 'Primero aseguraría tu colchón.']) assert.equal(findCertainty(ok), null, ok)
-    for (const bad of ['Te aseguro que sube.', 'Esto asegura tu dinero.', 'Te aseguraría que vas a ganar.', 'Con esto aseguro tus 100 €.', 'Me aseguraría una ganancia.']) assert.ok(findCertainty(bad), bad)
+    for (const ok of ['Yo me aseguraría de tener el colchón completo.', 'Primero aseguraría tu colchón.', 'Es lo mejor para asegurar tu fondo de emergencia.']) assert.equal(findCertainty(ok), null, ok)
+    for (const bad of ['Te aseguro que sube.', 'Esto asegura tu dinero.', 'Te aseguraría que vas a ganar.', 'Con esto aseguro tus 100 €.', 'Me aseguraría una ganancia.', 'Sirve para asegurar una rentabilidad.', 'Para asegurar que ganas dinero.']) assert.ok(findCertainty(bad), bad)
+  })
+})
+
+describe('la IA recibe y escribe los importes en euros', () => {
+  it('sin céntimos ni decimales largos que convertir', () => {
+    assert.equal(plain(JSON.stringify(readable({ liquidCents: 213_000, savingsRatePct: 25.86, monthsLeft: 8.2457, items: [{ label: 'Ocio', cents: 900, pct: 4.2 }] }))), '{"liquid":"2.130,00 €","savingsRatePct":"26%","monthsLeft":8.2,"items":[{"label":"Ocio","amount":"9,00 €","pct":"4%"}]}')
+  })
+  it('un espacio de miles se lee entero, no como otra cifra', () => {
+    assert.equal(dottedThousands('Tienes 2 130,00 € y 3 gastos de 200 €'), 'Tienes 2.130,00 € y 3 gastos de 200 €')
+  })
+  it('«ese fondo» es el de emergencia si hablas de ahorrar, no si hablas de invertir', () => {
+    const say = (t: string) => { const v = verdict('mejor ahorrar o invertir', t).v; return v.ok ? '' : v.violations.map((x) => x.detail).join() }
+    assert.doesNotMatch(say('Lo ideal es seguir destinando tu ahorro mensual a ese fondo.'), /externo/)
+    assert.match(say('Te recomiendo invertir 500 € en ese fondo.'), /externo/)
   })
 })
