@@ -43,9 +43,9 @@ export function BottomNavigation({ active, onChange }: BottomNavigationProps) {
     // Solo en el móvil: en el ordenador las pestañas están en la barra lateral (app/page.tsx).
     <nav
       aria-label="Navegación principal"
-      className="border-t border-border bg-card/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur"
+      className="safe-x border-t border-border bg-card/95 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur short:pb-[max(0.375rem,env(safe-area-inset-bottom))] short:pt-2"
     >
-      <div className="relative flex items-stretch justify-between">
+      <div className="relative mx-3 flex max-w-[560px] items-stretch justify-between sm:mx-auto">
         {/* Pastilla que se desliza hasta la pestaña activa, detrás de su icono. */}
         <span
           aria-hidden
@@ -54,7 +54,7 @@ export function BottomNavigation({ active, onChange }: BottomNavigationProps) {
         >
           <span
             className={cn(
-              'slide-indicator -mt-1 h-8 w-14 rounded-full',
+              'slide-indicator -mt-1 h-8 w-14 rounded-full short:mt-0 short:h-9 short:w-[calc(100%-8px)]',
               active === 'axis' ? 'bg-axis-soft' : 'bg-finax-soft',
             )}
           />
@@ -68,7 +68,7 @@ export function BottomNavigation({ active, onChange }: BottomNavigationProps) {
               key={tab.key}
               onClick={() => onChange(tab.key)}
               aria-current={isActive ? 'page' : undefined}
-              className="relative flex flex-1 flex-col items-center gap-1 transition-transform duration-150 active:scale-95"
+              className="relative flex min-w-0 flex-1 flex-col items-center gap-1 transition-transform duration-150 active:scale-95 short:min-h-9 short:flex-row short:justify-center short:gap-2"
             >
               <span
                 className={cn(
@@ -85,7 +85,7 @@ export function BottomNavigation({ active, onChange }: BottomNavigationProps) {
               </span>
               <span
                 className={cn(
-                  'text-[11px] font-semibold tracking-tight transition-colors',
+                  'whitespace-nowrap text-[11px] font-semibold tracking-tight transition-colors',
                   isActive ? activeColor : 'text-muted-foreground',
                 )}
               >

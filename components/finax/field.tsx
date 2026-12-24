@@ -30,7 +30,7 @@ export function Field({ label, hint, error, group, children }: FieldProps) {
 }
 
 const controlClass =
-  'w-full rounded-2xl border border-border bg-background px-4 py-3 text-[14px] font-semibold text-grafito placeholder:font-medium placeholder:text-muted-foreground focus:border-finax focus:outline-none'
+  'w-full rounded-2xl border border-border bg-background px-4 py-3 text-[16px] font-semibold text-grafito placeholder:font-medium placeholder:text-muted-foreground focus:border-finax focus:outline-none'
 
 export function TextInput({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cn(controlClass, className)} {...props} />

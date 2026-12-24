@@ -649,7 +649,8 @@ docs/               AXIS.md · MARKET_RESEARCH.md · SPIKE_GOLD_SOURCES.md · es
 
 **Pantallas:** Inicio, Mi Dinero, Movimientos, Estadísticas y AXIS (pestañas); Objetivos,
 Inversiones y Ajustes (subpantallas). Formularios en hoja inferior (`SheetProvider`).
-En escritorio la app se ve dentro de un marco de teléfono.
+La app ocupa siempre toda la pantalla (el marco de teléfono se quitó el 2026-12-24): columna de 640 px como mucho
+hasta 1023 px y modo ordenador con barra lateral desde 1024 px. `app/mobile.css` es el mismo archivo en las 4 apps.
 
 ---
 
@@ -1029,7 +1030,7 @@ Detalle:
 
 ## 10. UX/UI
 
-- **Diseño:** propio del prototipo v0. Tokens en `app/globals.css` (verde Finax, violeta AXIS), fuente Plus Jakarta Sans, mobile-first con marco de teléfono en escritorio.
+- **Diseño:** propio del prototipo v0. Tokens en `app/globals.css` (verde Finax, violeta AXIS), fuente Plus Jakarta Sans, mobile-first, sin marco de teléfono.
 - **Tema:** **solo claro, sin modo oscuro.**
 - **Estados de la UI:**
   - Estados vacíos en Inicio, Objetivos e Inversiones.

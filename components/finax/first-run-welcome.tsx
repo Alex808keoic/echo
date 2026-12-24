@@ -79,8 +79,8 @@ export function FirstRunWelcome({ overview }: { overview: Overview }) {
   }
 
   return (
-    <div className="absolute inset-0 z-40 lg:fixed flex flex-col bg-background px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] lg:px-[max(1.5rem,calc((100%-480px)/2))] lg:py-12" role="dialog" aria-label="Bienvenida a Finax">
-      <header className="flex min-h-11 items-center justify-between">
+    <div className="absolute inset-0 z-40 lg:fixed flex flex-col overflow-y-auto overflow-x-hidden bg-background px-[max(1.5rem,calc((100%-480px)/2))] pt-[max(0.75rem,env(safe-area-inset-top))] lg:py-12" role="dialog" aria-label="Bienvenida a Finax">
+      <header className="flex min-h-11 shrink-0 items-center justify-between">
         {step === 1 ? (
           <button type="button" onClick={() => setStep(0)} aria-label="Atrás" className="-ml-2 flex h-11 w-11 items-center justify-center rounded-full active:bg-muted">
             <ChevronLeft className="h-5 w-5 text-grafito" />
@@ -96,13 +96,13 @@ export function FirstRunWelcome({ overview }: { overview: Overview }) {
         </button>
       </header>
 
-      <div key={step} className="screen-fade flex flex-1 flex-col justify-center overflow-y-auto py-6">
+      <div key={step} className="screen-fade flex shrink-0 grow flex-col justify-center py-6 short:py-3">
         {step === 0 ? (
           <div className="text-center">
-            <span className="mx-auto flex h-24 w-24 items-center justify-center rounded-[28px] bg-card shadow-[0_12px_28px_-10px_rgba(14,166,118,0.45)]">
-              <img src="/logo-mark.png" alt="" aria-hidden="true" className="h-16 w-16 object-contain" />
+            <span className="mx-auto flex h-24 w-24 shrink-0 items-center justify-center rounded-[28px] bg-card short:h-16 short:w-16 short:rounded-[20px] shadow-[0_12px_28px_-10px_rgba(14,166,118,0.45)]">
+              <img src="/logo-mark.png" alt="" aria-hidden="true" className="h-16 w-16 object-contain short:h-10 short:w-10" />
             </span>
-            <h1 className="mt-8 text-[28px] font-extrabold leading-tight tracking-tight text-grafito text-balance">Bienvenido a Finax</h1>
+            <h1 className="mt-8 text-[28px] short:mt-4 font-extrabold leading-tight tracking-tight text-grafito text-balance">Bienvenido a Finax</h1>
             <p className="mx-auto mt-3 max-w-xs text-[15px] font-medium leading-relaxed text-muted-foreground text-pretty">
               Tu dinero, con sentido. Entiende en qué se va, ahorra para lo que importa y deja que <b className="text-grafito">AXIS</b> te diga el siguiente paso.
             </p>
@@ -128,7 +128,8 @@ export function FirstRunWelcome({ overview }: { overview: Overview }) {
         )}
       </div>
 
-      <div>
+      {/* Siempre a la vista; con el móvil girado va al final, para no comerse media pantalla. */}
+      <div className="sticky bottom-0 z-10 shrink-0 bg-background pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] short:static">
         <div className="mb-4 flex justify-center gap-1.5" aria-hidden="true">
           {[0, 1].map((i) => (
             <span key={i} className={cn('h-1.5 rounded-full transition-all duration-300', i === step ? 'w-5 bg-finax-dark' : 'w-1.5 bg-muted')} />

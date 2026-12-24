@@ -25,7 +25,7 @@ const KIND_LABELS: Record<ImportKind, string> = {
 }
 
 const selectClass =
-  'min-w-0 rounded-xl border border-border bg-background px-2.5 py-2 text-[12.5px] font-semibold text-grafito focus:border-finax focus:outline-none'
+  'min-w-0 rounded-xl border border-border bg-background px-2.5 py-2 text-[16px] font-semibold text-grafito focus:border-finax focus:outline-none'
 
 type Step = { name: 'pick'; error?: string } | { name: 'reading' } | { name: 'review'; drafts: ImportDraft[] } | { name: 'done'; movements: number; transfers: number }
 

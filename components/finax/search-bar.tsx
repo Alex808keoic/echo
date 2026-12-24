@@ -25,7 +25,7 @@ export function SearchBar({
           value={value}
           onChange={(e) => onChange?.(e.target.value)}
           placeholder={placeholder}
-          className="w-full bg-transparent text-[13px] font-medium text-grafito placeholder:text-muted-foreground focus:outline-none"
+          className="w-full bg-transparent text-[16px] font-medium text-grafito placeholder:text-muted-foreground focus:outline-none"
         />
       </label>
       {trailing}

@@ -16,7 +16,7 @@ export function Row({ title, description, onClick, tone = 'default', disabled }:
   const content = (
     <div className="min-w-0 flex-1">
       <p className={cn('text-[14px] font-bold', tone === 'danger' ? 'text-negative' : 'text-grafito')}>{title}</p>
-      <p className="text-[12px] font-medium text-muted-foreground text-pretty">{description}</p>
+      <p className="text-[12px] font-medium text-muted-foreground text-pretty wrap-anywhere">{description}</p>
     </div>
   )
   // Fila informativa: no es un control.

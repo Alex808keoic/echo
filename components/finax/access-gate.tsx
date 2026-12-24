@@ -98,13 +98,13 @@ export function AccessGate({ children }: { children: ReactNode }) {
   return <Paywall email={eco.account.status === 'signedIn' ? eco.account.email : null} productUrl={access.productUrl ?? FALLBACK_PRODUCT_URL} linked={linked} notice={notice} onSignOut={() => void eco.signOut()} />
 }
 
-/** El mismo marco que la app (PhoneFrame): a pantalla completa en el móvil, un móvil dibujado en la tablet. */
+/** El mismo marco que la app (PhoneFrame): a pantalla completa, con el contenido en una columna. */
 function Frame({ children }: { children: ReactNode }) {
   return (
     <main className="min-h-dvh w-full bg-background">
-      <div className="flex min-h-dvh items-center justify-center sm:p-4 lg:block lg:p-0">
-        <div className="relative mx-auto w-full sm:max-w-[400px] lg:max-w-none">
-          <div className="relative flex h-dvh flex-col overflow-hidden bg-background px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] sm:h-[calc(100dvh-2rem)] sm:min-h-[640px] sm:max-h-[860px] sm:rounded-[2.75rem] sm:border-[6px] sm:border-grafito/90 sm:shadow-[0_40px_80px_-30px_rgba(31,41,55,0.45)] lg:h-dvh lg:max-h-none lg:min-h-0 lg:rounded-none lg:border-0 lg:px-[max(1.5rem,calc((100%-480px)/2))] lg:py-12 lg:shadow-none">
+      <div className="w-full">
+        <div className="relative w-full">
+          <div className="relative flex h-dvh flex-col overflow-y-auto overflow-x-hidden bg-background px-[max(1.5rem,calc((100%-480px)/2))] pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] lg:py-12">
             {children}
           </div>
         </div>
@@ -126,20 +126,20 @@ function Waiting({ text }: { text: string }) {
 function Screen({ title, text, children, foot }: { title: string; text: string; children: ReactNode; foot?: ReactNode }) {
   return (
     <Frame>
-      <header className="flex min-h-11 items-center">
+      <header className="flex min-h-11 shrink-0 items-center">
         <span className="flex items-center gap-1.5">
           <img src="/logo-mark.png" alt="" aria-hidden="true" className="h-6 w-6 object-contain" />
           <span className="text-xl font-extrabold tracking-tight text-grafito">finax</span>
         </span>
       </header>
-      <div className="screen-fade flex flex-1 flex-col justify-center overflow-y-auto py-6 text-center">
-        <span className="mx-auto flex h-24 w-24 items-center justify-center rounded-[28px] bg-card shadow-[0_12px_28px_-10px_rgba(14,166,118,0.45)]">
-          <img src="/logo-mark.png" alt="" aria-hidden="true" className="h-16 w-16 object-contain" />
+      <div className="screen-fade flex shrink-0 grow flex-col justify-center py-6 text-center short:py-3">
+        <span className="mx-auto flex h-24 w-24 shrink-0 items-center justify-center rounded-[28px] bg-card short:h-16 short:w-16 short:rounded-[20px] shadow-[0_12px_28px_-10px_rgba(14,166,118,0.45)]">
+          <img src="/logo-mark.png" alt="" aria-hidden="true" className="h-16 w-16 object-contain short:h-10 short:w-10" />
         </span>
-        <h1 className="mt-8 text-[28px] font-extrabold leading-tight tracking-tight text-grafito text-balance">{title}</h1>
+        <h1 className="mt-8 text-[28px] short:mt-4 font-extrabold leading-tight tracking-tight text-grafito text-balance">{title}</h1>
         <p className="mx-auto mt-3 max-w-xs text-[15px] font-medium leading-relaxed text-muted-foreground text-pretty">{text}</p>
       </div>
-      <div className="grid gap-2">
+      <div className="grid shrink-0 gap-2">
         {children}
         {foot}
         <LegalLinks />

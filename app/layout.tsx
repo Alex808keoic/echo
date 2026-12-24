@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Plus_Jakarta_Sans } from 'next/font/google'
 import './globals.css'
 import './desk.css'
+import './mobile.css'
 import { ServiceWorkerRegister } from '@/components/finax/sw-register'
 
 const jakarta = Plus_Jakarta_Sans({
@@ -30,6 +31,8 @@ export const viewport: Viewport = {
   themeColor: '#f4f6f4',
   width: 'device-width',
   initialScale: 1,
+  // La app llega hasta el borde y ella misma aparta el contenido del notch y de la barra de gestos (mobile.css).
+  viewportFit: 'cover',
 }
 
 export default function RootLayout({

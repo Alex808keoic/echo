@@ -160,24 +160,24 @@ function WealthView({ overview, range, onRange, onNavigate }: ViewProps) {
         </div>
 
         <div className="mt-5 grid grid-cols-2 gap-3">
-          <div className="rounded-2xl bg-finax-soft p-3.5">
+          <div className="rounded-2xl bg-finax-soft p-3.5 max-[360px]:p-3">
             <div className="flex items-center gap-1.5 text-[12px] font-medium text-finax-dark">
               <ArrowUp className="h-3.5 w-3.5" />
               Ingresos
             </div>
-            <p className="mt-1.5 text-[18px] font-bold text-grafito tabular-nums">
+            <p className="mt-1.5 text-[18px] font-bold text-grafito tabular-nums max-[360px]:text-[16px]">
               {formatCents(month.incomeCents)}
             </p>
             <p className="text-[11px] font-medium text-muted-foreground">este mes</p>
             {changeBadge(month.incomeCents, previousMonth.incomeCents, true)}
           </div>
 
-          <div className="rounded-2xl bg-negative-soft p-3.5">
+          <div className="rounded-2xl bg-negative-soft p-3.5 max-[360px]:p-3">
             <div className="flex items-center gap-1.5 text-[12px] font-medium text-negative">
               <ArrowDown className="h-3.5 w-3.5" />
               Gastos
             </div>
-            <p className="mt-1.5 text-[18px] font-bold text-grafito tabular-nums">
+            <p className="mt-1.5 text-[18px] font-bold text-grafito tabular-nums max-[360px]:text-[16px]">
               {formatCents(month.expenseCents)}
             </p>
             <p className="text-[11px] font-medium text-muted-foreground">este mes</p>
@@ -189,7 +189,7 @@ function WealthView({ overview, range, onRange, onNavigate }: ViewProps) {
 
       {overview.movements.length > 0 && (
         <FinancialCard>
-          <div className="mb-4 flex items-center justify-between">
+          <div className="mb-4 flex items-center justify-between gap-2 max-[350px]:flex-col max-[350px]:items-start">
             <div>
               <h2 className="text-[16px] font-bold tracking-tight text-grafito">Evolución del patrimonio</h2>
               {delta && (
@@ -310,9 +310,9 @@ function WealthView({ overview, range, onRange, onNavigate }: ViewProps) {
           <button
             type="button"
             onClick={() => onNavigate('objetivos')}
-            className="flex w-full items-center gap-3.5 py-4 text-left"
+            className="flex w-full items-center gap-3.5 py-4 text-left max-[375px]:gap-3"
           >
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-finax-soft text-finax">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-finax-soft text-finax">
               <TargetIcon className="h-[22px] w-[22px]" />
             </span>
             <div className="min-w-0 flex-1">
@@ -323,17 +323,17 @@ function WealthView({ overview, range, onRange, onNavigate }: ViewProps) {
                   : `${allocation.activeCount} activo${allocation.activeCount === 1 ? '' : 's'} · ${formatPct(allocation.activePct)}`}
               </p>
             </div>
-            <span className="text-[15px] font-bold text-grafito tabular-nums">
+            <span className="shrink-0 text-[15px] font-bold text-grafito tabular-nums">
               {formatCents(destined)}
             </span>
-            <ChevronRight className="h-4 w-4 text-muted-foreground/60" />
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60 max-[375px]:hidden" />
           </button>
           <button
             type="button"
             onClick={() => onNavigate('inversiones')}
-            className="flex w-full items-center gap-3.5 py-4 text-left"
+            className="flex w-full items-center gap-3.5 py-4 text-left max-[375px]:gap-3"
           >
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-finax-soft text-finax">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-finax-soft text-finax">
               <TrendUpIcon className="h-[22px] w-[22px]" />
             </span>
             <div className="min-w-0 flex-1">
@@ -344,11 +344,11 @@ function WealthView({ overview, range, onRange, onNavigate }: ViewProps) {
                   : `${overview.positions.length} posici${overview.positions.length === 1 ? 'ón' : 'ones'} · manual`}
               </p>
             </div>
-            <span className="text-[15px] font-bold text-grafito tabular-nums">{formatCents(investedCents)}</span>
-            <ChevronRight className="h-4 w-4 text-muted-foreground/60" />
+            <span className="shrink-0 text-[15px] font-bold text-grafito tabular-nums">{formatCents(investedCents)}</span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60 max-[375px]:hidden" />
           </button>
-          <button type="button" onClick={() => onNavigate('deudas')} className="flex w-full items-center gap-3.5 py-4 text-left">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-negative-soft text-negative">
+          <button type="button" onClick={() => onNavigate('deudas')} className="flex w-full items-center gap-3.5 py-4 text-left max-[375px]:gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-negative-soft text-negative">
               <ArrowDown className="h-[22px] w-[22px]" />
             </span>
             <div className="min-w-0 flex-1">
@@ -357,8 +357,8 @@ function WealthView({ overview, range, onRange, onNavigate }: ViewProps) {
                 {owedCents > 0 ? `Tu patrimonio menos deudas: ${formatCents(patrimonioCents - owedCents)}` : 'Préstamos, tarjetas, financiaciones'}
               </p>
             </div>
-            <span className="text-[15px] font-bold text-grafito tabular-nums">{formatCents(owedCents)}</span>
-            <ChevronRight className="h-4 w-4 text-muted-foreground/60" />
+            <span className="shrink-0 text-[15px] font-bold text-grafito tabular-nums">{formatCents(owedCents)}</span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60 max-[375px]:hidden" />
           </button>
           <button
             type="button"
@@ -368,9 +368,9 @@ function WealthView({ overview, range, onRange, onNavigate }: ViewProps) {
                 <InitialBalanceForm currentCents={overview.config?.initialBalanceCents} onDone={close} />,
               )
             }
-            className="flex w-full items-center gap-3.5 py-4 text-left"
+            className="flex w-full items-center gap-3.5 py-4 text-left max-[375px]:gap-3"
           >
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-muted text-grafito">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-muted text-grafito">
               <MoneyIcon className="h-[22px] w-[22px]" />
             </span>
             <div className="min-w-0 flex-1">
@@ -379,10 +379,10 @@ function WealthView({ overview, range, onRange, onNavigate }: ViewProps) {
                 {overview.config ? 'Punto de partida' : 'Sin configurar'}
               </p>
             </div>
-            <span className="text-[15px] font-bold text-grafito tabular-nums">
+            <span className="shrink-0 text-[15px] font-bold text-grafito tabular-nums">
               {formatCents(overview.initialBalanceCents)}
             </span>
-            <ChevronRight className="h-4 w-4 text-muted-foreground/60" />
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60 max-[375px]:hidden" />
           </button>
         </FinancialCard>
       </section>
@@ -454,7 +454,7 @@ function FlowView({ overview, type, range, onRange, onNavigate }: ViewProps & { 
             No hay {noun.toLowerCase()} registrados {monthPhrase}.
           </p>
         ) : (
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 max-[359px]:flex-col max-[359px]:gap-5">
             <DonutChart
               // key = mes: al tocar otra barra, el donut se vuelve a dibujar con ese mes.
               key={periodKey}
@@ -462,14 +462,14 @@ function FlowView({ overview, type, range, onRange, onNavigate }: ViewProps & { 
               size={120}
               thickness={14}
             >
-              <span className="text-[15px] font-extrabold text-grafito tabular-nums">
+              <span className="whitespace-nowrap text-[15px] font-extrabold tracking-tight text-grafito tabular-nums">
                 {formatCents(monthTotal)}
               </span>
               <span className="text-[11px] font-medium leading-tight text-muted-foreground">
                 {noun} {donutCaption}
               </span>
             </DonutChart>
-            <ul className="min-w-0 flex-1 space-y-2.5">
+            <ul className="min-w-0 flex-1 space-y-2.5 max-[359px]:w-full">
               {slices.map((c) => (
                 <li key={c.key}>
                   {c.key === REST_KEY ? (

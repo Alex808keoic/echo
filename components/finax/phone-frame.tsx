@@ -21,11 +21,10 @@ interface PhoneFrameProps {
 export type ScreenEnter = 'forward' | 'back' | 'fade'
 
 /**
- * Maqueta de dispositivo: marco redondeado, área de contenido con scroll
- * oculto y navegación inferior fija. A pantalla completa en móvil.
+ * El armazón de la app: área de contenido con scroll oculto y navegación inferior fija. Ocupa siempre
+ * la pantalla entera (móvil pequeño, grande, girado, plegable o tableta), con el contenido en una columna.
  *
- * En el ordenador (desde 1024 px) deja de ser un móvil dibujado: ocupa la ventana junto a la
- * barra lateral (components/desk), que lleva las pestañas y la acción principal.
+ * En el ordenador (desde 1024 px), la barra lateral (components/desk) lleva las pestañas y la acción principal.
  */
 export function PhoneFrame({
   children,
@@ -37,20 +36,22 @@ export function PhoneFrame({
   enter,
 }: PhoneFrameProps) {
   return (
-    <div className="relative mx-auto w-full sm:max-w-[400px] lg:max-w-none">
+    <div className="relative w-full">
       <div
-        className="relative flex h-dvh flex-col overflow-hidden bg-background sm:h-[calc(100dvh-2rem)] sm:min-h-[640px] sm:max-h-[860px] sm:rounded-[2.75rem] sm:border-[6px] sm:border-grafito/90 sm:shadow-[0_40px_80px_-30px_rgba(31,41,55,0.45)] lg:h-dvh lg:max-h-none lg:min-h-0 lg:rounded-none lg:border-0 lg:shadow-none"
+        className="relative flex h-dvh flex-col overflow-hidden bg-background pt-[env(safe-area-inset-top)]"
       >
         {banner}
         <div
           key={contentKey}
-          className={`finax-screen no-scrollbar flex-1 overflow-y-auto overflow-x-hidden sm:pt-4 lg:pb-10 lg:pt-6 ${enter ? `screen-${enter}` : ''}`}
+          className={`finax-screen safe-x no-scrollbar flex-1 overflow-y-auto overflow-x-hidden lg:pb-10 lg:pt-6 ${enter ? `screen-${enter}` : ''}`}
         >
           {children}
         </div>
         {floatingAction && (
-          <div className="finax-fab pointer-events-none absolute inset-x-0 bottom-[92px] z-10 flex justify-end px-5 lg:hidden">
-            <div className="pointer-events-auto">{floatingAction}</div>
+          <div className="finax-fab safe-x pointer-events-none absolute inset-x-0 bottom-[calc(80px+max(0.75rem,env(safe-area-inset-bottom)))] z-10 short:bottom-[calc(56px+max(0.375rem,env(safe-area-inset-bottom)))] lg:hidden">
+            <div className="mx-auto flex max-w-[640px] justify-end px-5">
+              <div className="pointer-events-auto">{floatingAction}</div>
+            </div>
           </div>
         )}
         <div className="lg:hidden">{nav}</div>

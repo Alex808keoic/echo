@@ -1,0 +1,25 @@
+/*
+ * Móvil: lo que hace que las cuatro apps se vean y se toquen igual de bien en cualquier teléfono. Mismo archivo en
+ * AXIS, Axthletics, Finax y Mentax: si cambia, se copia a las cuatro.
+ *
+ * La app ocupa siempre la pantalla entera (móvil pequeño, grande, girado, plegable o tableta), con el contenido en una
+ * columna cómoda de leer; desde 1024 px manda desk.css.
+ */
+html {
+  /* Al girar el iPhone, Safari agranda el texto por su cuenta. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Sin la espera del doble toque, y sin que al mantener pulsado se seleccione el texto de un botón. */
+a, button, summary, label, select, [role='button'] { touch-action: manipulation; }
+button, summary, [role='button'] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* Con el móvil girado, el notch queda a un lado: el contenido se aparta y el fondo llega hasta el borde. */
+@media (max-width: 1023px) {
+  .safe-x {
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+}

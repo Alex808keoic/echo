@@ -479,7 +479,7 @@ export function AxisConversation({ status, online, messages, memories, onSend, o
           disabled={status === 'preparing'}
           placeholder="Escribe a AXIS…"
           aria-label="Mensaje para AXIS"
-          className="max-h-32 min-h-[46px] w-full resize-none rounded-2xl border border-border bg-card px-4 py-3 text-[14px] font-semibold text-grafito placeholder:font-medium placeholder:text-muted-foreground/70 focus:border-axis-violet focus:outline-none disabled:opacity-60"
+          className="max-h-32 min-h-[46px] w-full resize-none rounded-2xl border border-border bg-card px-4 py-3 text-[16px] font-semibold text-grafito placeholder:font-medium placeholder:text-muted-foreground/70 focus:border-axis-violet focus:outline-none disabled:opacity-60"
         />
         <button
           type="submit"

@@ -142,7 +142,7 @@ function App() {
         onSelect={navigate}
         account={{ icon: <SettingsIcon className="h-[18px] w-[18px]" />, label: 'Ajustes', active: screen === 'ajustes', onClick: () => navigate('ajustes') }}
       />
-      <div className="desk-main flex min-h-dvh items-center justify-center sm:p-4 lg:block lg:p-0">
+      <div className="desk-main">
         <PhoneFrame
           nav={<BottomNavigation active={origin} onChange={navigate} />}
           banner={<OfflineBadge />}
@@ -171,7 +171,7 @@ function App() {
             En el ordenador, lo que está en la barra lateral se reparte a lo ancho; el resto, en una columna cómoda de leer.
             Lleva `screen-stagger`: los bloques de cada pantalla (hijos de su raíz) aparecen escalonados.
           */}
-          <div className={`screen-stagger ${isDeskKey(screen) ? 'lg:mx-auto lg:max-w-[1240px] 2xl:max-w-[1400px] lg:px-3 xl:px-5' : 'lg:mx-auto lg:max-w-[720px]'}`}>
+          <div className={`screen-stagger mx-auto max-w-[640px] ${isDeskKey(screen) ? 'lg:max-w-[1240px] 2xl:max-w-[1400px] lg:px-3 xl:px-5' : 'lg:max-w-[720px]'}`}>
           {screen === 'inicio' && <HomeScreen overview={overview} onNavigate={navigate} onBack={back} />}
           {screen === 'dinero' && <MoneyScreen overview={overview} onNavigate={navigate} onBack={back} />}
           {screen === 'movimientos' && <TransactionsScreen overview={overview} onNavigate={navigate} onBack={back} />}
