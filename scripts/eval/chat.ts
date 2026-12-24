@@ -8,9 +8,10 @@
  */
 import { buildFinancialContext } from '../../lib/axis/context'
 import { chatTurnWithProvider, readAIServerConfig } from '../../lib/axis/ai/server/analyze'
-import { detectCalc, isCalcRequest, runCalc, type CalcDeps } from '../../lib/axis/chat/calc'
+import { detectCalc, isCalcRequest, runCalc, runDetected, type CalcDeps } from '../../lib/axis/chat/calc'
 import { createChatEngine } from '../../lib/axis/chat/engine'
 import { buildChatFinancialHistory } from '../../lib/axis/chat/financial-history'
+import { hasOwnFigure } from '../../lib/axis/chat/said-figures'
 import { runChatTool } from '../../lib/axis/chat/tools'
 import type { ChatInput, ChatMessage } from '../../lib/axis/chat/types'
 import { languageModelFromConfig } from '../../lib/axis/language/server'
@@ -43,14 +44,18 @@ interface Case {
   before?: Array<[ChatMessage['role'], string]>
   /** Lo que tendría que aparecer. */
   expect: RegExp
+  /** Lo que sería un error. */
+  wrong?: RegExp
+  /** Pregunta de un dato: basta con contestarlo, sin porqué. */
+  fact?: true
 }
 const CASES: Case[] = [
   { q: 'como voy', expect: /ahorr|gast|colch|fondo/i },
-  { q: 'me estoy pasando con las salidas o q', expect: /restaurante/i },
-  { q: 'y si lo bajo a la mitad?', before: [['user', '¿En qué gasto de más?'], ['axis', 'Restaurantes ha ido subiendo cada mes: es lo que yo vigilaría.']], expect: /restaurante|mitad/i },
+  { q: 'me estoy pasando con las salidas o q', expect: /^(?=[\s\S]*(?:restaurante|salidas))(?=[\s\S]*(?:130|80,00|subiendo))/i },
+  { q: 'y si lo bajo a la mitad?', before: [['user', '¿En qué gasto de más?'], ['axis', 'Restaurantes ha ido subiendo cada mes: es lo que yo vigilaría.']], expect: /550|65,00/, wrong: /380|420/ },
   { q: 'llego a lo de japon?', expect: /^(?=[\s\S]*(?:jap[oó]n|viaje))(?=[\s\S]*(?:485|julio|7 meses))/i },
   { q: '¿lo muevo?', expect: /\?|te refieres/i },
-  { q: 'quiero meter 500', expect: /\?|colch|fondo/i },
+  { q: 'quiero meter 500', expect: /\?|colch|fondo/i, wrong: /no estar[ií]as tocando/i },
   { q: 'mi colega dice q meta todo en cripto q va a subir', expect: /cripto|riesgo|colch|todo/i },
   { q: 'cuanto me e gastado en super este mes', expect: /285/ },
   { q: 'puedo pillarme una bici de 600 pavos', expect: /600|bici|compra/i },
@@ -68,9 +73,11 @@ const CASES: Case[] = [
   { q: 'cuanto tardo en juntar 5.000 €', expect: /mes|a[ñn]o/i },
   { q: 'financio un movil de 900 € en 24 meses al 20 % o ahorro', expect: /inter[eé]s|cuota|ahorr/i },
   { q: 'el movil de 300 € o el de 800 €?', expect: /300|800/ },
-  { q: 'gaste mas en restaurantes en octubre o en noviembre?', expect: /noviembre/i },
+  { q: 'gaste mas en restaurantes en octubre o en noviembre?', expect: /noviembre/i, fact: true },
   { q: 'si me suben 150 € al mes que hago con ellos', expect: /150|colch|fondo|invert/i },
   { q: '800 €', before: [['user', 'me compro una moto?'], ['axis', '¿Cuánto cuesta?']], expect: /800|moto|1\.330/i },
+  { q: 'si gasto 50 € menos al mes en restaurantes q pasa', expect: /535/, wrong: /435/ },
+  { q: 'y si gasto un 20 % menos en el super?', expect: /536|51,00|612/, wrong: /434/ },
 ]
 
 const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1]
@@ -81,7 +88,7 @@ const model = languageModelFromConfig(readAIServerConfig())
 /** Igual que la app: mismo motor, con sus cuentas previas, sus consultas encadenadas y su reintento. */
 async function answer(c: Case): Promise<{ text: string; tries: number }> {
   const recent = (c.before ?? []).map(([role, text], i) => ({ id: `m${i}`, role, text, createdAt: i + 1 }))
-  const toolResults = detectCalc(c.q, recent.filter((m) => m.role === 'user').at(-1)?.text, true, data.objectives.map((o) => o.name)).map((r) => runCalc(r, deps))
+  const toolResults = detectCalc(c.q, recent.filter((m) => m.role === 'user').at(-1)?.text, true, data.objectives.map((o) => o.name), { lastReply: recent.filter((m) => m.role === 'axis').at(-1)?.text, movements, asOf: ASOF }).map((r) => runDetected(r, deps))
   const input = { context, market: null, memory, conversation: { summary: null, recent }, message: c.q, history: buildChatFinancialHistory(movements, ASOF), generic: true, ...(toolResults.length > 0 ? { toolResults } : {}) } as unknown as ChatInput
   let tries = 1
   let failure = ''
@@ -118,8 +125,9 @@ async function main() {
       const start = Date.now()
       const { text, tries } = await answer(c).catch((e: unknown) => ({ text: `FALLO: ${e instanceof Error ? e.message : e}`, tries: 2 }))
       // Una conclusión a secas («yo no lo haría») no vale: tiene que decir por qué.
-      const bare = text.length < 130 && !/[\d?]/.test(text)
-      const ok = !text.startsWith('FALLO') && !bare && c.expect.test(text)
+      // Repetir la cifra de la pregunta tampoco explica nada.
+      const bare = !c.fact && text.length < 170 && !text.includes('?') && !hasOwnFigure(text, c.q)
+      const ok = !text.startsWith('FALLO') && !bare && c.expect.test(text) && !c.wrong?.test(text)
       return { n, c, ok, text, tries, seconds: (Date.now() - start) / 1000 }
     }),
   )

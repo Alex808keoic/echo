@@ -27,9 +27,11 @@ import { simulate, type Scenario } from '../plan/simulate'
 import { netOfTax, whoPaysTax } from '../plan/tax'
 import { freeCents, roomText, spendingRoom, upcomingAdvice, upcomingExpenses } from '../plan/upcoming'
 import type { AxisDecision, AxisMemory } from '../types'
-import { withUnits } from './said-figures'
+import type { Movement } from '../../types'
+import { hasOwnFigure, withUnits } from './said-figures'
 import { looksLikeSecret } from './secrets'
-import { CALC_TOOLS, sameRequest, TOOL_LIMITS, type CalcCase, type CalcVerdict, type ChatToolRequest, type ChatToolResult } from './tools'
+import { categoryIn, categorySpend } from './spending'
+import { CALC_TOOLS, runChatTool, sameRequest, TOOL_LIMITS, type CalcCase, type CalcVerdict, type ChatToolRequest, type ChatToolResult } from './tools'
 
 export interface CalcDeps {
   snapshot: FinancialSnapshot
@@ -89,6 +91,17 @@ function goalIn(text: string, names: readonly string[]): string | null {
     .sort((a, b) => b.hits - a.hits)
   return scored.length === 1 || (scored.length > 1 && scored[0].hits > scored[1].hits) ? scored[0].name : null
 }
+
+/** «¿Y si lo bajo a la mitad?», «si gasto 50 € menos en restaurantes»: recortar algo que ya gasta, no un gasto nuevo. */
+const LESS = /(?<!\p{L})(?:baj(?:o|a|ar\p{L}*|ase|ara)|reduc\p{L}*|reduzc\p{L}*|recort\p{L}*|gast\p{L}* (?:\p{L}+ )?(?:la mitad|menos)|menos|mitad)(?!\p{L})/u
+/** «Más o menos», «al menos»: no recortan nada. */
+const NOT_LESS = /(?<!\p{L})(?:mas o menos|(?:al|por lo|ni mucho|a|echo de) menos|menos mal)(?!\p{L})/gu
+/** Habla de lo que se acaba de decir: «lo», «eso», «ese gasto», o «gasto» sin decir en qué. */
+const SAME_THING = /(?<!\p{L})(?:l[oa]s? (?:baj|redu|recort)\p{L}*|eso|ese|esos|gast\p{L}*|(?:bajar|reducir|recortar)l[oa]s?)(?!\p{L})/u
+/** «Bajarlo a 100 €»: el importe es lo que quedaría, no lo que se quita. */
+const DOWN_TO = /(?:(?<!\p{L})(?:a|hasta|a unos|menos de)\s*)$/u
+/** «¿Me estoy pasando con las salidas?» */
+const OVERSPENDING = /(?<!\p{L})(?:me (?:estoy |he |voy a |e )?pas(?:ando|ado|o|e)|demasiado|(?:gast\p{L}*|gastando) (?:mucho|de mas)|mucho en)(?!\p{L})/u
 
 /** Dejar de pagar algo que ya paga. */
 const CANCEL = /(?<!\p{L})(?:quit\p{L}*|cancel\p{L}*|doy de baja|dar de baja|darme de baja|me borro|borrarme|dejo de pagar)(?!\p{L})/u
@@ -161,13 +174,45 @@ function namedProducts(text: string): Product[] {
   return out
 }
 
+/** Lo que hace falta para entender «¿y si lo bajo a la mitad?»: de qué se hablaba y cuánto gastas en eso. */
+export interface DetectHints {
+  lastReply?: string
+  movements?: readonly Movement[]
+  asOf?: string
+}
+
+/** Cuánto quiere recortar al mes y en qué; `null` si no queda claro. */
+function cutOf(message: string, said: Said[], previousUserMessage: string | undefined, { lastReply, movements, asOf }: DetectHints): ChatToolRequest | null {
+  const text = fold(message).replace(NOT_LESS, ' ')
+  if (!LESS.test(text) || INVEST.test(text) || NO_ESTIMATE.test(text) || LOAN.test(text) || EARN.test(text) || /(?<!\p{L})compr\p{L}*/u.test(text)) return null
+  const category = categoryIn(message) ?? (SAME_THING.test(text) ? (categoryIn(previousUserMessage ?? '') ?? categoryIn(lastReply ?? '')) : null)
+  const normal = category && movements && asOf ? categorySpend(movements, category, asOf.slice(0, 7)).averageCents : null
+  const percent = /(?<![\d.,])(\d{1,2})\s?%/.exec(text)
+  let cents: number | null = null
+  if (said.length === 1) cents = DOWN_TO.test(said[0].before) ? (normal !== null ? normal - said[0].cents : null) : said[0].cents
+  else if (said.length === 0 && normal !== null) cents = /(?<!\p{L})mitad(?!\p{L})/u.test(text) ? normal / 2 : percent ? (normal * Number(percent[1])) / 100 : null
+  if (cents === null || cents < 100 || (normal !== null && cents > normal)) return null
+  // Sin categoría solo vale si lo pregunta: «si gasto 50 € menos al mes…».
+  if (!category && !/[?¿]|(?<!\p{L})si(?!\p{L})/u.test(text)) return null
+  return calc('gastar_menos', Math.round(cents), category ? { categoria: category } : {})
+}
+
+/** Dos cosas con su precio, sin decir «comprar»: «¿el móvil de 300 € o el de 800 €?». */
+const EITHER = /(?<!\p{L})de (?:unos )?\d[\d.,]*\s?(?:€|euros?)?,? o (?:mejor )?(?:(?:el|la|los|las|un|una|uno|otro|otra)(?: \p{L}+){0,2} )?de (?:unos )?\d/u
+
 /** La cuenta (o dos, si dudas entre dos precios) que pide el mensaje; vacío si no está claro. */
-export function detectCalc(message: string, previousUserMessage?: string, generic = false, goals: readonly string[] = []): ChatToolRequest[] {
+export function detectCalc(message: string, previousUserMessage?: string, generic = false, goals: readonly string[] = [], hints: DetectHints = {}): ChatToolRequest[] {
   const products = generic ? [] : namedProducts(message)
   if (products.length >= 2) return [{ herramienta: 'comparar_productos', texto: products.slice(0, 3).map(shortName).join('; ').slice(0, TOOL_LIMITS.MAX_PRODUCTS_CHARS) }]
-  if (products.length > 0 || ALREADY.test(message)) return []
   const said = amountsOf(message)
   const text = fold(message)
+  if (said.length === 0 && hints.asOf && OVERSPENDING.test(text)) {
+    const category = categoryIn(message)
+    if (category) return [{ herramienta: 'gasto_por_categoria', mes: hints.asOf.slice(0, 7), categoria: category }]
+  }
+  if (products.length > 0 || ALREADY.test(message)) return []
+  const cut = cutOf(message, said, previousUserMessage, hints)
+  if (cut) return [cut]
   const months = monthsOf(message)
   if (said.length === 0 && COMING.test(text)) return [{ herramienta: 'lo_que_viene' }]
   if (said.length === 0 && GOAL_ASK.test(text)) {
@@ -187,6 +232,8 @@ export function detectCalc(message: string, previousUserMessage?: string, generi
     const request = caseOf(s, text, months, message)
     if (request && !out.some((o) => sameRequest(o, request))) out.push(request)
   }
+  if (out.length === 0 && said.length === 2 && EITHER.test(fold(withUnits(message))) && !INVEST.test(text) && !NO_ESTIMATE.test(text) && !LOAN.test(text) && !said.some((s) => s.monthly || NOT_PRICE.test(s.before)))
+    return said.map((s) => calc('compra', s.cents))
   // Más de dos importes es un reparto o una lista, no una duda entre dos cosas.
   return out.length <= 2 ? out : []
 }
@@ -270,14 +317,17 @@ function planLine({ plan, decision }: Base): string {
 
 const monthlySavings = (plan: AllocationPlan) => Math.max(0, plan.monthly?.savingsCents ?? 0)
 
+/** A tu colchón aún le falta: lo que ahorres estos meses iba a ser para él. */
+const cushionGrowing = ({ plan, decision }: Base) => decision.context.wealth.liquidCents < (plan.cushion?.targetCents ?? 0)
+
 function waitFor(base: Base, cents: number): Record<string, string> {
   const free = freeOf(base)
   const missing = cents - free
   const savings = monthlySavings(base.plan)
-  if (missing <= 0) return { sin_tocar_colchon_ni_objetivos: `Te llega: tienes ${eur(free)} libres, que no son colchón ni están apartados para un objetivo.` }
+  if (missing <= 0) return { dinero_libre: `Te llega: tienes ${eur(free)} libres, que no son colchón ni están apartados para un objetivo.` }
   return {
-    sin_tocar_colchon_ni_objetivos: `Tienes ${eur(free)} libres, que no son colchón ni están apartados para un objetivo: te faltan ${eur(missing)}.`,
-    ...(savings > 0 ? { esperando: `Los juntarías en ${durationText(Math.ceil(missing / savings))}, ahorrando ${eur(savings)} al mes como ahora.` } : { esperando: 'Ahora no ahorras nada al mes, así que esperar no bastaría: antes hay que gastar menos.' }),
+    dinero_libre: free > 0 ? `Tienes ${eur(free)} libres, que no son colchón ni están apartados para un objetivo: te faltan ${eur(missing)}.` : 'No tienes dinero libre: todo lo que tienes es colchón o está apartado para tus objetivos.',
+    ...(savings > 0 ? { esperando: `Los juntarías en ${durationText(Math.ceil(missing / savings))}, ahorrando ${eur(savings)} al mes como ahora${cushionGrowing(base) ? ', pero mientras tanto tu colchón no crecería' : ''}.` } : { esperando: 'Ahora no ahorras nada al mes, así que esperar no bastaría: antes hay que gastar menos.' }),
   }
 }
 
@@ -302,13 +352,50 @@ function savingsShare(cents: number, savings: number): string {
 
 /** Si no llega con lo libre, saldría del colchón o de un objetivo: no es un «sí» a secas, y se dice de dónde. */
 function fromWhere(base: Base, cents: number, r: ReturnType<typeof runScenario>): ReturnType<typeof runScenario> {
-  const { liquidCents } = base.decision.context.wealth
-  if (cents <= freeOf(base) || cents > liquidCents) return r
-  const cushion = liquidCents - cents < (base.plan.cushion?.targetCents ?? 0)
+  const from = takenFrom(base, cents)
+  if (from === null) return r
   return {
     ...r,
     ...(r.te_lo_puedes_permitir === VERDICT.ok ? { te_lo_puedes_permitir: VERDICT.careful } : {}),
-    por_que: [cushion ? 'Ojo: tendrías que tirar de tu colchón, y es para imprevistos.' : 'Ojo: saldría de lo que tienes apartado para tus objetivos, y llegarías más tarde.', ...r.por_que],
+    por_que: [`Ojo: ${from}`, ...r.por_que],
+  }
+}
+
+/** De dónde saldría un importe que no está libre. */
+function takenFrom(base: Base, cents: number): string | null {
+  const { liquidCents } = base.decision.context.wealth
+  if (cents <= freeOf(base) || cents > liquidCents) return null
+  return liquidCents - cents < (base.plan.cushion?.targetCents ?? 0) ? 'tendrías que tirar de tu colchón, y es para imprevistos.' : 'saldría de lo que tienes apartado para tus objetivos, y llegarías más tarde.'
+}
+
+/** Lo que cambia si cada mes te queda más: tu ahorro y cuándo llegarías a tus objetivos. */
+function moreEachMonth(base: Base, deps: CalcDeps, scenario: Scenario): Record<string, unknown> {
+  const r = simulate({ snapshot: deps.snapshot, ...(deps.memory ? { memory: deps.memory } : {}), asOf: deps.asOf, inflation: deps.inflation, equityReturn: deps.equityReturn, scenario })
+  if (r.status !== 'ok') return { aviso: 'Hacen falta dos meses completos de movimientos para saber cuánto ahorras.' }
+  const before = r.before.savingsCents ?? 0
+  const after = r.after.savingsCents ?? 0
+  const monthsTo = (cents: number, savings: number) => Math.ceil(cents / savings)
+  const goals = base.decision.context.objectives
+    .filter((o) => !o.completed && o.remainingCents > 0 && before > 0 && after > 0)
+    .map((o) => ({ name: o.name.slice(0, TOOL_LIMITS.MAX_LABEL_CHARS), was: monthsTo((o.aheadRemainingCents ?? 0) + o.remainingCents, before), now: monthsTo((o.aheadRemainingCents ?? 0) + o.remainingCents, after) }))
+    .filter((o) => o.now < o.was)
+  return {
+    ahorro: after <= 0 ? 'Aun así, no te quedaría ahorro al mes: gastas más de lo que ingresas.' : before <= 0 ? `Pasarías de no ahorrar nada a ahorrar ${eur(after)} al mes.` : `Tu ahorro subiría de ${eur(before)} a ${eur(after)} al mes.`,
+    ...(goals.length > 0 ? { objetivos: goals.slice(0, 3).map((o) => `«${o.name}» lo tendrías en ${durationText(o.now)}, en vez de ${durationText(o.was)}.`) } : {}),
+  }
+}
+
+function spendLess(request: ChatToolRequest, cents: number, base: Base, deps: CalcDeps): Record<string, unknown> {
+  const spend = request.categoria ? categorySpend(deps.snapshot.movements, request.categoria, deps.asOf.slice(0, 7)) : null
+  const normal = spend?.averageCents ?? null
+  // No se puede recortar más de lo que se gasta.
+  const cut = normal !== null && normal > 0 ? Math.min(cents, normal) : cents
+  return {
+    cuenta: `Gastar ${eur(cut)} menos al mes${request.categoria ? ` en ${request.categoria}` : ''}`,
+    ...(normal !== null && normal > 0 ? { gasto_normal: `Lo normal son ${eur(normal)} al mes en ${request.categoria} (media de los últimos ${spend!.previous.length} meses) y este mes llevas ${eur(spend!.cents)}: te quedarías en ${eur(normal - cut)} al mes.` } : {}),
+    ...moreEachMonth(base, deps, { kind: 'expense', monthlyCents: -cut }),
+    al_ano: eur(cut * 12),
+    tu_plan: planLine(base),
   }
 }
 
@@ -334,12 +421,14 @@ function simulateCase(request: ChatToolRequest, deps: CalcDeps): Record<string, 
         al_ano: eur(cents * 12),
         si_en_vez_de_gastarlo_lo_inviertes: invested(base, deps, { lumpCents: 0, monthlyCents: cents }, DEFAULT_INVEST_MONTHS),
       }
+    case 'gastar_menos':
+      return spendLess(request, cents, base, deps)
     case 'ingreso_mensual':
-      return { cuenta: `Ingresar ${eur(cents)} más al mes`, ...runScenario(base, deps, { kind: 'income', monthlyDeltaCents: cents }), al_ano: eur(cents * 12), tu_plan: planLine(base) }
+      return { cuenta: `Ingresar ${eur(cents)} más al mes`, ...moreEachMonth(base, deps, { kind: 'income', monthlyDeltaCents: cents }), al_ano: eur(cents * 12), tu_plan: planLine(base) }
     case 'prestamo':
       return { cuenta: `Un préstamo de ${eur(cents)}`, ...runScenario(base, deps, { kind: 'loan', cents, months: request.meses ?? 12, aprPct: request.interes ?? 0 }), ...waitFor(base, cents) }
     case 'invertir_una_vez':
-      return { cuenta: `Invertir ${eur(cents)} una vez`, ...invested(base, deps, { lumpCents: cents, monthlyCents: 0 }, request.meses ?? DEFAULT_INVEST_MONTHS), ...waitFor(base, cents), ...comingLine(base, deps), tu_plan: planLine(base), ...taxPayer(base) }
+      return { cuenta: `Invertir ${eur(cents)} una vez`, ...(takenFrom(base, cents) ? { si_lo_haces_hoy: `Si lo haces hoy, ${takenFrom(base, cents)}` } : {}), ...invested(base, deps, { lumpCents: cents, monthlyCents: 0 }, request.meses ?? DEFAULT_INVEST_MONTHS), ...waitFor(base, cents), ...comingLine(base, deps), tu_plan: planLine(base), ...taxPayer(base) }
     case 'invertir_cada_mes':
       return {
         cuenta: `Invertir ${eur(cents)} cada mes`,
@@ -443,6 +532,12 @@ export function runCalc(request: ChatToolRequest, deps: CalcDeps): ChatToolResul
   return { consulta: request, resultado: run(request, deps) }
 }
 
+/** Lo que ha salido de `detectCalc`: casi siempre una cuenta; a veces, cómo va un gasto. */
+export const runDetected = (request: ChatToolRequest, deps: CalcDeps): ChatToolResult => (isCalcRequest(request) ? runCalc(request, deps) : runChatTool(request, deps.snapshot.movements))
+
+/** ¿Trae algo que explicar por sí solo? Las cuentas, y un gasto comparado con tu media. */
+export const explains = ({ consulta, resultado }: ChatToolResult): boolean => isCalcRequest(consulta) || typeof resultado.comparado_con_tu_media === 'string'
+
 /* --------------------------------- sin IA --------------------------------- */
 
 const text = (v: unknown): string => (typeof v === 'string' ? v : '')
@@ -466,8 +561,13 @@ function goalLines(r: Record<string, unknown>): string[] {
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? (v as unknown[]).filter((x): x is string => typeof x === 'string') : [])
 
+const spendingLine = (r: Record<string, unknown>): string =>
+  [`En ${text(r.categoria)}, ${formatMonthYear(text(r.mes))}: ${text(r.gasto)}. Los meses anteriores, ${text(r.media_de_esos_meses)} de media:`, text(r.comparado_con_tu_media).replace(/^./, (c) => c.toLowerCase()), text(r.tendencia)].filter(Boolean).join(' ')
+
 /** Lo que sostiene la respuesta, en dos o tres frases. */
 function supportOf({ consulta, resultado: r }: ChatToolResult): string {
+  if (consulta.herramienta === 'gasto_por_categoria') return spendingLine(r)
+  if (consulta.caso === 'gastar_menos' || consulta.caso === 'ingreso_mensual') return [text(r.gasto_normal), text(r.ahorro), ...strings(r.objetivos), text(r.aviso)].filter(Boolean).join(' ')
   if (consulta.herramienta === 'objetivo') return goalLines(r).slice(1).filter(Boolean).join(' ')
   if (consulta.herramienta === 'lo_que_viene') return [text(r.este_mes), text(r.consejo)].filter(Boolean).join(' ')
   if (consulta.herramienta === 'comparar_productos') return strings(r.que_llevan).join(' ')
@@ -475,17 +575,18 @@ function supportOf({ consulta, resultado: r }: ChatToolResult): string {
   if (consulta.caso === 'ahorrar_cada_mes') return `Juntarías ${text(r.juntarias)}. ${text(r.en_una_cuenta_que_pague)}`
   const reasons = strings(r.por_que)
   const against = reasons.filter((t) => t.startsWith('Ojo'))
-  const why = (against.length > 0 ? against : reasons).slice(0, 2).map((t) => t.replace(/^(?:Ojo|Bien): /, '').replace(/^./, (c) => c.toUpperCase()))
+  const why = (against.length > 0 ? against : reasons).slice(0, 3).map((t) => t.replace(/^(?:Ojo|Bien): /, '').replace(/^./, (c) => c.toUpperCase()))
   return [...strings(r.cuentas), ...why, ...(r.te_lo_puedes_permitir === 'sí' || strings(r.cuentas).length > 0 ? [] : [text(r.esperando)])].filter(Boolean).join(' ')
 }
 
 /**
  * La IA a veces contesta solo la conclusión («Podrías, pero con cuidado.») aunque tenga la cuenta delante (2026-12-24):
- * se añade el porqué, que ya lo ha calculado Finax. Si la respuesta trae alguna cifra o es una pregunta, no se toca.
+ * se añade el porqué, que ya lo ha calculado Finax. Si trae alguna cifra que no estuviera ya en la pregunta («el de
+ * 800 € es más arriesgado» no cuenta) o es una pregunta, no se toca.
  */
-export function withCalcSupport(reply: string, results: readonly ChatToolResult[]): string {
-  const calcs = results.filter((r) => isCalcRequest(r.consulta))
-  if (calcs.length === 0 || /\d/.test(reply) || reply.trimEnd().endsWith('?')) return reply
+export function withCalcSupport(reply: string, results: readonly ChatToolResult[], message = ''): string {
+  const calcs = results.filter(explains)
+  if (calcs.length === 0 || hasOwnFigure(reply, message) || reply.trimEnd().endsWith('?')) return reply
   const label = (c: ChatToolResult) => (calcs.length > 1 && c.resultado.cuenta ? `${text(c.resultado.cuenta)}: ` : '')
   const support = calcs.map((c) => ({ c, why: supportOf(c) })).filter(({ why }) => why !== '').map(({ c, why }) => `${label(c)}${why}`)
   return support.length > 0 ? `${reply.trimEnd()}\n\n${support.join('\n\n')}` : reply
@@ -501,13 +602,16 @@ function oneLocal({ consulta, resultado: r }: ChatToolResult): string[] {
     ]
   }
   if (consulta.herramienta === 'objetivo') return goalLines(r)
+  if (consulta.herramienta === 'gasto_por_categoria') return [spendingLine(r)]
   if (consulta.herramienta === 'lo_que_viene') return [text(r.este_mes), ...(Array.isArray(r.lo_que_viene) ? (r.lo_que_viene as string[]).map((t) => `- ${t}`) : []), text(r.consejo), text(r.aviso)]
   const lines = [`${text(r.cuenta)}:`]
   if (r.te_lo_puedes_permitir) lines.push(`¿Te lo puedes permitir? ${text(r.te_lo_puedes_permitir).replace(/^./, (c) => c.toUpperCase())}.`)
   for (const k of ['por_que', 'cuentas']) if (Array.isArray(r[k])) lines.push(...(r[k] as string[]).map((t) => `- ${t}`))
   if (consulta.caso === 'invertir_una_vez' || consulta.caso === 'invertir_cada_mes') lines.push(`Pondrías ${text(r.pondrias)} y ${investLine(r)}. ${text(r.ojo)}`)
   if (r.equivale_a) lines.push(`Es más o menos ${text(r.equivale_a)}.`)
-  for (const k of ['sin_tocar_colchon_ni_objetivos', 'esperando', 'cuidado', 'ojo_con_lo_que_viene']) if (r[k]) lines.push(text(r[k]))
+  for (const k of ['gasto_normal', 'ahorro']) if (r[k]) lines.push(text(r[k]))
+  lines.push(...strings(r.objetivos))
+  for (const k of ['si_lo_haces_hoy', 'dinero_libre', 'esperando', 'cuidado', 'ojo_con_lo_que_viene']) if (r[k]) lines.push(text(r[k]))
   if (r.al_ano) lines.push(`Al año son ${text(r.al_ano)}.`)
   if (r.juntarias) lines.push(`Juntarías ${text(r.juntarias)}. ${text(r.en_una_cuenta_que_pague)}`)
   if (r.para_tenerlo_en_6_meses) lines.push(`Para tenerlo en 6 meses, ${text(r.para_tenerlo_en_6_meses)}; en 12, ${text(r.para_tenerlo_en_12_meses)}.`)

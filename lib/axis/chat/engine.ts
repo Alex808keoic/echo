@@ -21,6 +21,7 @@ import { composeLocalReply } from './local-reply'
 import { withProfileProposal } from './profile-proposal'
 import { withChatActions } from './actions'
 import { withCalcSupport } from './calc'
+import { withReason } from './reason'
 import { sameRequest, TOOL_LIMITS, type ChatToolRequest, type ChatToolResult } from './tools'
 import type { ChatInput, ChatReply, FallbackReason } from './types'
 
@@ -77,6 +78,12 @@ function retryable(error: unknown): boolean {
   return !(error instanceof Error && error.name === 'AbortError')
 }
 
+/** Una opinión a secas lleva su porqué: el de la cuenta, si la hay; si no, el de su plan. */
+function explained(text: string, results: readonly ChatToolResult[], input: ChatInput): string {
+  const supported = withCalcSupport(text, results, input.message)
+  return supported === text ? withReason(text, input) : supported
+}
+
 export function createChatEngine({ transport, timeoutMs = DEFAULT_CHAT_TIMEOUT_MS, isOffline, onPhase, onFallback, runTool }: ChatEngineOptions): ChatEngine {
   const isAvailable = rememberAvailability(() => transport.isAvailable())
   // Respuesta local: misma puerta de datos de perfil que el servidor aplica a las respuestas con IA.
@@ -110,7 +117,7 @@ export function createChatEngine({ transport, timeoutMs = DEFAULT_CHAT_TIMEOUT_M
     // El texto, la propuesta y el siguiente paso ya vienen validados del servidor.
     // Estos campos los fija Finax, nunca el modelo ni el transporte.
     // Las tarjetas de acción tampoco: las añade withChatActions aquí, nunca el servidor ni el modelo.
-    const { fallbackReason: _ignored, actions: _notFromServer, ...rest } = { ...reply, text: withCalcSupport(reply.text, results) }
+    const { fallbackReason: _ignored, actions: _notFromServer, ...rest } = { ...reply, text: explained(reply.text, results, input) }
     void _ignored
     void _notFromServer
     return {

@@ -20,7 +20,7 @@ import { buildFinancialContext } from '@/lib/axis/context'
 import { buildChatFinancialHistory } from '@/lib/axis/chat/financial-history'
 import { browserChatTransport } from '@/lib/axis/chat/browser-transport'
 import { createChatEngine, type ChatPhase } from '@/lib/axis/chat/engine'
-import { detectCalc, isCalcRequest, runCalc, type CalcDeps } from '@/lib/axis/chat/calc'
+import { detectCalc, isCalcRequest, runCalc, runDetected, type CalcDeps } from '@/lib/axis/chat/calc'
 import { runChatTool, type ChatToolResult } from '@/lib/axis/chat/tools'
 import { equityReturnFrom } from '@/lib/axis/plan/equity-return'
 import { inflationFrom } from '@/lib/axis/plan/inflation'
@@ -48,7 +48,8 @@ export type ChatStatus = 'preparing' | 'idle' | 'analyzing' | 'consulting' | 're
 function calcsFor(text: string, before: ConversationState, deps: CalcDeps): ChatToolResult[] {
   try {
     const previous = before.messages.filter((m) => m.role === 'user').at(-1)?.text
-    return detectCalc(text, previous, deps.generic, deps.snapshot.objectives.map((o) => o.name)).map((r) => runCalc(r, deps))
+    const lastReply = before.messages.filter((m) => m.role === 'axis').at(-1)?.text
+    return detectCalc(text, previous, deps.generic, deps.snapshot.objectives.map((o) => o.name), { lastReply, movements: deps.snapshot.movements, asOf: deps.asOf }).map((r) => runDetected(r, deps))
   } catch {
     return []
   }

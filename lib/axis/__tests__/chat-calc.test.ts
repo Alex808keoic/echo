@@ -2,9 +2,11 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { AI_ENGINE_INFO } from '../ai-engine'
-import { calcLocalReply, detectCalc, runCalc, type CalcDeps, withCalcSupport } from '../chat/calc'
+import { calcLocalReply, detectCalc, runCalc, runDetected, type CalcDeps, withCalcSupport } from '../chat/calc'
 import { createChatEngine, type ChatTransport } from '../chat/engine'
 import { composeLocalReply } from '../chat/local-reply'
+import { withReason } from '../chat/reason'
+import { categoryIn } from '../chat/spending'
 import { buildChatRequest } from '../chat/prompt'
 import { buildChatGuard, validateChatReply } from '../chat/semantic'
 import { estimateKeys, isChatToolResults, parseToolRequest, toolResultFigures, TOOL_LIMITS, type ChatToolRequest } from '../chat/tools'
@@ -25,6 +27,7 @@ const deps = (initialCents = 60_000, extra: Partial<CalcDeps> = {}): CalcDeps =>
   ...extra,
 })
 const said = (m: string, prev?: string) => detectCalc(m, prev).map((r) => [r.caso ?? r.herramienta, r.importe ?? r.texto, ...(r.meses ? [r.meses] : []), ...(r.interes !== undefined ? [r.interes] : [])].join(' '))
+const for_none = (ask: (m: string) => unknown[]) => { for (const m of ['me estoy pasando?', 'gasto demasiado', 'me paso mañana por el super con ropa']) assert.deepEqual(ask(m), [], m) }
 const buy = (euros: number, d = deps()) => runCalc({ herramienta: 'simular', caso: 'compra', importe: euros }, d)
 
 describe('qué frases piden una cuenta', () => {
@@ -35,6 +38,8 @@ describe('qué frases piden una cuenta', () => {
     ['¿me llega para la play 5 que cuesta 480?', ['compra 480']],
     ['un viaje de 5 dias por 400 euros me lo puedo permitir?', ['compra 400']],
     ['el móvil de 300 € o el de 500 €, cuál me compro?', ['compra 300', 'compra 500']],
+    ['el movil de 300 € o el de 800 €?', ['compra 300', 'compra 800']],
+    ['si gasto 20 € menos al mes, qué pasa', ['gastar_menos 20']],
     ['me apunto al gym de 30 € al mes?', ['gasto_mensual 30']],
     ['gym de 30 € al mes lo pago?', ['gasto_mensual 30']],
     ['mi seguro cuesta 240 € al año, lo quito?', ['ahorrar_cada_mes 20 12']],
@@ -51,7 +56,7 @@ describe('qué frases piden una cuenta', () => {
   it('si es dudoso, nada: que pregunte la IA', () => {
     for (const m of [
       'como voy', 'cuanto me e gastado en super este mes', 'me compré unas zapatillas de 120 €', 'ayer gasté 30 €', 'quiero comprar una moto', 'quiero meter 500', 'tengo 2 mil parados q hago',
-      'compro 100 € de bitcoin?', 'cuánto puedo gastar en ropa si quiero ahorrar 100 €', 'financio el movil de 900?', '50 € de imprevistos, 282 € de colchón, 650 € en un fondo y 100 € en acciones',
+      'compro 100 € de bitcoin?', 'cuánto puedo gastar en ropa si quiero ahorrar 100 €', 'financio el movil de 900?', 'un objetivo de 300 € o de 800 €?', 'más o menos 50 € al mes', 'si me bajan la paga 10 €', 'espero a que la bolsa baje?', 'y si lo bajo a la mitad?', '50 € de imprevistos, 282 € de colchón, 650 € en un fondo y 100 € en acciones',
     ]) assert.deepEqual(said(m), [], m)
   })
 
@@ -89,7 +94,7 @@ describe('las cuentas', () => {
     assert.equal(r.te_lo_puedes_permitir, 'sí')
     assert.equal(r.dinero_ahora, '880,00 €')
     assert.equal(r.dinero_despues, '760,00 €')
-    assert.match(String(r.sin_tocar_colchon_ni_objetivos), /^Te llega/)
+    assert.match(String(r.dinero_libre), /^Te llega/)
     const instead = r.si_en_vez_de_comprarlo_lo_inviertes as Record<string, string>
     assert.equal(instead.en, '10 años')
     assert.equal(instead.pondrias, '120,00 €')
@@ -147,11 +152,75 @@ describe('las cuentas', () => {
     })
   })
 
+  it('repetir el precio de la pregunta no es explicar', () => {
+    const results = [300, 800].map((importe) => runCalc({ herramienta: 'simular', caso: 'compra', importe }, deps()))
+    const bare = 'El de 300,00 € lo puedes permitir con cuidado, pero el de 800,00 € es mucho más arriesgado.'
+    const out = withCalcSupport(bare, results, 'el movil de 300 € o el de 800 €?')
+    assert.match(out, /arriesgado\.\n\nComprar algo de 300,00 €: [\s\S]*Comprar algo de 800,00 €: /)
+    assert.equal(withCalcSupport('El de 300 €: te quedarían 580,00 €.', results, 'el movil de 300 € o el de 800 €?'), 'El de 300 €: te quedarían 580,00 €.')
+  })
+
+  describe('gastar menos', () => {
+    // Restaurantes: 40 € cada mes cerrado; ahorro de 70 € al mes.
+    const hints = { movements: MOVEMENTS, asOf: '2026-10-15', lastReply: 'Restaurantes ha ido subiendo cada mes: es lo que yo vigilaría.' }
+    const cut = (m: string, prev?: string, h: Parameters<typeof detectCalc>[4] = hints) => detectCalc(m, prev, false, [], h).map((r) => `${r.caso} ${r.categoria ?? '-'} ${r.importe}`)
+    it('«lo» es de lo que se hablaba; la mitad y el porcentaje, de lo que gasta normalmente', () => {
+      assert.deepEqual(cut('y si lo bajo a la mitad?'), ['gastar_menos Restaurantes 20'])
+      assert.deepEqual(cut('y si gasto la mitad en ropa?'), ['gastar_menos Ropa 15'])
+      assert.deepEqual(cut('si recorto un 25 % en restaurantes'), ['gastar_menos Restaurantes 10'])
+      assert.deepEqual(cut('y si lo bajo a 10 €?'), ['gastar_menos Restaurantes 30'])
+      assert.deepEqual(cut('si gasto 10 € menos en salidas'), ['gastar_menos Restaurantes 10'])
+    })
+    it('si no se sabe de qué habla, o pide recortar más de lo que gasta, nada', () => {
+      assert.deepEqual(cut('y si lo bajo a la mitad?', undefined, { ...hints, lastReply: 'Vas bien.' }), [])
+      assert.deepEqual(cut('y si bajan a la mitad mis acciones?'), [])
+      assert.deepEqual(cut('y si lo bajo a 90 €?'), [])
+      assert.deepEqual(cut('espero a que baje?'), [])
+    })
+    it('el ahorro SUBE y los objetivos llegan antes', () => {
+      const d = deps(-18_000)
+      d.snapshot = { ...d.snapshot, objectives: [...d.snapshot.objectives, objective({ name: 'Viaje a Japón', targetCents: 40_000, priority: 2 })] }
+      const result = runCalc({ herramienta: 'simular', caso: 'gastar_menos', categoria: 'Restaurantes', importe: 20 }, d)
+      const r = result.resultado
+      assert.equal(r.ahorro, 'Tu ahorro subiría de 70,00 € a 90,00 € al mes.')
+      assert.match(String(r.gasto_normal), /Lo normal son 40,00 € al mes en Restaurantes.*te quedarías en 20,00 €/)
+      assert.ok((r.objetivos as string[]).some((t) => /«Viaje a Japón» lo tendrías en 6 meses, en vez de 8 meses/.test(t)), JSON.stringify(r.objetivos))
+      assert.equal(r.te_lo_puedes_permitir, undefined)
+      assert.ok(isChatToolResults([result]))
+      assert.match(withCalcSupport('Yo lo haría.', [result]), /subiría de 70,00 € a 90,00 €/)
+      assert.match(calcLocalReply([result]), /subiría de 70,00 € a 90,00 €/)
+      assert.doesNotMatch(calcLocalReply([result]), /undefined/)
+    })
+    it('no recorta más de lo que gasta, y con más sueldo tampoco pregunta si se lo puede permitir', () => {
+      assert.match(String(runCalc({ herramienta: 'simular', caso: 'gastar_menos', categoria: 'Restaurantes', importe: 500 }, deps()).resultado.cuenta), /^Gastar 40,00 € menos/)
+      const raise = runCalc({ herramienta: 'simular', caso: 'ingreso_mensual', importe: 30 }, deps()).resultado
+      assert.equal(raise.ahorro, 'Tu ahorro subiría de 70,00 € a 100,00 € al mes.')
+      assert.equal(raise.te_lo_puedes_permitir, undefined)
+    })
+  })
+
+  describe('¿me estoy pasando con…?', () => {
+    const movements = [['2026-07', 9_000], ['2026-08', 13_000], ['2026-09', 17_000], ['2026-10', 21_000]].flatMap(([m, c]) => [ingreso(`${m}-01`, 50_000), gasto(`${m}-08`, c as number, 'Restaurantes')])
+    const d = deps(60_000, { asOf: '2026-10-20', snapshot: snapshot({ config: config(60_000), movements }) })
+    const ask = (m: string) => detectCalc(m, undefined, false, [], { movements, asOf: '2026-10-20' })
+    it('lo compara con tu media y dice si sube', () => {
+      for (const m of ['me estoy pasando con las salidas o q', 'gasto demasiado en restaurantes?', 'he gastado mucho en restaurantes?']) assert.deepEqual(ask(m), [{ herramienta: 'gasto_por_categoria', mes: '2026-10', categoria: 'Restaurantes' }], m)
+      const result = runDetected(ask('me estoy pasando con las salidas')[0], d)
+      assert.equal(result.resultado.media_de_esos_meses, '130,00 €')
+      assert.equal(result.resultado.comparado_con_tu_media, '80,00 € más que tu media.')
+      assert.match(String(result.resultado.tendencia), /3 meses seguidos subiendo/)
+      assert.ok(isChatToolResults([result]))
+      assert.match(withCalcSupport('Un poco, sí.', [result]), /octubre de 2026: 210,00 €\. Los meses anteriores, 130,00 € de media: 80,00 € más/)
+    })
+    it('sin categoría clara, nada', () => for_none(ask))
+  })
+
   it('si sale del colchón: con cuidado, y dice de dónde y cuánto hay que esperar', () => {
     const { resultado: r } = buy(750)
     assert.notEqual(r.te_lo_puedes_permitir, 'sí')
     assert.match(String((r.por_que as string[])[0]), /colchón/)
     assert.match(String(r.esperando), /Los juntarías en/)
+    assert.match(String(runCalc({ herramienta: 'simular', caso: 'invertir_una_vez', importe: 750 }, deps()).resultado.si_lo_haces_hoy), /tirar de tu colchón/)
   })
 
   it('si no llega: no por ahora', () => assert.equal(buy(5_000).resultado.te_lo_puedes_permitir, 'no por ahora'))
@@ -180,7 +249,7 @@ describe('las cuentas', () => {
   })
 
   it('todas caben en lo que admite el servidor', () => {
-    for (const caso of ['compra', 'gasto_mensual', 'ingreso_mensual', 'invertir_una_vez', 'invertir_cada_mes', 'ahorrar', 'ahorrar_cada_mes'] as const) assert.ok(isChatToolResults([runCalc({ herramienta: 'simular', caso, importe: 123_456.78 }, deps())]), caso)
+    for (const caso of ['compra', 'gasto_mensual', 'gastar_menos', 'ingreso_mensual', 'invertir_una_vez', 'invertir_cada_mes', 'ahorrar', 'ahorrar_cada_mes'] as const) assert.ok(isChatToolResults([runCalc({ herramienta: 'simular', caso, importe: 123_456.78 }, deps())]), caso)
     assert.ok(isChatToolResults([runCalc({ herramienta: 'simular', caso: 'prestamo', importe: 20_000, meses: 60, interes: 8.5 }, deps())]))
     assert.ok(isChatToolResults([runCalc({ herramienta: 'comparar_productos', texto: 'Fidelity MSCI World; Vanguard FTSE All-World; iShares Core S&P 500' }, deps())]))
   })
@@ -225,6 +294,27 @@ describe('la respuesta no contradice la cuenta', () => {
   it('una cifra inventada se sigue rechazando', () => assert.match(details(verdict('Te quedarían 777,00 €.', yes)), /cifra no permitida/))
   it('comprar un producto financiero no se cuela por ser «comprar»', () => {
     assert.equal(verdict('Mejor compra acciones con ese dinero.', yes).ok, false)
+  })
+})
+
+describe('una opinión a secas lleva el porqué de su plan', () => {
+  // 280 € ahorrados y −180 € de partida: 100 € de 200 € de colchón.
+  const poor = deps(-18_000, { memory: { profileFacts: [{ id: 'h', updatedAt: 1, fact: { kind: 'horizon', value: 'long' } }, { id: 'r', updatedAt: 1, fact: { kind: 'riskAttitude', value: 'balanced' } }] } as unknown as CalcDeps['memory'] })
+  const ask = (message: string) => chatInput(message, { generic: true, memory: poor.memory }, poor)
+  it('dice qué va antes y, si es muy arriesgado, que lo es', () => {
+    const crypto = withReason('Yo no me lanzaría a eso ahora mismo.', ask('mi colega dice q meta todo en cripto q va a subir'))
+    assert.match(crypto, /^Yo no me lanzaría a eso ahora mismo\.\n\n«Bitcoin y Ethereum» es de riesgo muy alto/)
+    assert.match(crypto, /A tu colchón aún le faltan 100,00 €: unos 2 meses/)
+    assert.match(withReason('Ahora mismo yo priorizaría terminar tu colchón.', ask('mejor ahorrar o invertir')), /le faltan 100,00 €/)
+  })
+  it('si ya lo explica, pregunta o no va de dinero, no se toca', () => {
+    for (const [t, m] of [
+      ['Yo no lo haría: a tu colchón le faltan 100,00 €.', 'invierto?'], ['Yo preguntaría antes: ¿para cuándo lo quieres?', 'invierto?'], ['Gastaste más en noviembre.', 'gasté más en ropa en octubre o en noviembre?'], ['Yo lo haría.', 'te cambio el nombre?'],
+    ]) assert.equal(withReason(t, ask(m)), t, t)
+  })
+  it('el motor lo aplica a lo que contesta la IA', async () => {
+    const transport: ChatTransport = { isAvailable: async () => true, ask: async () => reply('Yo no lo haría todavía.') }
+    assert.match((await createChatEngine({ transport }).ask(ask('invierto?'))).text, /le faltan 100,00 €/)
   })
 })
 

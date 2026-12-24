@@ -21,6 +21,7 @@ import { formatCents } from '../../money'
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, movementLabel, type Movement } from '../../types'
 import { extractFigures, type AllowedFigure } from '../core/figures'
 import { looksLikeSecret } from './secrets'
+import { categorySpend, compareWithBefore } from './spending'
 
 const CATEGORIES: readonly string[] = [...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES]
 
@@ -28,7 +29,7 @@ export const CHAT_TOOLS = ['resumen_mes', 'gasto_por_categoria', 'buscar_movimie
 /** Las que hacen cuentas con tus datos (chat/calc.ts). */
 export const CALC_TOOLS: ReadonlySet<ChatToolName> = new Set(['simular', 'comparar_productos', 'lo_que_viene', 'objetivo'])
 /** Qué se puede simular. */
-export const CALC_CASES = ['compra', 'gasto_mensual', 'ingreso_mensual', 'prestamo', 'invertir_una_vez', 'invertir_cada_mes', 'ahorrar', 'ahorrar_cada_mes'] as const
+export const CALC_CASES = ['compra', 'gasto_mensual', 'gastar_menos', 'ingreso_mensual', 'prestamo', 'invertir_una_vez', 'invertir_cada_mes', 'ahorrar', 'ahorrar_cada_mes'] as const
 export type CalcCase = (typeof CALC_CASES)[number]
 /** Consultas que ejecuta el servidor (necesitan internet), nunca el dispositivo: el cliente no puede aportar su resultado. */
 export const SERVER_TOOLS: ReadonlySet<ChatToolName> = new Set(['buscar_mercado'])
@@ -78,7 +79,7 @@ export const TOOLS_FOR_PROMPT = {
     'Si para responder bien necesitas un dato exacto de sus movimientos que NO está en «datos_actuales» (por ejemplo, cuánto gastó en una categoría un mes concreto o qué movimientos tiene con un concepto), pide UNA consulta en «consulta» y pon en «reply» solo una frase breve. Finax la ejecutará en su dispositivo y te devolverá el resultado. Si ya tienes los datos, «consulta» debe ser null. Nunca pidas una consulta para algo que no sea una cifra o un movimiento suyo.',
   consultas: {
     resumen_mes: 'Ingresos, gastos y ahorro de un mes. Requiere «mes» (AAAA-MM).',
-    gasto_por_categoria: 'Gasto por categoría de un mes, o el de una sola categoría. Requiere «mes» (AAAA-MM); «categoria» opcional.',
+    gasto_por_categoria: 'Gasto por categoría de un mes, o el de una sola categoría (con los meses anteriores y tu media, para saber si se está pasando). Requiere «mes» (AAAA-MM); «categoria» opcional.',
     buscar_movimientos: `Hasta ${TOOL_LIMITS.MAX_MOVEMENTS} movimientos, los más recientes, filtrados por «mes», «categoria», «tipo» (ingreso | gasto) y/o «texto» del concepto.`,
     buscar_mercado:
       'Si pregunta por un activo o un tema de mercado (oro, depósitos, tipos, hipotecas, bolsa…): titulares recientes de fuentes oficiales (BCE, Fed, Banco de España) y la nota de la investigación de Finax sobre ese tema. Requiere «texto» con el tema (pocas palabras). Es contexto fechado, nunca una recomendación.',
@@ -88,7 +89,7 @@ export const TOOLS_FOR_PROMPT = {
 
 const CALC_TOOLS_FOR_PROMPT = {
   simular:
-    'Hace las cuentas de una decisión con sus datos y su plan. Requiere «caso» e «importe» (euros). Casos: compra (¿me lo puedo permitir?, y cuánto sería invertido), gasto_mensual (una suscripción, un gimnasio), ingreso_mensual (le suben la paga), prestamo (requiere «meses» e «interes» en %), invertir_una_vez, invertir_cada_mes («meses» opcional: 120 por defecto), ahorrar (cuánto tarda en juntar esa cantidad) y ahorrar_cada_mes (cuánto junta; «meses» opcional).',
+    'Hace las cuentas de una decisión con sus datos y su plan. Requiere «caso» e «importe» (euros). Casos: compra (¿me lo puedo permitir?, y cuánto sería invertido), gasto_mensual (un gasto NUEVO que ahora no tiene: una suscripción, un gimnasio), gastar_menos (recortar algo que ya gasta: «importe» es lo que dejaría de gastar al mes y «categoria», en qué; su ahorro SUBE), ingreso_mensual (le suben la paga), prestamo (requiere «meses» e «interes» en %), invertir_una_vez, invertir_cada_mes («meses» opcional: 120 por defecto), ahorrar (cuánto tarda en juntar esa cantidad) y ahorrar_cada_mes (cuánto junta; «meses» opcional).',
   lo_que_viene: 'Cuánto puede gastar aún este mes sin bajar su ahorro y qué gastos que no son de cada mes vienen en los próximos 3 meses. Sin más datos.',
   objetivo: 'Si llega a tiempo a uno de sus objetivos, qué va antes, cuánto le falta y cuándo lo tendría. Requiere «texto» con el nombre del objetivo.',
   comparar_productos: 'Compara dos o más fondos o ETF del catálogo de Finax: comisión, coste con sus aportaciones y si llevan lo mismo. Requiere «texto» con sus nombres separados por «;».',
@@ -228,7 +229,8 @@ export function runChatTool(request: ChatToolRequest, movements: readonly Moveme
       const byCategory = new Map<string, number>()
       for (const m of movements) if (m.type === 'gasto' && inMonth(m)) byCategory.set(m.category, (byCategory.get(m.category) ?? 0) + m.amountCents)
       if (request.categoria) {
-        return { consulta: request, resultado: { mes: request.mes, categoria: request.categoria, gasto: formatCents(byCategory.get(request.categoria) ?? 0) } }
+        const compared = request.mes ? compareWithBefore(categorySpend(movements, request.categoria, request.mes)) : {}
+        return { consulta: request, resultado: { mes: request.mes, categoria: request.categoria, gasto: formatCents(byCategory.get(request.categoria) ?? 0), ...compared } }
       }
       const list = [...byCategory.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es')).slice(0, TOOL_LIMITS.MAX_CATEGORIES)
       return { consulta: request, resultado: { mes: request.mes, por_categoria: list.map(([categoria, cents]) => ({ categoria, gasto: formatCents(cents) })) } }

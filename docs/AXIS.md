@@ -525,10 +525,12 @@ El plan con dos fondos y una sola orden (PR nº 4) hizo que la versión reducida
 - **Antes de llamar a la IA**: `detectCalc` reconoce las frases claras («¿me compro unas zapatillas de 120 €?») y la cuenta viaja ya en la primera llamada. No gasta llamadas de más, sirve con Groq (que no puede pedir consultas) y, sin IA, `calcLocalReply` la enseña tal cual. Si la frase es dudosa no se detecta nada.
 - **Varias consultas seguidas**: hasta `TOOL_LIMITS.MAX_ROUNDS` (2) por pregunta y ninguna pasados 16 s. `toolsLeft` dice cuántas quedan; un cliente antiguo no lo manda y sigue con una y sin cuentas.
 - **¿Llego a un objetivo?** (`objetivo`): si llega a tiempo, qué va antes y en qué mes lo tendría. En la primera prueba con la IA real (24-12-2026) la IA hizo esa cuenta sola y se olvidó del colchón, que va delante.
-- **Nunca una conclusión a secas** (`withCalcSupport`): si la IA contesta «Podrías, pero con cuidado» sin ninguna cifra teniendo la cuenta delante, el dispositivo añade el porqué que ya calculó Finax. No gasta otra llamada. La batería marca como fallo las respuestas así.
+- **Gastar menos** (`gastar_menos`): «¿y si lo bajo a la mitad?», «si gasto 50 € menos en restaurantes». `detectCalc` mira de qué se hablaba (`DetectHints`) y cuánto gastas normalmente en eso (`chat/spending.ts`, media de 3 meses). En la segunda prueba con la IA real la IA usó la cuenta de un gasto nuevo y dijo que recortar bajaba el ahorro. Ni esta ni `ingreso_mensual` preguntan si te lo puedes permitir: dicen cuánto sube tu ahorro y qué objetivos llegan antes.
+- **¿Me estoy pasando con…?**: `gasto_por_categoria` de una sola categoría trae los 3 meses anteriores, tu media y si lleva 3 meses subiendo.
+- **Nunca una conclusión a secas**: si la IA contesta «Podrías, pero con cuidado» sin ninguna cifra propia (repetir el precio de la pregunta no cuenta), el dispositivo añade el porqué: el de la cuenta (`withCalcSupport`) o, si no hay cuenta y opina sobre invertir o ahorrar, qué va antes en el plan y si es de riesgo muy alto (`chat/reason.ts`). No gasta otra llamada. La batería marca como fallo las respuestas así y las que dicen lo contrario de la cuenta (`wrong`).
 - **Solo en el dispositivo**: las cuentas usan los movimientos completos, que no salen de él. Al servidor va el resultado, ya en euros.
 - **Validación nueva** (`chat/semantic.ts`): no puede dar luz verde a una compra que no cuadra ni negar una que sí, y lo que daría invertir tiene que presentarse como aproximación.
-- **Batería**: 10 preguntas más en `scripts/eval/chat.ts`, con el mismo motor que la app.
+- **Batería**: 12 preguntas más en `scripts/eval/chat.ts`, con el mismo motor que la app.
 
 ### Ver venir los gastos (`plan/upcoming.ts`)
 

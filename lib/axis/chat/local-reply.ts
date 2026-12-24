@@ -13,8 +13,7 @@ import { decide } from '../core/decision'
 import { chatPlanOf, planLocalReply, PLAN_QUESTION } from '../plan/chat'
 import { chatSeasonOf, SEASON_QUESTION, seasonLocalReply } from './season'
 import { reviewUserPlan, userPlanLocalReply } from './user-plan'
-import { calcLocalReply } from './calc'
-import { CALC_TOOLS } from './tools'
+import { calcLocalReply, explains } from './calc'
 import { coachingTone, TONE_OPENER } from '../coaching'
 import { chatGuideOf, guideLocalReply } from '../guide/chat'
 import type { ChatInput, ChatReply, FallbackReason } from './types'
@@ -46,7 +45,7 @@ export function composeLocalReply(input: ChatInput, reason: FallbackReason, now:
   if (userPlan) return { ...base, text: `Ahora no puedo usar la IA, pero esto sí lo sé calcular. ${userPlanLocalReply(userPlan)}`, nextStep: { label: 'Ver tu plan', to: 'plan' } }
 
   // Una cuenta clara («¿me compro unas zapatillas de 120 €?»): ya la ha hecho Finax en el dispositivo.
-  const calcs = (input.toolResults ?? []).filter((r) => CALC_TOOLS.has(r.consulta.herramienta))
+  const calcs = (input.toolResults ?? []).filter(explains)
   if (calcs.length > 0) return { ...base, text: `Ahora no puedo usar la IA, pero esto sí lo sé calcular.\n\n${calcLocalReply(calcs)}`, nextStep: { label: 'Ver tu plan', to: 'plan' } }
 
   // Cómo está el mundo o la economía: la época, que también sale de reglas fijas.

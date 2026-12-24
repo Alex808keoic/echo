@@ -22,6 +22,14 @@ const LOOSE = new RegExp(String.raw`${NUM}(?![\d.,:/%€-]*\d)(?!\s?(?:%|€|eur
 export const withUnits = (message: string): string =>
   message.replace(THOUSANDS, (_m, n: string) => euros(toNumber(n) * 1000)).replace(SLANG, (_m, n: string) => euros(toNumber(n)))
 
+const numbersIn = (s: string): string[] => [...s.matchAll(/\d[\d.,]*/g)].map((m) => String(toNumber(m[0].replace(/[.,]+$/, ''))))
+
+/** ¿Aporta la respuesta alguna cifra que no estuviera ya en la pregunta? Repetir «los 800 €» no explica nada. */
+export function hasOwnFigure(reply: string, message: string): boolean {
+  const asked = new Set(numbersIn(withUnits(message)))
+  return numbersIn(reply).some((n) => !asked.has(n))
+}
+
 /** El mismo mensaje con los importes coloquiales escritos en euros. */
 export function withEuros(message: string): string {
   return withUnits(message)
