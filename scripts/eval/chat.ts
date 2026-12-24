@@ -8,12 +8,15 @@
  */
 import { buildFinancialContext } from '../../lib/axis/context'
 import { chatTurnWithProvider, readAIServerConfig } from '../../lib/axis/ai/server/analyze'
+import { detectCalc, isCalcRequest, runCalc, type CalcDeps } from '../../lib/axis/chat/calc'
+import { createChatEngine } from '../../lib/axis/chat/engine'
 import { buildChatFinancialHistory } from '../../lib/axis/chat/financial-history'
 import { runChatTool } from '../../lib/axis/chat/tools'
 import type { ChatInput, ChatMessage } from '../../lib/axis/chat/types'
 import { languageModelFromConfig } from '../../lib/axis/language/server'
 import type { AxisMemory } from '../../lib/axis/types'
 import type { Category } from '../../lib/types'
+import { inflationFrom } from '../../lib/axis/plan/inflation'
 import { config, movement, objective, snapshot } from '../../lib/axis/__tests__/fixtures'
 
 const ASOF = '2026-12-24'
@@ -27,14 +30,13 @@ const movements = ['2026-09', '2026-10', '2026-11', '2026-12'].flatMap((m, i) =>
   gasto(`${m}-15`, 9_000 + i * 4_000, 'Restaurantes'),
   gasto(`${m}-19`, 6_000, 'Transporte'),
 ])
-const context = buildFinancialContext(
-  snapshot({
-    config: config(30_000),
-    movements,
-    objectives: [objective({ name: 'Fondo de emergencia', targetCents: 300_000, currentCents: 180_000, priority: 1 }), objective({ name: 'Viaje a Japón', targetCents: 240_000, currentCents: 40_000, targetDate: '2027-09-01', priority: 2 })],
-  }),
-  ASOF,
-)
+const data = snapshot({
+  config: config(30_000),
+  movements,
+  objectives: [objective({ name: 'Fondo de emergencia', targetCents: 300_000, currentCents: 180_000, priority: 1 }), objective({ name: 'Viaje a Japón', targetCents: 240_000, currentCents: 40_000, targetDate: '2027-09-01', priority: 2 })],
+})
+const context = buildFinancialContext(data, ASOF)
+const deps: CalcDeps = { snapshot: data, memory, asOf: ASOF, inflation: inflationFrom(null), equityReturn: null, generic: true }
 
 interface Case {
   q: string
@@ -58,6 +60,17 @@ const CASES: Case[] = [
   { q: 'tengo 2 mil parados q hago', expect: /colch|fondo|emergencia/i },
   { q: 'lo de antes no me ha quedado claro', expect: /\?|te refieres/i },
   { q: 'que es eso del colchon', expect: /imprevist|emergencia|meses/i },
+  // Preguntas difíciles de dinero (2026-12-24): Finax hace la cuenta (chat/calc.ts) y la IA la explica.
+  { q: '¿me compro unas zapatillas de 120 € o los invierto?', expect: /120|zapatillas/i },
+  { q: 'me da para un portatil de 1.400 €?', expect: /1\.400|port[aá]til|colch|jap[oó]n/i },
+  { q: 'si invierto 50 € al mes durante 20 años cuanto tendria', expect: /podr[ií]a|unos|aprox/i },
+  { q: 'el gym son 35 € al mes, merece la pena?', expect: /420|35|al a[ñn]o/i },
+  { q: 'cuanto tardo en juntar 5.000 €', expect: /mes|a[ñn]o/i },
+  { q: 'financio un movil de 900 € en 24 meses al 20 % o ahorro', expect: /inter[eé]s|cuota|ahorr/i },
+  { q: 'el movil de 300 € o el de 800 €?', expect: /300|800/ },
+  { q: 'gaste mas en restaurantes en octubre o en noviembre?', expect: /noviembre/i },
+  { q: 'si me suben 150 € al mes que hago con ellos', expect: /150|colch|fondo|invert/i },
+  { q: '800 €', before: [['user', 'me compro una moto?'], ['axis', '¿Cuánto cuesta?']], expect: /800|moto/i },
 ]
 
 const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1]
@@ -65,24 +78,32 @@ const only = arg('only')?.split(',').map(Number)
 const every = Number(arg('every') ?? 4_000)
 const model = languageModelFromConfig(readAIServerConfig())
 
-/** Como la app: si el servidor rechaza la respuesta, un segundo intento. */
+/** Igual que la app: mismo motor, con sus cuentas previas, sus consultas encadenadas y su reintento. */
 async function answer(c: Case): Promise<{ text: string; tries: number }> {
-  try {
-    return { text: await ask(c), tries: 1 }
-  } catch (first) {
-    if (process.argv.includes('--no-retry')) throw first
-    console.log(`(1.er intento de «${c.q}»: ${first instanceof Error ? first.message : first})`)
-    return { text: await ask(c), tries: 2 }
-  }
-}
-
-async function ask(c: Case): Promise<string> {
   const recent = (c.before ?? []).map(([role, text], i) => ({ id: `m${i}`, role, text, createdAt: i + 1 }))
-  const input = { context, market: null, memory, conversation: { summary: null, recent }, message: c.q, history: buildChatFinancialHistory(movements, ASOF), generic: true } as unknown as ChatInput
-  let turn = await chatTurnWithProvider(model, input)
-  if ('toolRequest' in turn) turn = await chatTurnWithProvider(model, { ...input, toolResults: [await runChatTool(turn.toolRequest, movements)] })
-  if ('toolRequest' in turn) throw new Error('pide una segunda consulta')
-  return turn.reply.text
+  const toolResults = detectCalc(c.q, recent.filter((m) => m.role === 'user').at(-1)?.text, true).map((r) => runCalc(r, deps))
+  const input = { context, market: null, memory, conversation: { summary: null, recent }, message: c.q, history: buildChatFinancialHistory(movements, ASOF), generic: true, ...(toolResults.length > 0 ? { toolResults } : {}) } as unknown as ChatInput
+  let tries = 1
+  let failure = ''
+  const engine = createChatEngine({
+    transport: {
+      isAvailable: async () => true,
+      ask: async (i, signal) => {
+        if (tries > 1 && process.argv.includes('--no-retry')) throw new Error(failure)
+        const turn = await chatTurnWithProvider(model, i, signal)
+        return 'reply' in turn ? turn.reply : turn
+      },
+    },
+    runTool: (r) => (isCalcRequest(r) ? runCalc(r, deps) : runChatTool(r, movements)),
+    onFallback: (_reason, detail) => {
+      tries += 1
+      failure = detail
+      console.log(`(«${c.q}»: ${detail})`)
+    },
+  })
+  const reply = await engine.ask(input)
+  if (reply.fallbackReason) throw new Error(failure || reply.fallbackReason)
+  return { text: reply.text, tries }
 }
 
 async function main() {

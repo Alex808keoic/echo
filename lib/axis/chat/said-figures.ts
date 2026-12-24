@@ -18,11 +18,13 @@ const SLANG = new RegExp(String.raw`${NUM}\s?(?:eur|pavos?|leuros?|pelas)(?!\p{L
 /** Un número suelto de 10 a 999.999, si no lleva detrás otra unidad ni es un año. */
 const LOOSE = new RegExp(String.raw`${NUM}(?![\d.,:/%€-]*\d)(?!\s?(?:%|€|euros?|años?|mes(?:es)?|d[ií]as?|semanas?|horas?|veces|puntos?|acciones|fondos?|objetivos?|movimientos?|empresas|millones|por ciento|de (?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|sep\p{L}*|octubre|noviembre|diciembre))(?!\p{L}))`, 'giu')
 
+/** Solo los que llevan unidad («600 pavos», «2 mil»): un número suelto se queda como está. */
+export const withUnits = (message: string): string =>
+  message.replace(THOUSANDS, (_m, n: string) => euros(toNumber(n) * 1000)).replace(SLANG, (_m, n: string) => euros(toNumber(n)))
+
 /** El mismo mensaje con los importes coloquiales escritos en euros. */
 export function withEuros(message: string): string {
-  return message
-    .replace(THOUSANDS, (_m, n: string) => euros(toNumber(n) * 1000))
-    .replace(SLANG, (_m, n: string) => euros(toNumber(n)))
+  return withUnits(message)
     .replace(LOOSE, (m, n: string) => {
       const v = toNumber(n)
       const year = /^\d{4}$/.test(n) && v >= 1990 && v <= 2100

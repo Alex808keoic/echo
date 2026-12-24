@@ -11,8 +11,8 @@
  *
  * Los supuestos son órdenes de magnitud generales (largo plazo histórico y
  * tipos de interés de 2026), fijos en este archivo: no salen del mercado ni de
- * ningún modelo de IA, solo se ven en la pantalla de la guía y nunca llegan al
- * chat ni al modelo. `badYearPct` es una caída de un año muy malo, del orden
+ * ningún modelo de IA. Al chat solo llegan ya calculados y como aproximación
+ * (chat/calc.ts, 2026-12-24), nunca el supuesto suelto. `badYearPct` es una caída de un año muy malo, del orden
  * de las ocurridas en el pasado (las caídas reales son más bruscas de lo que
  * dice una distribución normal, por eso va aparte).
  */

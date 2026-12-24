@@ -31,6 +31,7 @@ export const browserChatTransport: ChatTransport = {
         message: input.message,
         history: input.history,
         ...(input.toolResults ? { toolResults: input.toolResults } : {}),
+        ...(input.toolsLeft !== undefined ? { toolsLeft: input.toolsLeft } : {}),
       }),
       signal,
     })

@@ -39,7 +39,7 @@ import { chatPlanOf, planFigures, planProducts, type ChatPlan } from '../plan/ch
 import { planProtectsMoney } from '../plan/allocation'
 import { reviewUserPlan, userPlanFigures } from './user-plan'
 import { halfFigures, leftAfterFigures, onlyPlanAmounts, withEuros } from './said-figures'
-import { toolResultFigures } from './tools'
+import { estimateKeys, purchaseVerdicts, toolResultFigures, type CalcVerdict } from './tools'
 import { chatGuideOf, guideFigures, guideProducts } from '../guide/chat'
 import { productNames, replaceProducts, type Product } from '../guide/picks'
 import { chatSeasonOf, seasonFigures } from './season'
@@ -60,6 +60,10 @@ export interface ChatGuard {
   userText: string
   /** Sin productos exactos: no puede nombrar ninguno que no haya escrito el usuario. */
   generic: boolean
+  /** Lo que salió en las compras simuladas de este turno (chat/calc.ts); vacío si no hubo ninguna. */
+  purchases: readonly CalcVerdict[]
+  /** Importes que solo son una aproximación de futuro. */
+  estimates: ReadonlySet<string>
 }
 
 /**
@@ -92,6 +96,9 @@ export function buildChatGuard(input: ChatInput): ChatGuard {
   ]
   // El plan sale de la misma decisión: sus importes (los de «Tu plan») se pueden citar.
   const plan = chatPlanOf(decision, input.market, input.generic)
+  const estimates = estimateKeys(input.toolResults)
+  // Un importe que también es un dato real no es solo una aproximación.
+  for (const f of [...contextFigures(input.context), ...messageFigures(withEuros(input.message))]) estimates.delete(f.key)
   const figures = [...base.figures, ...extra, ...planFigures(plan), ...userPlanFigures(reviewUserPlan(input.message, decision, plan.plan))]
   return {
     decision,
@@ -101,6 +108,8 @@ export function buildChatGuard(input: ChatInput): ChatGuard {
     plan,
     products: new Set([...planProducts(plan), ...guideProducts(guide)]),
     generic: input.generic === true,
+    purchases: purchaseVerdicts(input.toolResults),
+    estimates,
     userText: [input.message, ...earlierUserTexts, JSON.stringify([input.context, input.memory ?? null, input.history ?? null])].join('\n').toLowerCase(),
   }
 }
@@ -223,6 +232,9 @@ const OPPOSES: Partial<Record<AxisAction['verb'], ReadonlySet<AdviceVerbClass>>>
   hold: new Set(['invest', 'buy', 'sell']),
 }
 
+/** Hablar de invertir con el verbo comprar («compra acciones»). */
+const INVESTMENT_WORD = /\b(?:acciones?|fondos?|etfs?|cripto\w*|bitcoin|ethereum|bonos?|letras|oro|plata|bolsa)\b/
+
 /** Un consejo condicionado a que antes se cumpla algo («cuando…», «una vez…») no contradice la prioridad actual. */
 const CONDITIONAL = /\b(?:cuando|una vez|despues de|mas adelante|en el futuro|mas tarde|si ya|si antes|antes de nada)\b/
 
@@ -241,7 +253,25 @@ export function planProposesMoves({ plan }: ChatPlan): boolean {
   return plan.steps.some((s) => s.kind === 'trim-risky' || s.kind === 'rebalance-sell' || (s.kind === 'idle-money' && s.boost !== undefined))
 }
 
-function adviceViolations(text: string, clauses: AdviceClause[], decision: AxisDecision, plan?: ChatPlan): string[] {
+/** Dar luz verde a la compra: «cómpratelas», «te lo puedes permitir». */
+const GREEN_LIGHT = /(?<!\p{L})(?:compral[oa]s?|comprate\p{L}*|puedes compr\p{L}*|te l[oa]s? puedes permitir|puedes permitirtel\p{L}*|date el capricho)(?!\p{L})/u
+const RED_LIGHT = /(?<!\p{L})(?:no te l[oa]s? puedes permitir|no puedes permitirtel\p{L}*)(?!\p{L})/u
+
+/** La respuesta no puede decir lo contrario de la cuenta que hizo Finax sobre esa compra. */
+function purchaseViolations(text: string, purchases: readonly CalcVerdict[]): string[] {
+  if (purchases.length === 0) return []
+  const out: string[] = []
+  for (const sentence of splitSentences(text)) {
+    const n = normalizeForMatching(sentence)
+    const green = GREEN_LIGHT.exec(n)
+    if (green && purchases.every((v) => v === 'no por ahora') && !/\b(?:no|ni|nunca|sin|todavia|si)\b/.test(n.slice(0, green.index)) && !CONDITIONAL.test(n)) out.push(`da luz verde a una compra que no cuadra: ${sentence.trim()}`)
+    if (RED_LIGHT.test(n) && purchases.every((v) => v === 'sí')) out.push(`niega una compra que sí cuadra: ${sentence.trim()}`)
+  }
+  return out
+}
+
+function adviceViolations(text: string, clauses: AdviceClause[], guard: ChatGuard): string[] {
+  const { decision, plan, purchases } = guard
   const out: string[] = []
   const moves = plan ? planProposesMoves(plan) : false
   for (const c of clauses) {
@@ -250,6 +280,8 @@ function adviceViolations(text: string, clauses: AdviceClause[], decision: AxisD
       out.push(`producto que no toca en su plan: ${c.clause}`)
       continue
     }
+    // Comprar unas zapatillas no es invertir: lo juzga la cuenta de esa compra, no el plan de inversión.
+    if (c.verbClass === 'buy' && purchases.length > 0 && !c.clause.includes(LICENSED) && (c.target.kind !== 'external' || (guard.userText.includes(c.target.text.toLowerCase()) && !INVESTMENT_WORD.test(normalizeForMatching(c.clause))))) continue
     // Un producto elegido por Finax no es un destino externo; que toque invertir se comprueba abajo, como siempre.
     if (c.target.kind === 'external' && !c.clause.includes(LICENSED)) {
       out.push(`destino externo «${c.target.text}»: ${c.clause}`)
@@ -273,6 +305,13 @@ function adviceViolations(text: string, clauses: AdviceClause[], decision: AxisD
 /* ------------------------------- previsiones ------------------------------- */
 
 /** Plazos («en 9 meses») que solo existen como previsión, escritos sin presentarlos como previsión. */
+/** Cómo se cuenta una aproximación: nunca «tendrás 236 €» a secas. */
+const ESTIMATE_MARKER = /podr[ií]|tendr[ií]a|ser[ií]an?\b|quedar[ií]|\bunos\b|\bunas\b|alrededor|aprox|m[áa]s o menos|cerca de|\bsi (?:te |todo |le |la bolsa |las cosas )?(?:va|van|sale|salen|fuera|fuese)\b|estimad|previs|supon|supuest|\bentre\b|en el (?:mejor|peor)|escenario|c[áa]lculo|normal/i
+function estimatesAsFact(text: string, estimates: ReadonlySet<string>): string[] {
+  if (estimates.size === 0) return []
+  return splitSentences(text).flatMap((sentence) => (ESTIMATE_MARKER.test(sentence) ? [] : extractFigures(sentence).filter((f) => f.kind === 'money' && estimates.has(f.key)).map((f) => f.raw.trim())))
+}
+
 function forecastCountsAsFact(text: string, decision: AxisDecision): string[] {
   const real = new Set(contextFigures(decision.context).filter((f) => f.kind === 'count').map((f) => f.key))
   const onlyForecast = new Set(forecastFigures(decision).filter((f) => f.kind === 'count' && !real.has(f.key)).map((f) => f.key))
@@ -308,7 +347,7 @@ export function validateChatReply(reply: ChatReply, guard?: ChatGuard): Semantic
     if (f.key.startsWith('c:') && TIME_SPAN.test(f.raw)) continue
     violations.push({ invariant: 'figures', field: 'reply', detail: `${f.reason === 'bare-number' ? 'número sin unidad no permitido' : 'cifra no permitida'} «${f.raw.trim()}»` })
   }
-  for (const raw of [...checkForecastPresentation(text, guard.decision), ...forecastCountsAsFact(text, guard.decision)]) {
+  for (const raw of [...checkForecastPresentation(text, guard.decision), ...forecastCountsAsFact(text, guard.decision), ...estimatesAsFact(text, guard.estimates)]) {
     violations.push({ invariant: 'figures', field: 'reply', detail: `previsión presentada como hecho «${raw}»` })
   }
   for (const month of monthsWithoutData(text, guard, guard.decision.context.asOf)) {
@@ -319,7 +358,7 @@ export function validateChatReply(reply: ChatReply, guard?: ChatGuard): Semantic
 
   const clauses = extractAdvice(products.text, guard.entities)
   for (const m of manualAllocations(products.text, clauses, guard.plan)) violations.push({ invariant: 'advice', field: 'reply', detail: `aportación manual a un objetivo: ${m}` })
-  for (const a of adviceViolations(products.text, clauses, guard.decision, guard.plan)) violations.push({ invariant: 'advice', field: 'reply', detail: a })
+  for (const a of [...adviceViolations(products.text, clauses, guard), ...purchaseViolations(text, guard.purchases)]) violations.push({ invariant: 'advice', field: 'reply', detail: a })
 
   return violations.length === 0 ? { ok: true } : { ok: false, violations }
 }

@@ -20,7 +20,7 @@ import { rememberAvailability, withFallback } from '../core/fallback'
 import { composeLocalReply } from './local-reply'
 import { withProfileProposal } from './profile-proposal'
 import { withChatActions } from './actions'
-import { TOOL_LIMITS, type ChatToolRequest, type ChatToolResult } from './tools'
+import { sameRequest, TOOL_LIMITS, type ChatToolRequest, type ChatToolResult } from './tools'
 import type { ChatInput, ChatReply, FallbackReason } from './types'
 
 export type ChatPhase = 'analyzing' | 'consulting' | 'responding'
@@ -63,6 +63,8 @@ export const DEFAULT_CHAT_TIMEOUT_MS = 40_000
  * IA o sin conexión no se reintenta: no cambiaría nada.
  */
 export const CHAT_RETRY_WITHIN_MS = 15_000
+/** Pasado este tiempo ya no se le ofrecen más consultas: tiene que quedarle plazo para responder. */
+export const TOOLS_WITHIN_MS = 16_000
 
 export interface ChatEngine {
   ask(input: ChatInput): Promise<ChatReply>
@@ -81,19 +83,27 @@ export function createChatEngine({ transport, timeoutMs = DEFAULT_CHAT_TIMEOUT_M
 
   async function askAI(input: ChatInput, signal: AbortSignal): Promise<ChatReply> {
     onPhase?.('responding')
-    // Como mucho TOOL_LIMITS.MAX_ROUNDS consultas: si el modelo pide más, o no hay quien la ejecute, responde el motor local.
-    let current = input
+    // Como mucho TOOL_LIMITS.MAX_ROUNDS consultas, y ninguna más si ya se ha ido el tiempo o repite la misma: entonces
+    // tiene que responder con lo que hay. Si aun así pide otra, o no hay quien la ejecute, responde el motor local.
+    const start = Date.now()
+    let results: ChatToolResult[] = input.toolResults ?? []
+    let toolsLeft: number = runTool ? TOOL_LIMITS.MAX_ROUNDS : 0
     let reply: ChatReply | null = null
-    for (let round = 0; reply === null; round++) {
-      const turn = await transport.ask(current, signal)
+    while (reply === null) {
+      const offered = toolsLeft > 0 && results.length < TOOL_LIMITS.MAX_RESULTS && Date.now() - start < TOOLS_WITHIN_MS
+      const turn = await transport.ask({ ...input, ...(results.length > 0 ? { toolResults: results } : {}), toolsLeft: offered ? toolsLeft : 0 }, signal)
       if (!('toolRequest' in turn)) {
         reply = turn
         break
       }
-      if (!runTool || round >= TOOL_LIMITS.MAX_ROUNDS) throw new ChatTransportError('error', 'consulta no atendida')
+      if (!runTool || !offered) throw new ChatTransportError('error', 'consulta no atendida')
+      if (results.some((r) => sameRequest(r.consulta, turn.toolRequest))) {
+        toolsLeft = 0
+        continue
+      }
       onPhase?.('consulting')
-      const result = await runTool(turn.toolRequest)
-      current = { ...input, toolResults: [result] }
+      results = [...results, await runTool(turn.toolRequest)]
+      toolsLeft -= 1
       onPhase?.('responding')
     }
     // El texto, la propuesta y el siguiente paso ya vienen validados del servidor.

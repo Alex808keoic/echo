@@ -37,7 +37,7 @@ import { decide } from '../../core/decision'
 import { buildExpressionRequest, mergeExpression, parseExpression } from '../../core/expression'
 import { validateExpression } from '../../core/semantic'
 import { buildChatRequest } from '../../chat/prompt'
-import { parseToolRequest, SERVER_TOOLS, type ChatToolRequest } from '../../chat/tools'
+import { CALC_TOOLS, parseToolRequest, SERVER_TOOLS, toolsOffered, type ChatToolRequest } from '../../chat/tools'
 import { searchMarket } from '../../../market/search'
 import type { ChatInput, ChatReply } from '../../chat/types'
 import { redactChatInput, redactMemory } from '../../chat/secrets'
@@ -331,10 +331,10 @@ export async function chatWithProvider(provider: Model, rawInput: ChatInput, sig
 export type ChatTurn = { reply: ChatReply } | { toolRequest: ChatToolRequest }
 
 /**
- * Igual que `chatWithProvider`, pero la primera llamada puede pedir UNA consulta
- * a los datos del usuario (`consulta`), que el dispositivo ejecuta y devuelve en
- * `toolResults`. Con resultados ya no se ofrece consultar: el modelo responde, y
- * la respuesta se valida con las cifras del resultado permitidas. Una consulta
+ * Igual que `chatWithProvider`, pero el modelo puede pedir una consulta a los datos
+ * del usuario o una cuenta (`consulta`), que el dispositivo ejecuta y devuelve en
+ * `toolResults`. Cuántas le quedan lo dice `toolsLeft`; sin ninguna, responde, y
+ * la respuesta se valida con las cifras de los resultados permitidas. Una consulta
  * no válida se ignora y se juzga la respuesta. En los logs, solo el nombre de la consulta.
  */
 export interface ChatTurnDeps {
@@ -347,13 +347,14 @@ export interface ChatTurnDeps {
 export async function chatTurnWithProvider(provider: Model, rawInput: ChatInput, signal?: AbortSignal, deps: ChatTurnDeps = {}): Promise<ChatTurn> {
   const model = asLanguageModel(provider)
   const input = redactChatInput(rawInput)
-  const tools = !input.toolResults
+  const tools = toolsOffered(input)
   // Cada intento de la cadena se valida: o pide una consulta válida, o trae una respuesta que AXIS acepta.
   // Si no, `malformed` y la cadena prueba el siguiente proveedor.
   const accept = async (out: unknown, modelId: string): Promise<{ toolRequest: ChatToolRequest } | { reply: ChatReply }> => {
     if (!isRecord(out)) throw new AIProviderError('malformed', 'la salida no es un objeto')
     const toolRequest = tools ? parseToolRequest(out.consulta) : null
-    if (toolRequest) return { toolRequest }
+    // Un cliente antiguo no sabe hacer cuentas: se ignora y se juzga la respuesta.
+    if (toolRequest && !(input.toolsLeft === undefined && CALC_TOOLS.has(toolRequest.herramienta))) return { toolRequest }
     const { consulta: _ignored, ...rest } = out
     void _ignored
     return { reply: await finishChatReply(rest, input, modelId) }
@@ -369,7 +370,8 @@ export async function chatTurnWithProvider(provider: Model, rawInput: ChatInput,
       if (!consume()) throw new AIProviderError('rate-limit', 'sin cupo para la consulta de mercado')
       const search = deps.searchMarket ?? ((text: string) => searchMarket(text, { now: new Date(), dataUrl: process.env.NEXT_PUBLIC_MARKET_DATA_URL }))
       const resultado = await search(toolRequest.texto ?? '')
-      return chatTurnWithProvider(provider, { ...input, toolResults: [{ consulta: toolRequest, resultado }] }, signal, deps)
+      // Ya no puede pedir otra: tiene lo que buscó más las cuentas que hubiera.
+      return chatTurnWithProvider(provider, { ...input, toolResults: [...(input.toolResults ?? []), { consulta: toolRequest, resultado }], ...(input.toolsLeft !== undefined ? { toolsLeft: 0 } : {}) }, signal, deps)
     }
     console.info('[axis] chat: consulta:', toolRequest.herramienta)
     return { toolRequest }

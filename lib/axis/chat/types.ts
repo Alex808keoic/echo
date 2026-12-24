@@ -147,10 +147,12 @@ export interface ChatInput {
   /** Sin productos exactos (quien no es el dueño). En el servidor lo pone `/api/axis`, nunca el navegador. */
   generic?: boolean
   /**
-   * Resultado de la consulta que pidió el modelo (parte 4c), ejecutada en el
-   * dispositivo. Presente solo en la segunda llamada: entonces el modelo ya no puede pedir otra.
+   * Resultados de las consultas que pidió el modelo (parte 4c), ejecutadas en el dispositivo, y de las cuentas que
+   * el dispositivo hizo antes de llamar (chat/calc.ts). En orden.
    */
   toolResults?: ChatToolResult[]
+  /** Consultas que aún puede pedir el modelo; lo fija el motor. Ausente (cliente antiguo): una, y solo sin resultados. */
+  toolsLeft?: number
 }
 
 /* ================================ SALIDA ================================ */

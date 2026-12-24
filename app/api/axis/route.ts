@@ -20,7 +20,7 @@ import { AXIS_AI_LIMITS, consumeInstanceSlot } from '@/lib/axis/ai/server/limits
 import { AIProviderError } from '@/lib/axis/ai/provider'
 import { isChatPayload } from '@/lib/axis/chat/validate'
 import { isChatFinancialHistory } from '@/lib/axis/chat/financial-history'
-import { isChatToolResults, type ChatToolResult } from '@/lib/axis/chat/tools'
+import { isChatToolResults, TOOL_LIMITS, type ChatToolResult } from '@/lib/axis/chat/tools'
 import type { AxisMemory, MarketContext } from '@/lib/axis/types'
 import { withAccess } from '@/lib/access/server'
 
@@ -93,7 +93,9 @@ async function answer(request: Request, generic: boolean): Promise<Response> {
       // Resultado de la consulta que pidió el modelo (parte 4c): solo si tiene la forma y los límites esperados.
       if (rec.toolResults !== undefined && !isChatToolResults(rec.toolResults)) return NextResponse.json({ error: 'bad-request' }, { status: 400, headers: NO_STORE })
       const toolResults = rec.toolResults as ChatToolResult[] | undefined
-      const turn = await chatTurnWithProvider(model, { context, market, memory, conversation: chat.conversation, message: chat.message, history, generic, ...(toolResults ? { toolResults } : {}) }, request.signal)
+      // Cuántas consultas le quedan al modelo: nunca más del tope, lo mande quien lo mande.
+      const toolsLeft = typeof rec.toolsLeft === 'number' && Number.isInteger(rec.toolsLeft) ? Math.min(Math.max(0, rec.toolsLeft), TOOL_LIMITS.MAX_ROUNDS) : undefined
+      const turn = await chatTurnWithProvider(model, { context, market, memory, conversation: chat.conversation, message: chat.message, history, generic, ...(toolResults ? { toolResults } : {}), ...(toolsLeft !== undefined ? { toolsLeft } : {}) }, request.signal)
       return NextResponse.json(turn, { headers: NO_STORE })
     }
     const analysis = await analyzeWithProvider(model, context, memory, request.signal, market, mode)

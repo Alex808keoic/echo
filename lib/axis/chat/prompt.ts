@@ -29,7 +29,7 @@ import { AXIS_CHAT_SCHEMA } from './schema'
 import { readable } from './readable'
 import { historyForPrompt } from './financial-history'
 import { reviewUserPlan, userPlanForPrompt } from './user-plan'
-import { TOOL_REQUEST_SCHEMA, TOOLS_FOR_PROMPT } from './tools'
+import { CALC_REQUEST_SCHEMA, CALC_TOOLS, RESULTS_GUIDE, TOOL_REQUEST_SCHEMA, TOOLS_FOR_PROMPT, toolsForPrompt, toolsOffered } from './tools'
 import type { ChatInput } from './types'
 
 export { AXIS_CHAT_SYSTEM_PROMPT }
@@ -79,6 +79,12 @@ export const AXIS_CHAT_TOOL_SCHEMA = {
   required: [...AXIS_CHAT_SCHEMA.required, 'consulta'],
 } as const
 
+/** El mismo, para quien también sabe hacer cuentas (chat/calc.ts). */
+export const AXIS_CHAT_CALC_SCHEMA = {
+  ...AXIS_CHAT_TOOL_SCHEMA,
+  properties: { ...AXIS_CHAT_SCHEMA.properties, consulta: CALC_REQUEST_SCHEMA },
+} as const
+
 /** Los productos elegidos y el encaje, en corto: mismos nombres, fichas y veredictos. */
 function shortGuideParts(g: ReturnType<typeof guideForPrompt>) {
   const short = <T extends { por_que: string }>(o: T): T => ({ ...o, por_que: firstSentences(o.por_que, 160) })
@@ -91,12 +97,12 @@ function shortGuideParts(g: ReturnType<typeof guideForPrompt>) {
 }
 
 /**
- * `tools`: la primera llamada puede pedir UNA consulta (parte 4c). Con
- * `toolResults` (segunda llamada) nunca: van los resultados y el esquema de siempre.
+ * `tools`: puede pedir una consulta (parte 4c) mientras le queden (`toolsLeft`). Si no,
+ * van los resultados y el esquema de siempre.
  */
 export function buildChatRequest(input: ChatInput, { tools = false }: { tools?: boolean } = {}): AIRequest {
-  const { context, market, memory, conversation, message, history, toolResults } = input
-  const offerTools = tools && !toolResults
+  const { context, market, memory, conversation, message, history, toolResults, toolsLeft } = input
+  const offerTools = tools && toolsOffered(input)
   const signals = detectSignals(context, market ?? null, reconcileProfile(profileFromMemory(memory), context))
   // La misma decisión que el análisis y la validación: de ella salen el plan y el tono.
   const decision = decide({ context, market: market ?? null, memory })
@@ -108,6 +114,12 @@ export function buildChatRequest(input: ChatInput, { tools = false }: { tools?: 
   const panorama = marketTopic ? chatPanoramaOf(market) : null
   const season = marketTopic ? chatSeasonOf(market) : null
   const epoca = season ? { epoca_actual: seasonForPrompt(season, input.generic) } : {}
+  const results = toolResults
+    ? {
+        resultados_de_consultas: toolResults.map((r) => ({ consulta: r.consulta, resultado: r.resultado })),
+        ...(toolResults.some((r) => CALC_TOOLS.has(r.consulta.herramienta)) ? { como_usar_los_resultados: RESULTS_GUIDE } : {}),
+      }
+    : {}
   const payload = {
     datos_actuales: {
       contexto_financiero: minimalContext(context),
@@ -137,8 +149,8 @@ export function buildChatRequest(input: ChatInput, { tools = false }: { tools?: 
     // Guía para invertir: solo si el mensaje nombra tipos de producto (información general y encaje con su plan).
     ...(guide ? { guia_para_invertir: guideForPrompt(guide) } : {}),
     ...(userPlan ? { plan_que_propone: userPlanForPrompt(userPlan) } : {}),
-    ...(offerTools ? { consultas_disponibles: TOOLS_FOR_PROMPT } : {}),
-    ...(toolResults ? { resultados_de_consultas: toolResults.map((r) => ({ consulta: r.consulta, resultado: r.resultado })) } : {}),
+    ...(offerTools ? { consultas_disponibles: toolsLeft === undefined ? TOOLS_FOR_PROMPT : toolsForPrompt({ left: toolsLeft, generic: input.generic }) } : {}),
+    ...results,
   }
   // Versión reducida para el fallback al que la completa no le cabe (Groq gratuito, ~21.000 caracteres): sin
   // histórico, mercado, conversación antigua, conclusiones ni consultas, y la guía sin su historia. Con datos
@@ -161,7 +173,7 @@ export function buildChatRequest(input: ChatInput, { tools = false }: { tools?: 
     ...(compactGuide
       ? { guia_para_invertir: { ...compactGuide, ...(level > 0 ? shortGuideParts(compactGuide) : {}), tipos: compactGuide.tipos.map(({ historia: _h, como_compararlo: _c, ...t }) => (void _h, void _c, level > 1 ? { nombre: t.nombre, riesgo: t.riesgo, plazo: t.plazo } : level > 0 ? { nombre: t.nombre, que_es: t.que_es, riesgo: t.riesgo, plazo: t.plazo, tener_en_cuenta: t.tener_en_cuenta } : t)) } }
       : {}),
-    ...(toolResults ? { resultados_de_consultas: payload.resultados_de_consultas } : {}),
+    ...results,
   })
   const intro = 'Responde a «consulta_actual» y devuelve el JSON de la respuesta.\n\n'
   const room = (AXIS_AI_LIMITS.MAX_REQUEST_CHARS_BY_PROVIDER.groq ?? Infinity) - AXIS_CHAT_SYSTEM_PROMPT.length - JSON.stringify(AXIS_CHAT_SCHEMA).length
@@ -170,7 +182,7 @@ export function buildChatRequest(input: ChatInput, { tools = false }: { tools?: 
   return {
     system: AXIS_CHAT_SYSTEM_PROMPT,
     user: `${intro}${JSON.stringify(payload)}`,
-    schema: (offerTools ? AXIS_CHAT_TOOL_SCHEMA : AXIS_CHAT_SCHEMA) as unknown as Record<string, unknown>,
+    schema: (offerTools ? (toolsLeft === undefined ? AXIS_CHAT_TOOL_SCHEMA : AXIS_CHAT_CALC_SCHEMA) : AXIS_CHAT_SCHEMA) as unknown as Record<string, unknown>,
     compact: { system: AXIS_CHAT_SYSTEM_PROMPT, user: reduced, schema: AXIS_CHAT_SCHEMA as unknown as Record<string, unknown> },
   }
 }

@@ -119,8 +119,9 @@ describe('ejecución en el dispositivo (runChatTool)', () => {
 describe('lo que el servidor acepta del dispositivo (isChatToolResults)', () => {
   const ok = runChatTool({ herramienta: 'resumen_mes', mes: '2026-08' }, MOVEMENTS)
   it('un resultado válido', () => assert.equal(isChatToolResults([ok]), true))
-  it('más de una consulta, vacío, consulta inválida, demasiado grande o con un secreto: no', () => {
-    assert.equal(isChatToolResults([ok, ok]), false)
+  it('demasiados, vacío, consulta inválida, demasiado grande o con un secreto: no', () => {
+    // Desde el 2026-12-24 puede haber varios (chat/calc.ts), hasta MAX_RESULTS.
+    assert.equal(isChatToolResults(Array(TOOL_LIMITS.MAX_RESULTS + 1).fill(ok)), false)
     assert.equal(isChatToolResults([]), false)
     assert.equal(isChatToolResults([{ ...ok, consulta: { herramienta: 'borrar' } }]), false)
     assert.equal(isChatToolResults([{ ...ok, resultado: { x: 'y'.repeat(3_000) } }]), false)
@@ -177,7 +178,7 @@ describe('servidor (chatTurnWithProvider)', () => {
   })
 })
 
-describe('motor del dispositivo: una consulta como mucho', () => {
+describe('motor del dispositivo: consultas', () => {
   const reply = (text: string): ChatReply => ({ text, confidence: 'media', memoryProposal: null, engine: AI_ENGINE_INFO, generatedAt: NOW.toISOString() })
 
   it('pide → el dispositivo la ejecuta → responde', async () => {
@@ -202,7 +203,7 @@ describe('motor del dispositivo: una consulta como mucho', () => {
     assert.ok(phases.includes('consulting'))
   })
 
-  it('si pide una segunda consulta: motor local (sin bucles)', async () => {
+  it('si no deja de pedir la misma consulta: motor local (sin bucles)', async () => {
     const transport: ChatTransport = { isAvailable: async () => true, ask: async () => ({ toolRequest: { herramienta: 'resumen_mes', mes: '2026-08' } }) }
     const out = await createChatEngine({ transport, runTool: (r) => runChatTool(r, MOVEMENTS) }).ask(chatInput())
     assert.equal(out.fallbackReason, 'error')

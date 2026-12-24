@@ -20,7 +20,10 @@ import { buildFinancialContext } from '@/lib/axis/context'
 import { buildChatFinancialHistory } from '@/lib/axis/chat/financial-history'
 import { browserChatTransport } from '@/lib/axis/chat/browser-transport'
 import { createChatEngine, type ChatPhase } from '@/lib/axis/chat/engine'
-import { runChatTool } from '@/lib/axis/chat/tools'
+import { detectCalc, isCalcRequest, runCalc, type CalcDeps } from '@/lib/axis/chat/calc'
+import { runChatTool, type ChatToolResult } from '@/lib/axis/chat/tools'
+import { equityReturnFrom } from '@/lib/axis/plan/equity-return'
+import { inflationFrom } from '@/lib/axis/plan/inflation'
 import type { Movement } from '@/lib/types'
 import { appendMessage, canRetry, updateMessage, windowForModel } from '@/lib/axis/chat/history'
 import { redactSecrets } from '@/lib/axis/chat/secrets'
@@ -41,6 +44,16 @@ import type { FinancialOverview } from './use-financial-overview'
  */
 export type ChatStatus = 'preparing' | 'idle' | 'analyzing' | 'consulting' | 'responding' | 'error'
 
+/** Las cuentas claras del mensaje, hechas antes de preguntar a la IA. Si algo falla, el chat sigue sin ellas. */
+function calcsFor(text: string, before: ConversationState, deps: CalcDeps): ChatToolResult[] {
+  try {
+    const previous = before.messages.filter((m) => m.role === 'user').at(-1)?.text
+    return detectCalc(text, previous, deps.generic).map((r) => runCalc(r, deps))
+  } catch {
+    return []
+  }
+}
+
 export function useAxisChat(overview: FinancialOverview | undefined, market: MarketContext | null) {
   const stored = useLiveQuery(getConversation, [])
   const memories = useLiveQuery(listUserMemories, [], [] as UserMemory[])
@@ -54,13 +67,19 @@ export function useAxisChat(overview: FinancialOverview | undefined, market: Mar
   // Movimientos actuales para las consultas del modelo (parte 4c): el motor se crea una vez y lee siempre los últimos.
   const movementsRef = useRef<Movement[]>([])
   movementsRef.current = overview?.movements ?? []
+  // Lo que necesitan las cuentas (chat/calc.ts): los datos de esta pregunta, solo en el dispositivo.
+  const calcRef = useRef<CalcDeps | null>(null)
   const [engine] = useState(() =>
     createChatEngine({
       transport: browserChatTransport,
       isOffline: () => typeof navigator !== 'undefined' && navigator.onLine === false,
       onPhase: (phase: ChatPhase) => setStatus(phase),
       // La consulta se ejecuta aquí, sobre los datos locales: solo el resultado resumido sale del dispositivo.
-      runTool: (request) => runChatTool(request, movementsRef.current),
+      runTool: (request) => {
+        if (!isCalcRequest(request)) return runChatTool(request, movementsRef.current)
+        if (!calcRef.current) throw new Error('sin datos para hacer la cuenta')
+        return runCalc(request, calcRef.current)
+      },
     }),
   )
 
@@ -105,7 +124,10 @@ export function useAxisChat(overview: FinancialOverview | undefined, market: Mar
         const memory = (await getAxisMemory()) ?? undefined
         // Histórico compacto de movimientos reales, calculado aquí (nunca por el modelo).
         const history = buildChatFinancialHistory(overview.movements, context.asOf)
-        const reply = await engine.ask({ context, market, memory, conversation: windowForModel(withUser), message: text, history, generic: !owner })
+        const deps: CalcDeps = { snapshot: overview.axisSnapshot, ...(memory ? { memory } : {}), asOf: context.asOf, inflation: inflationFrom(market), equityReturn: equityReturnFrom(market), generic: !owner }
+        calcRef.current = deps
+        const toolResults = calcsFor(text, base, deps)
+        const reply = await engine.ask({ context, market, memory, conversation: windowForModel(withUser), message: text, history, generic: !owner, ...(toolResults.length > 0 ? { toolResults } : {}) })
         const axisMessage: ChatMessage = {
           id: newId(),
           role: 'axis',
