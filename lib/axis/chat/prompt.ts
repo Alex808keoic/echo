@@ -15,7 +15,8 @@
  */
 import { detectSignals } from '../rules'
 import { decide } from '../core/decision'
-import { chatPlanOf, planForPrompt } from '../plan/chat'
+import { AXIS_AI_LIMITS } from '../ai/server/limits'
+import { chatPlanOf, firstSentences, planForCompactPrompt, planForPrompt } from '../plan/chat'
 import { coachingTone, TONE_GUIDE } from '../coaching'
 import { chatGuideOf, guideForPrompt } from '../guide/chat'
 import { chatSeasonOf, SEASON_QUESTION, seasonForCompactPrompt, seasonForPrompt } from './season'
@@ -77,6 +78,17 @@ export const AXIS_CHAT_TOOL_SCHEMA = {
   required: [...AXIS_CHAT_SCHEMA.required, 'consulta'],
 } as const
 
+/** Los productos elegidos y el encaje, en corto: mismos nombres, fichas y veredictos. */
+function shortGuideParts(g: ReturnType<typeof guideForPrompt>) {
+  const short = <T extends { por_que: string }>(o: T): T => ({ ...o, por_que: firstSentences(o.por_que, 160) })
+  return {
+    encaje_con_su_plan: g.encaje_con_su_plan.map(({ comprobar: _checks, ...f }) => f),
+    ...(g.producto_elegido
+      ? { producto_elegido: g.producto_elegido.map((p) => ('opciones' in p && p.opciones ? { ...p, opciones: p.opciones.map(({ otras_opciones: others, ...o }) => ({ ...short(o), ...(others ? { otras_opciones: others.map((a) => (typeof a === 'string' ? a : a.nombre)) } : {}) })) } : p)) }
+      : {}),
+  }
+}
+
 /**
  * `tools`: la primera llamada puede pedir UNA consulta (parte 4c). Con
  * `toolResults` (segunda llamada) nunca: van los resultados y el esquema de siempre.
@@ -130,29 +142,34 @@ export function buildChatRequest(input: ChatInput, { tools = false }: { tools?: 
   // Versión reducida para el fallback al que la completa no le cabe (Groq gratuito, ~21.000 caracteres): sin
   // histórico, mercado, conversación antigua, conclusiones ni consultas, y la guía sin su historia. Con datos
   // reales la completa pesaba 28.000 y Groq se saltaba: respondía el motor local (2026-11-07).
+  // Con dos fondos y una sola orden volvió a pasarse (2026-12-24): el plan va resumido y, si aun así no cabe, se
+  // recorta por niveles (guía, conversación) hasta que quepa.
   const compactGuide = guide ? guideForPrompt(guide) : null
-  const compactPayload = {
+  const compactPayload = (level: number) => ({
     datos_actuales: {
       contexto_financiero: payload.datos_actuales.contexto_financiero,
-      senales_detectadas_por_finax: payload.datos_actuales.senales_detectadas_por_finax,
-      ...(season ? { epoca_actual: seasonForCompactPrompt(season, input.generic) } : {}),
-      plan_de_reparto: payload.datos_actuales.plan_de_reparto,
+      ...(level > 1 ? {} : { senales_detectadas_por_finax: payload.datos_actuales.senales_detectadas_por_finax }),
+      ...(season && level < 2 ? { epoca_actual: seasonForCompactPrompt(season, input.generic) } : {}),
+      plan_de_reparto: planForCompactPrompt(chatPlan, level > 0),
       tono_sugerido: payload.datos_actuales.tono_sugerido,
     },
     memoria: { memorias_del_usuario: payload.memoria.memorias_del_usuario },
-    conversacion_actual: { resumen_de_lo_anterior: conversation.summary, ultimos_mensajes: conversation.recent.slice(-2).map((m) => ({ ...m, text: m.text.length > 600 ? `${m.text.slice(0, 600)}…` : m.text })) },
+    conversacion_actual: { resumen_de_lo_anterior: conversation.summary, ultimos_mensajes: conversation.recent.slice(level > 1 ? -1 : -2).map((m) => ({ ...m, text: m.text.length > 600 ? `${m.text.slice(0, 600)}…` : m.text })) },
     consulta_actual: message,
     ...(userPlan ? { plan_que_propone: userPlanForPrompt(userPlan) } : {}),
     ...(compactGuide
-      ? { guia_para_invertir: { ...compactGuide, tipos: compactGuide.tipos.map(({ historia: _h, como_compararlo: _c, ...t }) => (void _h, void _c, t)) } }
+      ? { guia_para_invertir: { ...compactGuide, ...(level > 0 ? shortGuideParts(compactGuide) : {}), tipos: compactGuide.tipos.map(({ historia: _h, como_compararlo: _c, ...t }) => (void _h, void _c, level > 0 ? { nombre: t.nombre, que_es: t.que_es, riesgo: t.riesgo, plazo: t.plazo, tener_en_cuenta: t.tener_en_cuenta } : t)) } }
       : {}),
     ...(toolResults ? { resultados_de_consultas: payload.resultados_de_consultas } : {}),
-  }
+  })
   const intro = 'Responde a «consulta_actual» y devuelve el JSON de la respuesta.\n\n'
+  const room = (AXIS_AI_LIMITS.MAX_REQUEST_CHARS_BY_PROVIDER.groq ?? Infinity) - AXIS_CHAT_SYSTEM_PROMPT.length - JSON.stringify(AXIS_CHAT_SCHEMA).length
+  const compactUser = (level: number) => `${intro}${JSON.stringify(compactPayload(level))}`
+  const reduced = [0, 1].map(compactUser).find((u) => u.length <= room) ?? compactUser(2)
   return {
     system: AXIS_CHAT_SYSTEM_PROMPT,
     user: `${intro}${JSON.stringify(payload)}`,
     schema: (offerTools ? AXIS_CHAT_TOOL_SCHEMA : AXIS_CHAT_SCHEMA) as unknown as Record<string, unknown>,
-    compact: { system: AXIS_CHAT_SYSTEM_PROMPT, user: `${intro}${JSON.stringify(compactPayload)}`, schema: AXIS_CHAT_SCHEMA as unknown as Record<string, unknown> },
+    compact: { system: AXIS_CHAT_SYSTEM_PROMPT, user: reduced, schema: AXIS_CHAT_SCHEMA as unknown as Record<string, unknown> },
   }
 }
