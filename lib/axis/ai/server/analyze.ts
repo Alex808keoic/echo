@@ -76,7 +76,7 @@ export interface AIServerConfig {
   provider: AxisAiProviderId | null
   /** Proveedor de fallback (`AXIS_AI_FALLBACK_PROVIDER`), distinto del principal. */
   fallbackProvider: AxisAiProviderId | null
-  /** La cadena en orden (principal, fallback), con o sin credenciales. */
+  /** La cadena en orden (principal, fallback y, si hay clave, Gemini). */
   providers: ProviderSettings[]
   /** Decision First activo (`AXIS_DECISION_FIRST=true`). */
   decisionFirst: boolean
@@ -101,7 +101,9 @@ export function readAIServerConfig(env: Record<string, string | undefined> = pro
   const provider = providerIdOf(env.AXIS_AI_PROVIDER)
   const fallback = provider ? providerIdOf(env.AXIS_AI_FALLBACK_PROVIDER) : null
   const fallbackProvider = fallback !== provider ? fallback : null
-  const providers = [provider, fallbackProvider].filter((id): id is AxisAiProviderId => id !== null).map((id, i) => settingsOf(id, env, i === 0))
+  // Tercera opción (fase 6): Gemini gratis, solo si hay clave y no está ya en la cadena.
+  const third = provider && fallbackProvider && provider !== 'gemini' && fallbackProvider !== 'gemini' && clean(env.GEMINI_API_KEY) ? 'gemini' : null
+  const providers = [provider, fallbackProvider, third].filter((id): id is AxisAiProviderId => id !== null).map((id, i) => settingsOf(id, env, i === 0))
   const decisionFirst = env.AXIS_DECISION_FIRST?.trim().toLowerCase() === 'true'
   return { enabled, provider, fallbackProvider, providers, decisionFirst }
 }
@@ -375,6 +377,10 @@ export async function chatTurnWithProvider(provider: Model, rawInput: ChatInput,
   return turn
 }
 
+/** «2 130,00 €» → «2.130,00 €» (algunos modelos separan los miles con un espacio). */
+export const dottedThousands = (text: string): string =>
+  text.replace(/(?<![\d.,])\d{1,3}(?:[ \u00a0\u202f\u2009]\d{3})+(?=(?:,\d{1,2})?\s?(?:€|euros?\b))/g, (m) => m.replace(/\s/g, '.'))
+
 /** Forma, puerta de datos de perfil y validación semántica de la salida del modelo. Lanza si no es válida. */
 async function finishChatReply(raw: unknown, input: ChatInput, answeredBy: string): Promise<ChatReply> {
   if (!isRecord(raw)) throw new AIProviderError('malformed', 'la salida no es un objeto')
@@ -393,6 +399,8 @@ async function finishChatReply(raw: unknown, input: ChatInput, answeredBy: strin
     throw error
   }
   // El dato estructurado sale del mensaje del usuario, no del modelo (misma puerta que las respuestas locales).
+  // «2 130,00 €» con espacio de miles se leería como 130 €: se escribe siempre «2.130,00 €».
+  parsed = { ...parsed, text: dottedThousands(parsed.text) }
   const { reply, outcome, extraction } = withProfileProposal(parsed, input.message)
   logProposal(extractionLabel(extraction), outcome)
   // Misma frontera que el análisis: la respuesta se juzga frente a la decisión determinista de AXIS.

@@ -114,6 +114,8 @@ const GENERIC_POSITION = /\b(?:posicion(?:es)?|cartera|inversion(?:es)?)\b/
 /** Activos e instrumentos que no existen en los datos del usuario: siempre externos. «Fondo de emergencia» es el colchón, no un fondo de inversión. */
 const EXTERNAL = /\b(?:acciones?|fondos?(?! de emergencia)|etfs?|etc|indexados?|cripto(?:monedas?)?|bitcoin|ethereum|oro|plata|bonos?|letras|plazo fijo|depositos?|inmuebles?|pisos?|bolsa|criptos?|tesla|nvidia|apple|amazon|microsoft|google|s&p|nasdaq|ibex)\b/
 
+const THAT_FUND = /\b(?:ese|este|dicho|tu) fondo\b(?! (?:indexado|de inversion|monetario|mixto|de bonos|de acciones))(?: de emergencia\b)?/
+
 /**
  * Longitud mínima del nombre de una entidad para buscarlo dentro de un texto.
  * Un objetivo o una posición llamados «a» o «PC» aparecerían dentro de casi
@@ -148,6 +150,8 @@ function targetOf(clause: string, original: string, entities: KnownEntities, cls
   for (const o of entities.objectives) if (mentions(n, o.name)) return { kind: 'objective', id: o.id, name: o.name }
   for (const p of entities.positions) if (mentions(n, p.name)) return { kind: 'position', id: p.id, name: p.name }
   for (const c of entities.categories) if (mentions(n, c)) return { kind: 'category', id: c, name: c }
+  // «Destina tu ahorro a ese fondo», hablando del de emergencia: es el colchón. «Invierte en ese fondo», no.
+  if (cls !== 'invest' && cls !== 'buy' && THAT_FUND.test(n) && !EXTERNAL.test(n.replace(THAT_FUND, ''))) return { kind: 'cushion' }
   if (EXTERNAL.test(n)) return { kind: 'external', text: n.match(EXTERNAL)?.[0] ?? 'activo externo' }
   if (CUSHION.test(n)) return { kind: 'cushion' }
   if (GENERIC_OBJECTIVE.test(n)) return { kind: 'objective', name: 'objetivo' }

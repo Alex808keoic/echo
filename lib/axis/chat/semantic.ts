@@ -38,6 +38,7 @@ import { historyFigures, monthsWithHistory } from './financial-history'
 import { chatPlanOf, planFigures, planProducts, type ChatPlan } from '../plan/chat'
 import { planProtectsMoney } from '../plan/allocation'
 import { reviewUserPlan, userPlanFigures } from './user-plan'
+import { halfFigures, leftAfterFigures, onlyPlanAmounts, withEuros } from './said-figures'
 import { toolResultFigures } from './tools'
 import { chatGuideOf, guideFigures, guideProducts } from '../guide/chat'
 import { productNames, replaceProducts, type Product } from '../guide/picks'
@@ -73,10 +74,12 @@ export interface ChatGuard {
 export function buildChatGuard(input: ChatInput): ChatGuard {
   const decision = decide({ context: input.context, market: input.market ?? null, memory: input.memory })
   const guide = chatGuideOf(input.message, decision, input.market, input.generic)
-  const base = buildAllowedFigures(decision, { message: input.message })
+  const base = buildAllowedFigures(decision, { message: withEuros(input.message) })
   const earlierUserTexts = input.conversation.recent.filter((m) => m.role === 'user').map((m) => m.text)
   const extra = [
-    ...earlierUserTexts.flatMap((t) => messageFigures(t)),
+    ...earlierUserTexts.flatMap((t) => messageFigures(withEuros(t))),
+    ...halfFigures(input.context, input.message),
+    ...leftAfterFigures(input.context, input.message),
     ...(decision.profile.fields.minLiquidityCents !== undefined ? [moneyFigure('Mínimo de liquidez que quieres mantener', decision.profile.fields.minLiquidityCents, 'context')] : []),
     ...historyFigures(input.history),
     // Resultado de la consulta que pidió el modelo (parte 4c): calculado por Finax en el dispositivo.
@@ -190,9 +193,14 @@ const MANUAL_ALLOCATION_VERBS = /^(?:destin|aport|asign|mete|met[ei]|dedic|reser
 /** «Añade/ingresa X a tu objetivo»: no está en el léxico de consejos. */
 const ADD_TO_OBJECTIVE = /\b(?:añade|añadir|añadas|añadiria|ingresa|ingresar|ingreses)\b[^.!?\n]{0,60}\b(?:objetivos?|meta)\b/i
 
-function manualAllocations(text: string, clauses: AdviceClause[]): string[] {
+/** «Destina 191 € a tus objetivos cercanos», con el importe del plan: es explicar el plan, no una aportación nueva. */
+const PLAN_SPLIT = /\btus objetivos\b/i
+
+function manualAllocations(text: string, clauses: AdviceClause[], plan: ChatPlan): string[] {
+  const amounts = planFigures(plan)
   const found = clauses
     .filter((c) => !c.negated && c.target.kind === 'objective' && MANUAL_ALLOCATION_VERBS.test(normalizeForMatching(c.verb)))
+    .filter((c) => !(PLAN_SPLIT.test(c.clause) && onlyPlanAmounts(c.clause, amounts)))
     .map((c) => c.clause)
   const add = text.match(ADD_TO_OBJECTIVE)
   if (add && !/\b(?:no|sin|nunca|ni)\b/.test(sentenceHead(text, add[0]))) found.push(add[0])
@@ -310,7 +318,7 @@ export function validateChatReply(reply: ChatReply, guard?: ChatGuard): Semantic
   if (execution) violations.push({ invariant: 'execution', field: 'reply', detail: `«${text.match(execution)?.[0]}»` })
 
   const clauses = extractAdvice(products.text, guard.entities)
-  for (const m of manualAllocations(products.text, clauses)) violations.push({ invariant: 'advice', field: 'reply', detail: `aportación manual a un objetivo: ${m}` })
+  for (const m of manualAllocations(products.text, clauses, guard.plan)) violations.push({ invariant: 'advice', field: 'reply', detail: `aportación manual a un objetivo: ${m}` })
   for (const a of adviceViolations(products.text, clauses, guard.decision, guard.plan)) violations.push({ invariant: 'advice', field: 'reply', detail: a })
 
   return violations.length === 0 ? { ok: true } : { ok: false, violations }

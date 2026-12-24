@@ -169,8 +169,8 @@ export interface ChainTiming {
 
 /**
  * Varios modelos en orden (principal → fallback) con un plazo total
- * compartido. Cada intento recibe el tiempo restante menos la reserva de los
- * que vienen detrás; si el anterior falla por un fallo del proveedor
+ * compartido. Cada intento recibe el tiempo restante menos la reserva del
+ * siguiente (una sola: un tercero no le quita tiempo al principal); si el anterior falla por un fallo del proveedor
  * (`isProviderFailure`) y queda tiempo, se prueba el siguiente. Cualquier
  * otro error, o que el llamador cancele, termina la cadena. Si todos
  * fallan, el error llega a la ruta y el cliente responde con el motor local.
@@ -207,7 +207,7 @@ export function fallbackChain(models: AxisLanguageModel[], timing: ChainTiming):
           options.onAttempt?.({ model: model.id, attempt, outcome: 'skipped', maxOutputTokens: model.maxOutputTokens ?? options.maxOutputTokens, errorKind: 'deadline', diagnostics: {} })
           break
         }
-        const budget = Math.min(remaining, Math.max(remaining - later * timing.reserveMs, timing.minAttemptMs))
+        const budget = Math.min(remaining, Math.max(remaining - Math.min(later, 1) * timing.reserveMs, timing.minAttemptMs))
         const controller = new AbortController()
         const timer = setTimeout(() => controller.abort(), budget)
         const onAbort = () => controller.abort()

@@ -15,6 +15,7 @@
  * declarados, memoria ni respuestas anteriores del modelo. Sus cifras entran
  * en las permitidas del chat con su propia fuente (`history`).
  */
+import { formatCents } from '../../money'
 import { inMonth, ownMovements, totalsByCategory } from '../../finance/summary'
 import { movementLabel, type Movement, type MovementType } from '../../types'
 import { closedMonthsOf, monthKeyOf } from '../context'
@@ -182,17 +183,17 @@ export function isChatFinancialHistory(v: unknown): v is ChatFinancialHistory {
   )
 }
 
-/** Para el modelo: compacto y en español, importes en céntimos como el resto del contexto. */
+/** Para el modelo: compacto y en español, importes en euros como el resto del contexto. */
 export function historyForPrompt(history: ChatFinancialHistory) {
   return {
-    nota: 'Calculado por Finax solo con los movimientos registrados (meses cerrados con movimientos y movimientos más grandes). No incluye previsiones ni ingresos recurrentes declarados. Importes en céntimos.',
+    nota: 'Calculado por Finax solo con los movimientos registrados (meses cerrados con movimientos y movimientos más grandes). No incluye previsiones ni ingresos recurrentes declarados. Importes en euros.',
     meses_cerrados: history.closedMonths.map((m) => ({
       mes: m.key,
-      ingresos: m.incomeCents,
-      gastos: m.expenseCents,
+      ingresos: formatCents(m.incomeCents),
+      gastos: formatCents(m.expenseCents),
       movimientos: m.movementCount,
-      principales_gastos: m.topExpenses.map((c) => ({ categoria: c.label, importe: c.cents })),
-      principales_ingresos: m.topIncomes.map((c) => ({ categoria: c.label, importe: c.cents })),
+      principales_gastos: m.topExpenses.map((c) => ({ categoria: c.label, importe: formatCents(c.cents) })),
+      principales_ingresos: m.topIncomes.map((c) => ({ categoria: c.label, importe: formatCents(c.cents) })),
     })),
     movimientos_mas_grandes: {
       mes_en_curso: { mes: history.largestMovements.currentMonth.key, movimientos: history.largestMovements.currentMonth.movements.map(promptMovement) },
@@ -201,4 +202,4 @@ export function historyForPrompt(history: ChatFinancialHistory) {
   }
 }
 
-const promptMovement = (m: HistoryMovement) => ({ fecha: m.date, concepto: m.label, categoria: m.category, tipo: m.type, importe: m.amountCents })
+const promptMovement = (m: HistoryMovement) => ({ fecha: m.date, concepto: m.label, categoria: m.category, tipo: m.type, importe: formatCents(m.amountCents) })

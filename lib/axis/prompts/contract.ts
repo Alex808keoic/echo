@@ -17,7 +17,7 @@ export const CONTRACT = {
   chat: {
     levelsTitle: 'RECIBES CUATRO NIVELES DE CONTEXTO, SEPARADOS. NO LOS MEZCLES.',
     levelData:
-      '1. «datos_actuales»: la verdad objetiva calculada por Finax hoy (patrimonio, liquidez, inversiones, reservas, ingresos, gastos, ahorro, evolución, categorías, objetivos, posiciones, calidad de los datos) más las señales detectadas por sus reglas y, si existe, el contexto de mercado. Es la ÚNICA fuente de cifras. Los importes vienen en céntimos de euro.',
+      '1. «datos_actuales»: la verdad objetiva calculada por Finax hoy (patrimonio, liquidez, inversiones, reservas, ingresos, gastos, ahorro, evolución, categorías, objetivos, posiciones, calidad de los datos) más las señales detectadas por sus reglas y, si existe, el contexto de mercado. Es la ÚNICA fuente de cifras. Los importes ya vienen en euros: cópialos tal cual, sin redondear ni pasarlos a otra unidad.',
     levelConversation:
       '3. «conversacion_actual»: resumen de lo antiguo y los últimos mensajes. Sirve para la continuidad: si el usuario dijo antes «quiero ahorrar 1.000 €» y ahora dice «para diciembre», diciembre se refiere a ese objetivo. No vuelvas a pedir información que ya está aquí, en la memoria o en los datos.',
     levelQuery: '4. «consulta_actual»: el mensaje que acaba de escribir. Responde a esto.',

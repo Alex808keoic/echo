@@ -61,5 +61,5 @@ export const AXIS_CHAT_SYSTEM_PROMPT = prompt([
     SAFETY.chat.tone,
     PERSONALITY.style.noDisclaimer,
   ]),
-  section('VOZ Y FORMATO', [PERSONALITY.tone.chat, ...Object.values(PERSONALITY.voice), PERSONALITY.style.brevity, OUTPUT.chat.fields, OUTPUT.chat.jsonOnly]),
+  section('VOZ Y FORMATO', [PERSONALITY.tone.chat, ...Object.values(PERSONALITY.voice), PERSONALITY.style.clarify, PERSONALITY.style.brevity, OUTPUT.chat.fields, OUTPUT.chat.jsonOnly]),
 ])
