@@ -70,7 +70,7 @@ function FitDetails({ fit }: { fit: PickFit }) {
               ))}
             </ul>
             <p className="text-[11.5px] font-medium leading-snug text-muted-foreground text-pretty">
-              Coste en {fit.years} años (comisiones y compras). {fit.basis} Al ordenar, también resta puntos no poder traspasar sin impuestos o estar menos repartido, y suma tenerlo ya: eso es criterio de Finax.
+              Coste en {fit.years} años (comisiones y compras). {fit.basis} Al ordenar, también resta puntos no poder traspasar sin impuestos, estar menos repartido, alejarse de tu mezcla o tener que llevar dos fondos, y suma tenerlo ya: eso es criterio de Finax.
             </p>
           </div>
         </details>

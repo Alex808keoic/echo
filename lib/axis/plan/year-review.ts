@@ -12,7 +12,7 @@
  */
 import { formatCents } from '../../money'
 import { computeLiquidCents } from '../../finance/patrimonio'
-import { oneOffTotals, summarize, totalsByCategory } from '../../finance/summary'
+import { oneOffTotals, ownMovements, summarize, totalsByCategory } from '../../finance/summary'
 import type { AppConfig, Debt, Movement, Objective, Position } from '../../types'
 import { inflationPhrase, type InflationRef } from './inflation'
 
@@ -61,8 +61,10 @@ export function reviewYear(input: {
   const inYear = snapshot.movements.filter((m) => m.date.startsWith(year))
   if (inYear.length === 0) return null
   const partial = asOf.slice(0, 4) === year
-  const s = summarize(inYear)
-  const oneOff = oneOffTotals(inYear)
+  // Sin lo que adelantaste y te devolvieron: no es gasto ni ingreso tuyo.
+  const own = ownMovements(inYear, snapshot.movements)
+  const s = summarize(own)
+  const oneOff = oneOffTotals(own)
   const months = new Set(inYear.map((m) => m.date.slice(0, 7))).size
   const saved = s.incomeCents - s.expenseCents
   const rate = s.incomeCents > 0 ? Math.round((saved / s.incomeCents) * 100) : null
@@ -75,7 +77,7 @@ export function reviewYear(input: {
     const parts = [oneOff.incomeCents > 0 ? `${eur(oneOff.incomeCents)} de ingresos` : null, oneOff.expenseCents > 0 ? `${eur(oneOff.expenseCents)} de gastos` : null].filter(Boolean)
     lines.push(`De eso, fue puntual: ${parts.join(' y ')}.`)
   }
-  const top = totalsByCategory(inYear.filter((m) => m.puntual !== true), 'gasto')[0]
+  const top = totalsByCategory(own.filter((m) => m.puntual !== true), 'gasto')[0]
   if (top) lines.push(`Donde más gastaste (sin lo puntual): «${top.label}», ${eur(top.cents)} (el ${top.pct} % de tus gastos habituales).`)
 
   // Dinero líquido al empezar el año y al acabarlo (o hoy).

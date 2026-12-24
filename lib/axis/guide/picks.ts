@@ -443,6 +443,50 @@ export function mixedPick({ equityPct }: { equityPct: number | null }): ProductP
   )
 }
 
+/** Los fondos mixtos y su peso en acciones. */
+const MIXED: ReadonlyArray<[number, Candidate]> = [
+  [20, { product: P.life20, scope: 'whole', about: 'Un 20 % en acciones de todo el mundo y el resto en bonos. Se reequilibra solo.' }],
+  [40, { product: P.life40, scope: 'whole', about: 'Un 40 % en acciones de todo el mundo y el resto en bonos. Se reequilibra solo.' }],
+  [60, { product: P.life60, scope: 'whole', about: 'Un 60 % en acciones de todo el mundo y el resto en bonos. Se reequilibra solo.' }],
+  [80, { product: P.life80, scope: 'whole', childRefund: true, about: 'Un 80 % en acciones de todo el mundo y el resto en bonos. Se reequilibra solo.' }],
+]
+/** Por cada punto que se aleja de tu mezcla, y por tener que reequilibrar tú: criterio de Finax, como `PENALTY`. */
+const MIX_GAP = 0.01
+const REBALANCE_YOURSELF = 0.1
+/** Dos fondos solo si el más pequeño recibe esto de una vez: para unos euros al mes, mejor uno solo. */
+const TWO_FUNDS_MIN_CENTS = 10_000
+
+/**
+ * El fondo mixto, comparado con tus datos (2026-12-23): coste, dónde compras y lo lejos que queda de tu mezcla, contra
+ * dos fondos indexados con tu proporción exacta (`companion`, los bonos). `null`: ninguno respeta tus criterios éticos.
+ */
+function mixedChoice(equityPct: number, choice: ChoiceContext, longHorizon: boolean, twoFunds: boolean): ProductPick | null {
+  if (choice.ethical === true) return null
+  const singles = MIXED.map(([pct, c]): Candidate => {
+    const gap = Math.abs(pct - equityPct)
+    return gap === 0 ? c : { ...c, drawback: { points: gap * MIX_GAP, text: `Lleva un ${pct} % en acciones; tu mezcla pide un ${equityPct} %.` } }
+  })
+  const bondsPct = 100 - equityPct
+  const { monthlyCents, lumpCents } = choice.equity
+  const amounts = { monthlyCents: monthlyCents + choice.bonds.monthlyCents, lumpCents: lumpCents + choice.bonds.lumpCents }
+  const world = worldPick(choice, 'fund').main
+  const bonds = bondPick(longHorizon, choice, 'fund').main
+  // Si ya empezaste con los dos fondos, se sigue con ellos aunque vaya quedando menos por repartir.
+  const has = (p: Product) => choice.held.some((h) => productNames(p).some((n) => h.name.toLowerCase().includes(n.toLowerCase())))
+  const started = has(world) && has(bonds)
+  const pair: Candidate[] =
+    twoFunds && (started || Math.min(lumpCents, choice.bonds.lumpCents) >= TWO_FUNDS_MIN_CENTS)
+      ? [{
+          product: world,
+          scope: 'developed',
+          companion: { product: bonds, pct: bondsPct },
+          drawback: { points: REBALANCE_YOURSELF, text: 'Son dos fondos: una vez al año tienes que mirar si siguen cerca de tu mezcla.' },
+          about: 'Dos fondos indexados con tu proporción exacta.',
+        }]
+      : []
+  return chosen([...singles, ...pair], { ...choice, equity: amounts }, 'equity', longHorizon ? 10 : 4)
+}
+
 const CORPORATE = (label: string, keywords: readonly string[]) =>
   pick(label, keywords, P.corpVanguard, 'En vez de un bono suelto, más de 3.600 bonos de empresas con buena calificación, en euros y con la comisión más baja de los tres.', o(P.euroCorp, 'Casi igual y más grande, por un poco más de comisión.'), o(P.corpX, 'Más de 4.000 bonos: el más repartido de los tres comparados junto al de iShares.'))
 
@@ -495,8 +539,8 @@ const TYPE_PICKS: Record<string, (c: PickContext) => TypePicks> = {
       o(P.magallanes, 'Gestora española que busca empresas europeas baratas. El más caro de los tres.'),
       o(P.fidelityWorld, 'La alternativa sin gestor: mucho más barata.'),
     ),
-  'fondo-mixto': (c) => many(mixedPick(c)),
-  'fondo-perfilado': (c) => many(mixedPick(c)),
+  'fondo-mixto': (c) => many(mixedFor(c)),
+  'fondo-perfilado': (c) => many(mixedFor(c)),
   'fondo-sostenible': () =>
     only(P.sri, 'Un índice mundial que se queda con las empresas mejor valoradas en criterios sostenibles, grande y barato.', o(P.sriAmundi, 'Algo más barato, con un filtro de emisiones más duro.'), o(P.sriUbs, 'Muy parecido, un poco más caro.')),
   'fondo-garantizado': () => none('Ninguno: la garantía la pagas tú, con comisiones que se comen buena parte de lo que dan.', ...INSTEAD_SAFE),
@@ -664,6 +708,8 @@ const TYPE_PICKS: Record<string, (c: PickContext) => TypePicks> = {
   'warrants-turbos': () => none('Ninguno: pueden valer cero en un momento.', ...INSTEAD_GROW),
 }
 
+const mixedFor = (c: PickContext): ProductPick => (c.choice && c.equityPct !== null ? mixedChoice(c.equityPct, c.choice, c.longHorizon, false) : null) ?? mixedPick(c)
+
 export function picksForType(typeId: string, context: PickContext): TypePicks {
   const choose = TYPE_PICKS[typeId]
   if (!choose) throw new Error(`Falta guide/picks.ts para «${typeId}»`)
@@ -707,8 +753,26 @@ export function mixPicks(mix: readonly MixPart[], longHorizon: boolean, oneFund 
   const one = (p: MixPart): MixPick => ({ sleeves: [p.key], label: SLEEVES[p.key].label, cents: p.cents, pick: sleevePick(p.key, longHorizon, choice) })
   const diversified = parts.filter((p) => p.key !== 'risky')
   if (!oneFund || diversified.length < 2) return parts.map(one)
+  const equityPct = equityPctOf(diversified)
+  if (choice && equityPct !== null) {
+    const best = mixedChoice(equityPct, choice, longHorizon, true)
+    // Ganan dos fondos (o pides criterios éticos, que ninguno mixto cumple): cada parte, el suyo.
+    if (!best) return parts.map(one)
+    if (best.companion) {
+      const [pair, ...rest] = best.fit!.compared
+      const single = rest.find((c) => !c.companion)
+      const whole = (cents: number) => `${Math.round(cents / 100)} €`
+      const why = single ? `Dos fondos salen mejor que uno mixto con tus importes: unos ${whole(pair.cost.totalCents)} entre los dos frente a ${whole(single.cost.totalCents)} de ${shortName(single.product)} en ${pair.cost.years} años, y con tu proporción exacta. A cambio, una vez al año mira si siguen cerca de tu mezcla.` : null
+      return parts.map((p) => {
+        if (p.key === 'risky') return one(p)
+        const chosenOne = p.key === 'bonds' ? bondPick(longHorizon, choice, 'fund') : worldPick(choice, 'fund')
+        return { ...one(p), pick: why && p.key === 'global-equity' && chosenOne.fit ? { ...chosenOne, fit: { ...chosenOne.fit, reasons: [why, ...chosenOne.fit.reasons] } } : chosenOne }
+      })
+    }
+    return [{ sleeves: diversified.map((p) => p.key), label: 'Un solo fondo mixto', cents: diversified.reduce((t, p) => t + p.cents, 0), pick: best }, ...parts.filter((p) => p.key === 'risky').map(one)]
+  }
   return [
-    { sleeves: diversified.map((p) => p.key), label: 'Un solo fondo mixto', cents: diversified.reduce((t, p) => t + p.cents, 0), pick: mixedPick({ equityPct: equityPctOf(diversified) }) },
+    { sleeves: diversified.map((p) => p.key), label: 'Un solo fondo mixto', cents: diversified.reduce((t, p) => t + p.cents, 0), pick: mixedPick({ equityPct }) },
     ...parts.filter((p) => p.key === 'risky').map(one),
   ]
 }
@@ -720,6 +784,9 @@ export const ONE_FUND_MAX_LUMP_CENTS = 300_000
 function usesOneFund(plan: Pick<AllocationPlan, 'steps'>): boolean {
   return plan.steps.some((s) => (s.kind === 'invest-long-term' || s.kind === 'invest-for-goals') && isSmallSplit(s.mix))
 }
+
+/** Con importes pequeños, los productos de cada parte por separado porque salen mejor que un fondo mixto. */
+export const splitsSmall = (picks: readonly MixPick[]): boolean => picks.some((p) => p.sleeves.length === 1 && p.sleeves[0] === 'bonds') && picks.some((p) => p.sleeves.length === 1 && p.sleeves[0] === 'global-equity')
 
 /** Lo que compraría con un paso del plan; vacío si el paso no invierte. */
 export function stepPicks(step: PlanStep, plan: Pick<AllocationPlan, 'steps' | 'choice' | 'generic'>): MixPick[] {

@@ -280,6 +280,11 @@ export function describeStep(step: PlanStep, plan: AllocationPlan, contextObject
       }
     }
     case 'invest-long-term': {
+      if (step.joined)
+        return {
+          title: `${eur(step.monthlyCents)} al mes de tu ahorro: ya van en la compra de antes`,
+          detail: `Es el ${step.pct} % de lo que te sobra, según tu perfil. No tienes que hacer nada aparte: está incluido en la inversión de cada mes.`,
+        }
       const covered = objectives.some((o) => !isCushionObjective(o) && o.status !== 'achieved')
       const why = step.noObjectives
         ? covered
@@ -323,6 +328,11 @@ export function describeStep(step: PlanStep, plan: AllocationPlan, contextObject
         ...(step.account === null ? { action: { kind: 'answer-profile' as const, label: 'Responder en tu perfil' } } : {}),
       }
     }
+    case 'plan-gifts':
+      return {
+        title: `Aparta ${eur(step.perMonthCents)} al mes para regalos y cumpleaños`,
+        detail: `En los últimos 12 meses llevas ${eur(step.spentCents)} de tu dinero en regalos (sin contar lo que adelantaste por otros). Repartidos en 12 meses son ${eur(step.perMonthCents)}: así Navidad y los cumpleaños no se comen el ahorro de un mes entero.${step.partialYear ? ' Todavía no tienes un año apuntado, así que cuenta con algo más.' : ''}${step.restCents >= step.perMonthCents ? ` Puede salir de los ${eur(step.restCents)} al mes que tu plan deja en la cuenta.` : ''}`,
+      }
     case 'too-much-cash':
       return {
         title: `Tienes ${eur(step.cashCents)} en efectivo`,
@@ -359,9 +369,24 @@ export function describeStep(step: PlanStep, plan: AllocationPlan, contextObject
     }
     {
       const loss = plan.inflation ? idleLossSentence(step.idleCents, plan.inflation) : null
+      const months = plural(step.spreadMonths, 'mes', 'meses')
+      const progress = step.investedNowCents
+        ? step.doneThisMonth
+          ? ` Este mes ya has invertido ${eur(step.investedNowCents)}: lo siguiente, el mes que viene.`
+          : ` Este mes ya has invertido ${eur(step.investedNowCents)}, que cuentan para lo de este mes.`
+        : ''
+      if (step.monthly) {
+        const { monthly } = step
+        return {
+          title: step.doneThisMonth ? `Este mes ya está: el que viene, invierte ${eur(monthly.cents)}` : `Invierte ${eur(monthly.cents)} al mes durante ${months}`,
+          detail: `${monthly.cents > step.perMonthCents ? `Son ${eur(step.perMonthCents)} de los ${eur(step.idleCents)} que tienes sin destino (no los necesitan ni tu colchón ni tus objetivos) y ${eur(monthly.savingsCents)} de tu ahorro del mes, en la misma compra.` : 'Es lo último que te queda sin destino, con tu ahorro del mes incluido.'}${progress} Cada mes sería: ${mixAmounts(monthly.mix)}. Si prefieres hacerlo de una vez: ${mixAmounts(step.mix)}. ${LUMP_SUM_NOTE}${loss ? ` ${loss}` : ''}`,
+          ...riskyWarning(step.mix),
+          ...joinNotes(step.splitHorizon ? SPLIT_HORIZON_NOTE : null, step.mediumHorizon && step.mix.some((p) => p.key === 'bonds' && p.cents > 0) ? SHORT_BONDS_NOTE : null, minorNote(step.adult, step.mix).note),
+        }
+      }
       return {
         title: `Tienes ${eur(step.idleCents)} sin destino`,
-        detail: `No lo necesitan ni tu colchón ni tus objetivos. Puedes invertirlo con la misma mezcla, de una vez o poco a poco: ${eur(step.perMonthCents)} al mes durante ${plural(step.spreadMonths, 'mes', 'meses')}. ${LUMP_SUM_NOTE} Tú eliges. De una vez sería: ${mixAmounts(step.mix)}.${loss ? ` ${loss}` : ''}`,
+        detail: `No lo necesitan ni tu colchón ni tus objetivos. Puedes invertirlo con la misma mezcla, de una vez o poco a poco: ${eur(step.perMonthCents)} al mes durante ${months}.${progress} ${LUMP_SUM_NOTE} Tú eliges. De una vez sería: ${mixAmounts(step.mix)}.${loss ? ` ${loss}` : ''}`,
         ...riskyWarning(step.mix),
         ...joinNotes(step.splitHorizon ? SPLIT_HORIZON_NOTE : null, step.mediumHorizon && step.mix.some((p) => p.key === 'bonds' && p.cents > 0) ? SHORT_BONDS_NOTE : null, minorNote(step.adult, step.mix).note, largeSumNote(step.idleCents, plan)),
       }

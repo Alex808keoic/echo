@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { formatCents } from '@/lib/money'
 import { formatPct } from '@/lib/format'
 import { currentMonthKey, formatMonthLabel, formatMonthYear, formatWeekdayLong, todayISO } from '@/lib/dates'
-import { dailyTotals, filterFrom, historyMonthCount, inMonth, onDate, monthlyTotals, needSplit, pctChange, periodStartISO, totalsByCategory, type NeedSplit, type PeriodId } from '@/lib/finance/summary'
+import { dailyTotals, filterFrom, historyMonthCount, inMonth, onDate, monthlyTotals, needSplit, notOwnExpenseCents, ownMovements, pctChange, periodStartISO, totalsByCategory, type NeedSplit, type PeriodId } from '@/lib/finance/summary'
 import { wealthBreakdown } from '@/lib/finance/wealth-breakdown'
 import { seriesDelta, wealthSources } from '@/lib/finance/patrimonio'
 import { useIsMinor } from '@/hooks/use-minor'
@@ -114,6 +114,7 @@ interface ViewProps {
 
 function WealthView({ overview, range, onRange, onNavigate }: ViewProps) {
   const { open, close } = useSheet()
+  const advancedCents = notOwnExpenseCents(inMonth(overview.movements, currentMonthKey()), overview.movements)
   const { month, previousMonth, liquidCents, investedCents, patrimonioCents, objectivesAllocation: allocation } = overview
   // Patrimonio = líquido + inversiones; líquido = destinado a objetivos (reparto automático) + disponible.
   // Lo que cuenta de las inversiones para objetivos lejanos sigue en «Inversiones»: no se cuenta dos veces.
@@ -183,6 +184,7 @@ function WealthView({ overview, range, onRange, onNavigate }: ViewProps) {
             {changeBadge(month.expenseCents, previousMonth.expenseCents, false)}
           </div>
         </div>
+        {advancedCents > 0 && <p className="mt-3 text-[12px] font-medium leading-snug text-muted-foreground text-pretty">Sin contar {formatCents(advancedCents)} que adelantaste este mes ni lo que te devolvieron.</p>}
       </FinancialCard>
 
       {overview.movements.length > 0 && (
@@ -414,7 +416,9 @@ function FlowView({ overview, type, range, onRange, onNavigate }: ViewProps & { 
   const today = todayISO()
   // «Todo» = desde el primer movimiento (nunca menos que «1A»); con más de 12 meses las barras se desplazan.
   const barMonths = rangeKey === 'Todo' ? historyMonthCount(overview.movements, MONTHS_FOR_RANGE['1A']) : rangeKey === '1S' ? 0 : MONTHS_FOR_RANGE[rangeKey]
-  const bars = week ? dailyTotals(overview.movements, type, 7, today) : monthlyTotals(overview.movements, type, barMonths)
+  // Sin lo que adelantaste y te devuelven: no es gasto ni ingreso tuyo (la lista de Movimientos sí lo enseña todo).
+  const own = ownMovements(overview.movements)
+  const bars = week ? dailyTotals(own, type, 7, today) : monthlyTotals(own, type, barMonths)
   // Lo elegido que ya no está en las barras (otro rango) vuelve a lo de por defecto, igual que en BarChart.
   const picked = pickedMonth !== null && bars.some((b) => b.monthKey === pickedMonth) ? pickedMonth : null
   const thisMonth = currentMonthKey()
@@ -422,11 +426,9 @@ function FlowView({ overview, type, range, onRange, onNavigate }: ViewProps & { 
   const day = week ? picked : null
   const isThisMonth = month === thisMonth
   const periodKey = week ? (day ?? 'semana') : month
-  const monthMovements = week
-    ? day
-      ? onDate(overview.movements, day)
-      : filterFrom(overview.movements, periodStartISO('1S')).filter((m) => m.date <= today)
-    : inMonth(overview.movements, month)
+  const inPeriod = (list: typeof own) => (week ? (day ? onDate(list, day) : filterFrom(list, periodStartISO('1S')).filter((m) => m.date <= today)) : inMonth(list, month))
+  const monthMovements = inPeriod(own)
+  const advancedCents = type === 'gasto' ? notOwnExpenseCents(inPeriod(overview.movements), overview.movements) : 0
   const categories = totalsByCategory(monthMovements, type)
   const monthTotal = categories.reduce((t, c) => t + c.cents, 0)
   // Donut y leyenda salen de las mismas porciones: cada color tiene su fila; lo que no cabe va a «Resto».
@@ -502,6 +504,7 @@ function FlowView({ overview, type, range, onRange, onNavigate }: ViewProps & { 
             ))}
           </ul>
         )}
+        {advancedCents > 0 && <p className="mt-3 text-[12px] font-medium leading-snug text-muted-foreground text-pretty">Sin contar {formatCents(advancedCents)} que adelantaste: es dinero que te devuelven, no gasto tuyo.</p>}
       </FinancialCard>
 
       {need && <NeedCard need={need} monthPhrase={monthPhrase} />}

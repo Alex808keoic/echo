@@ -15,7 +15,7 @@
  * declarados, memoria ni respuestas anteriores del modelo. Sus cifras entran
  * en las permitidas del chat con su propia fuente (`history`).
  */
-import { inMonth, totalsByCategory } from '../../finance/summary'
+import { inMonth, ownMovements, totalsByCategory } from '../../finance/summary'
 import { movementLabel, type Movement, type MovementType } from '../../types'
 import { closedMonthsOf, monthKeyOf } from '../context'
 import { countFigure, moneyFigure, type AllowedFigure } from '../core/figures'
@@ -98,8 +98,10 @@ export function buildChatFinancialHistory(movements: Movement[], asOf: string): 
   const previousKey = monthKeyOf(asOf, -1)
   // Solo hasta hoy: un movimiento con fecha futura no es historia.
   const real = movements.filter((m) => m.date <= asOf)
+  // Lo que adelantaste y te devolvieron no es «tu mayor gasto».
+  const own = ownMovements(real)
   const closedMonths = closedMonthsOf(real, asOf).slice(0, HISTORY_LIMITS.MONTHS).map((month): HistoryMonth => {
-    const inside = inMonth(real, month.key)
+    const inside = inMonth(own, month.key)
     return {
       ...month,
       topExpenses: top(inside, 'gasto', HISTORY_LIMITS.EXPENSE_CATEGORIES),
@@ -109,8 +111,8 @@ export function buildChatFinancialHistory(movements: Movement[], asOf: string): 
   return {
     closedMonths,
     largestMovements: {
-      currentMonth: { key: currentKey, movements: largestOf(inMonth(real, currentKey), HISTORY_LIMITS.LARGEST_MOVEMENTS) },
-      previousMonth: { key: previousKey, movements: largestOf(inMonth(real, previousKey), HISTORY_LIMITS.LARGEST_MOVEMENTS) },
+      currentMonth: { key: currentKey, movements: largestOf(inMonth(own, currentKey), HISTORY_LIMITS.LARGEST_MOVEMENTS) },
+      previousMonth: { key: previousKey, movements: largestOf(inMonth(own, previousKey), HISTORY_LIMITS.LARGEST_MOVEMENTS) },
     },
   }
 }

@@ -11,6 +11,7 @@ import { analyzeLocally, LOCAL_RULES_ENGINE_INFO } from '../local-engine'
 import { profileFromMemory } from '../profile/derive'
 import { decide } from '../core/decision'
 import { chatPlanOf, planLocalReply, PLAN_QUESTION } from '../plan/chat'
+import { reviewUserPlan, userPlanLocalReply } from './user-plan'
 import { coachingTone, TONE_OPENER } from '../coaching'
 import { chatGuideOf, guideLocalReply } from '../guide/chat'
 import type { ChatInput, ChatReply, FallbackReason } from './types'
@@ -36,8 +37,13 @@ export function composeLocalReply(input: ChatInput, reason: FallbackReason, now:
     }
   }
 
+  const decision = decide({ context: input.context, market: input.market ?? null, memory: input.memory })
+  // Ha propuesto su propio plan: se revisa parte por parte, con las mismas reglas que usa la IA.
+  const userPlan = reviewUserPlan(input.message, decision, chatPlanOf(decision, input.market, input.generic).plan)
+  if (userPlan) return { ...base, text: `Ahora no puedo usar la IA, pero esto sí lo sé calcular. ${userPlanLocalReply(userPlan)}`, nextStep: { label: 'Ver tu plan', to: 'plan' } }
+
   // Preguntas sobre un tipo de producto: la guía para invertir y su encaje con el plan (antes que el plan).
-  const guide = chatGuideOf(input.message, decide({ context: input.context, market: input.market ?? null, memory: input.memory }), input.market, input.generic)
+  const guide = chatGuideOf(input.message, decision, input.market, input.generic)
   if (guide) return { ...base, text: `${REASON_INTRO[reason]}\n\n${guideLocalReply(guide)}`, nextStep: { label: 'Ver la guía para invertir', to: 'guia' } }
 
   // Preguntas sobre qué hacer con el dinero: el plan de reparto (determinista, como en «Tu plan»).

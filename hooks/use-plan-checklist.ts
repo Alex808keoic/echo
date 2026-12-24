@@ -4,7 +4,7 @@ import { useEffect, useMemo } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { investmentsUpToDate, monthChecklist, UPDATE_INVESTMENTS_ID, UPDATE_INVESTMENTS_ITEM, type ChecklistItem } from '@/lib/axis/plan/checklist'
 import type { Position } from '@/lib/types'
-import { monthlyInvestCents, planInvestment, type AllocationPlan } from '@/lib/axis/plan/allocation'
+import { plannedInvestCents, planInvestment, type AllocationPlan } from '@/lib/axis/plan/allocation'
 import { plannedFromPlan, reviewMonth, type MonthReview } from '@/lib/axis/plan/review'
 import { inflationFrom } from '@/lib/axis/plan/inflation'
 import type { FinancialSnapshot } from '@/lib/axis/context'
@@ -61,7 +61,7 @@ export function usePlanChecklist(
     if (!canSave || !plan || !checklist || plan.status !== 'ready') return
     void savePlannedMonth(month, {
       savingsCents: plan.monthly?.savingsCents ?? 0,
-      investCents: monthlyInvestCents(plan),
+      investCents: plannedInvestCents(plan),
       mix: planInvestment(plan).monthlyMix.map((p) => ({ key: p.key, cents: p.cents })),
       items: checklist.items.length,
     })

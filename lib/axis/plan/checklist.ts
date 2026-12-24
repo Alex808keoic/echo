@@ -6,11 +6,11 @@
  */
 import { formatCents } from '../../money'
 import type { ObjectiveContext } from '../types'
-import { CUSHION_OBJECTIVE_NAME, EXTRAS_MIN_CENTS, type AllocationPlan } from './allocation'
+import { CUSHION_OBJECTIVE_NAME, EXTRAS_MIN_CENTS, type AllocationPlan, type PlanStep } from './allocation'
 import { isSmallSplit, type MixPart, type SleeveKey } from './mix'
 import type { DataIssue } from './data-checks'
 import type { ChoiceContext } from '../guide/choose'
-import { productLine, sleevePick, stepPicks, type MixPick } from '../guide/picks'
+import { productLine, sleevePick, splitsSmall, stepPicks, type MixPick } from '../guide/picks'
 
 /**
  * Adónde lleva tocar un paso (2026-12-11): a los datos concretos que hay que revisar, no a una pantalla genérica
@@ -79,19 +79,39 @@ function togetherItems(idPrefix: string, lead: string, mix: readonly MixPart[], 
   const equity = diversified.find((p) => p.key === 'global-equity')?.pct ?? 0
   const equityPct = pctTotal > 0 ? Math.round((equity / pctTotal) * 100) : 0
   const mixed = productOf('global-equity')
+  const bonds = productOf('bonds')
+  const apart = splitsSmall(picks)
+  const where = `${apart ? 'en dos fondos' : 'en un solo fondo mixto'} (unos ${equityPct} % acciones y ${100 - equityPct} % bonos)`
   const items: ChecklistItem[] = [
     {
       id: `${idPrefix}:together`,
-      ...(mixed ? { product: productLine(mixed) } : {}),
+      ...(mixed ? { product: apart && bonds ? `${productLine(mixed)} y ${productLine(bonds)}` : productLine(mixed) } : {}),
       // Por debajo del mínimo de los extras, la misma regla: juntar primero (2026-11-11, QA: «invierte 4 €» chocaba con «menos de 50 €, júntalo»).
       text:
         total < EXTRAS_MIN_CENTS
-          ? `Aparta ${eur(total)} para invertir y júntalos con los de los próximos meses: cuando llegues a ${eur(EXTRAS_MIN_CENTS)}, inviértelos en un solo fondo mixto (unos ${equityPct} % acciones y ${100 - equityPct} % bonos)`
-          : `${lead} ${eur(total)} en un solo fondo mixto (unos ${equityPct} % acciones y ${100 - equityPct} % bonos) o júntalos con los de los próximos meses`,
+          ? `Aparta ${eur(total)} para invertir y júntalos con los de los próximos meses: cuando llegues a ${eur(EXTRAS_MIN_CENTS)}, inviértelos ${where}`
+          : `${lead} ${eur(total)} ${where} o júntalos con los de los próximos meses`,
     },
   ]
   for (const p of mix) if (p.key === 'risky' && p.cents > 0) items.push({ id: `${idPrefix}:${p.key}`, text: `${lead} ${eur(p.cents)} en la ${lower(p.label)}`, ...investing(p, true, undefined, generic) })
   return items
+}
+
+/** Dinero sin destino y ahorro del mes en una sola compra: lo de este mes, listo para apuntarlo en Inversiones. */
+function joinedItems(s: Extract<PlanStep, { kind: 'idle-money' }>, plan: AllocationPlan): ChecklistItem[] {
+  const { mix } = s.monthly!
+  const parts = mix.filter((p) => p.cents > 0)
+  const total = parts.reduce((t, p) => t + p.cents, 0)
+  const left = s.spreadMonths > 1 ? `te quedan ${s.spreadMonths} meses, o de una vez ${eur(s.idleCents)}` : 'el último mes'
+  if (s.doneThisMonth) return [{ id: 'idle-next', text: `Este mes ya has invertido ${eur(s.investedNowCents ?? 0)}: el que viene, otros ${eur(total)}` }]
+  const picks = stepPicks(s, plan)
+  if (splitsSmall(picks))
+    return parts.map((p) => {
+      const pick = picks.find((x) => x.sleeves.includes(p.key))!.pick
+      return { id: `idle-now:${p.key}`, text: `Invierte ${eur(p.cents)} en ${p.key === 'risky' ? 'la ' : ''}${lower(p.label)} (${left})`, product: productLine(pick), invest: { sleeve: p.key, cents: p.cents, name: pick.main.name } }
+    })
+  const pick = picks[0]?.pick
+  return [{ id: 'idle-now:plan', text: `Invierte ${eur(total)} en un solo fondo mixto (${left})`, ...(pick ? { product: productLine(pick), invest: { sleeve: 'global-equity' as const, cents: total, name: pick.main.name } } : {}) }]
 }
 
 /** El importe para apuntarlo en Inversiones y el producto que elegiría AXIS. */
@@ -142,6 +162,8 @@ export function monthChecklist(plan: AllocationPlan, objectives: readonly Object
         items.push({ id: s.kind, text: `Deja ${eur(s.monthlyCents)} en tu cuenta para ${s.objectiveIds.map((id) => `«${name(id)}»`).join(', ')}` })
         break
       case 'invest-long-term':
+        // Va en la misma compra que el dinero sin destino.
+        if (s.joined) break
         if (isSmallSplit(s.mix)) {
           items.push(...togetherItems('invest', 'Invierte', s.mix, stepPicks(s, plan), plan.generic))
           break
@@ -156,6 +178,10 @@ export function monthChecklist(plan: AllocationPlan, objectives: readonly Object
         if (s.boost) {
           for (const p of s.boost.mix)
             if (p.cents > 0) items.push({ id: `idle-now:${p.key}`, text: `Invierte ya ${eur(p.cents)} de tu dinero sin destino en ${p.key === 'risky' ? 'la ' : ''}${lower(p.label)} (la bolsa ha caído)`, ...investing(p, !s.mediumHorizon, plan.choice, plan.generic) })
+          break
+        }
+        if (s.monthly) {
+          items.push(...joinedItems(s, plan))
           break
         }
         items.push({
@@ -200,6 +226,9 @@ export function monthChecklist(plan: AllocationPlan, objectives: readonly Object
         break
       case 'minor-invest':
         items.push({ id: s.kind, text: 'Habla con tus padres o tutores para abrir la cuenta donde invertir', ...(s.account === null ? { target: { kind: 'profile' as const } } : {}) })
+        break
+      case 'plan-gifts':
+        items.push({ id: s.kind, text: `Aparta ${eur(s.perMonthCents)} para regalos y cumpleaños` })
         break
       case 'too-much-cash':
         items.push({ id: s.kind, text: `Ingresa ${eur(s.cashCents - s.keepCents)} de tu efectivo en la cuenta`, target: screen('dinero') })
