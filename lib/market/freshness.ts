@@ -58,9 +58,12 @@ export const FRESHNESS_LABEL: Record<Freshness, string> = {
 export const INDICATOR_FRESHNESS = Object.freeze({
   monthlyGraceDays: 45,
   slowMonthlyGraceDays: 80,
-  slowMonthlyKeys: Object.freeze(['es-deposit-1y', 'es-deposit-sight']) as readonly string[],
+  slowMonthlyKeys: Object.freeze(['es-deposit-1y', 'es-deposit-sight', 'es-unemp', 'ea-unemp']) as readonly string[],
   quarterlyGraceDays: 165,
   dailyMaxBusinessDays: 5,
+  /** El BCE publica su índice de tensión una vez por semana. */
+  slowDailyKeys: Object.freeze(['ea-ciss']) as readonly string[],
+  slowDailyMaxBusinessDays: 10,
   policyRateMaxDays: 60,
   policyRateKeys: Object.freeze(['ecb-dfr', 'fed-funds']) as readonly string[],
 })
@@ -109,7 +112,8 @@ export function indicatorFreshness(
     if (INDICATOR_FRESHNESS.policyRateKeys.includes(indicator.key)) {
       return today - observed <= INDICATOR_FRESHNESS.policyRateMaxDays * DAY_MS ? 'fresh' : 'stale'
     }
-    return businessDaysBetween(observed, today) <= INDICATOR_FRESHNESS.dailyMaxBusinessDays ? 'fresh' : 'stale'
+    const maxDays = INDICATOR_FRESHNESS.slowDailyKeys.includes(indicator.key) ? INDICATOR_FRESHNESS.slowDailyMaxBusinessDays : INDICATOR_FRESHNESS.dailyMaxBusinessDays
+    return businessDaysBetween(observed, today) <= maxDays ? 'fresh' : 'stale'
   }
   return 'unknown'
 }

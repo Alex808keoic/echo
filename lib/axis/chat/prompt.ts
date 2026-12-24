@@ -18,6 +18,7 @@ import { decide } from '../core/decision'
 import { chatPlanOf, planForPrompt } from '../plan/chat'
 import { coachingTone, TONE_GUIDE } from '../coaching'
 import { chatGuideOf, guideForPrompt } from '../guide/chat'
+import { chatSeasonOf, SEASON_QUESTION, seasonForCompactPrompt, seasonForPrompt } from './season'
 import { chatPanoramaOf, panoramaForPrompt } from './market-panorama'
 import { profileFromMemory, reconcileProfile } from '../profile/derive'
 import { AXIS_CHAT_SYSTEM_PROMPT } from '../prompts'
@@ -42,7 +43,8 @@ export const MARKET_TOPIC =
   /(?<!\p{L})(mercados?|bolsas?|ibex|s&p|nasdaq|msci|[ií]ndices?|cotiza\p{L}*|precios?|sub(e|en|ido|ida|ir[aá]?|iendo)|baj(a|an|ado|ada|ar[aá]?|ando)|ca[ií]d[ao]s?|cae[nr]?|infla\p{L}*|ipc|eur[ií]bor|tipos de inter[eé]s|bce|fed|oro|plata|cobre|petr[oó]leo|brent|gas|materias primas|bitcoin|ether\p{L}*|cripto\p{L}*|vivienda|bonos?|letras|dep[oó]sitos?|rentabilidad\p{L}*|c[oó]mo (va|van|est[aá]n?)|noticias?|econom[ií]a|recesi[oó]n|crisis|guerra|aranceles?|d[oó]lar)(?!\p{L})/iu
 
 function talksAboutMarket(message: string, conversation: ChatInput['conversation']): boolean {
-  return MARKET_TOPIC.test([message, ...conversation.recent.slice(-2).map((m) => m.text)].join('\n'))
+  const text = [message, ...conversation.recent.slice(-2).map((m) => m.text)].join('\n')
+  return MARKET_TOPIC.test(text) || SEASON_QUESTION.test(text)
 }
 
 /**
@@ -91,6 +93,8 @@ export function buildChatRequest(input: ChatInput, { tools = false }: { tools?: 
   const userPlan = reviewUserPlan(message, decision, chatPlan.plan)
   const marketTopic = talksAboutMarket(message, conversation)
   const panorama = marketTopic ? chatPanoramaOf(market) : null
+  const season = marketTopic ? chatSeasonOf(market) : null
+  const epoca = season ? { epoca_actual: seasonForPrompt(season, input.generic) } : {}
   const payload = {
     datos_actuales: {
       contexto_financiero: minimalContext(context),
@@ -99,6 +103,8 @@ export function buildChatRequest(input: ChatInput, { tools = false }: { tools?: 
       ...(market && marketTopic ? { contexto_de_mercado: withoutAssetIndicators(market) } : {}),
       // Cómo van las familias de inversión, calculado por Finax (solo si hay datos de bonos, materias, vivienda o cripto).
       ...(panorama ? { como_van_las_inversiones: panoramaForPrompt(panorama) } : {}),
+      // En qué época estamos (reglas fijas de Finax) y qué pasó en otras parecidas.
+      ...epoca,
       // Movimientos reales ya resumidos por Finax: para preguntas sobre meses anteriores o el mayor gasto.
       ...(history ? { historico_de_movimientos: historyForPrompt(history) } : {}),
       // Plan de reparto de Finax (fase 2d): recalculado aquí con los mismos datos; ningún dato nuevo.
@@ -129,6 +135,7 @@ export function buildChatRequest(input: ChatInput, { tools = false }: { tools?: 
     datos_actuales: {
       contexto_financiero: payload.datos_actuales.contexto_financiero,
       senales_detectadas_por_finax: payload.datos_actuales.senales_detectadas_por_finax,
+      ...(season ? { epoca_actual: seasonForCompactPrompt(season, input.generic) } : {}),
       plan_de_reparto: payload.datos_actuales.plan_de_reparto,
       tono_sugerido: payload.datos_actuales.tono_sugerido,
     },

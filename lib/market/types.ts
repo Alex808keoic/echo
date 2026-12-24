@@ -10,11 +10,12 @@ export type Freshness = 'fresh' | 'aging' | 'stale'
 
 /**
  * `bond`: rentabilidad de la deuda pública · `commodity`: materias primas ·
- * `housing`: precio de la vivienda · `crypto`: criptomonedas (2026-10-24).
+ * `housing`: precio de la vivienda · `crypto`: criptomonedas (2026-10-24) ·
+ * `economy`: paro, PIB, divisa, miedo y precio de la bolsa (2026-12-24).
  */
-export type IndicatorGroup = 'index' | 'rate' | 'inflation' | 'bond' | 'commodity' | 'housing' | 'crypto'
+export type IndicatorGroup = 'index' | 'rate' | 'inflation' | 'bond' | 'commodity' | 'housing' | 'crypto' | 'economy'
 
-export const INDICATOR_GROUPS: readonly IndicatorGroup[] = ['index', 'rate', 'inflation', 'bond', 'commodity', 'housing', 'crypto']
+export const INDICATOR_GROUPS: readonly IndicatorGroup[] = ['index', 'rate', 'inflation', 'bond', 'commodity', 'housing', 'crypto', 'economy']
 
 export type IndicatorUnit = '%' | 'pts' | 'USD' | 'EUR'
 
@@ -167,7 +168,7 @@ export interface MarketContext {
 
 export const MARKET_CONTEXT_LIMITS = {
   indicators: 6,
-  assetIndicators: 20,
+  assetIndicators: 36,
   events: 3,
   history: 4,
   assetClasses: 4,

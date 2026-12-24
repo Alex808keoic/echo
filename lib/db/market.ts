@@ -5,6 +5,7 @@
  */
 import type { MarketHistoryEntry, MarketResearch } from '../market/types'
 import type { MarketBaseline } from '../market/moves'
+import type { SeasonEntry } from '../market/track'
 import { db } from './db'
 
 export const MARKET_KEY = 'latest' as const
@@ -15,6 +16,8 @@ export interface MarketCacheEntry {
   history: MarketHistoryEntry[]
   /** Indicadores de una investigación de hace unas 4 semanas, para ver cuánto se ha movido la bolsa (`lib/market/moves.ts`). */
   baseline?: MarketBaseline | null
+  /** Lo que Finax recomendó cada mes por la época (`lib/market/track.ts`). */
+  seasons?: SeasonEntry[]
   /** Momento de la última descarga (o intento con 304). */
   fetchedAt: number
   etag?: string

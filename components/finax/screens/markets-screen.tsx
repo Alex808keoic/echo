@@ -3,9 +3,11 @@
 import { useState } from 'react'
 import { useMarket } from '@/hooks/use-market'
 import { GROUP_TREND_LABEL, marketPanorama, panoramaHighlights, type GroupPanorama, type GroupTrend } from '@/lib/market/panorama'
+import { useOwner } from '@/lib/access/owner'
 import { cn } from '@/lib/utils'
 import { SubPageHeader } from '../page-header'
 import { FinancialCard } from '../card'
+import { SeasonCards } from '../season-card'
 import { ScreenLoading } from '../loading'
 import type { ScreenProps } from './types'
 
@@ -37,6 +39,7 @@ function Label({ children }: { children: string }) {
  */
 export function MarketsScreen({ onBack }: Pick<ScreenProps, 'onBack'>) {
   const market = useMarket()
+  const owner = useOwner()
   const [open, setOpen] = useState<string | null>(null)
   if (market.status === 'loading') return <ScreenLoading />
   const research = market.research
@@ -47,7 +50,7 @@ export function MarketsScreen({ onBack }: Pick<ScreenProps, 'onBack'>) {
 
   return (
     <div className="space-y-5 px-5 pb-8 pt-3">
-      <SubPageHeader title="Cómo van las inversiones" subtitle="Lo que ha pasado en el último mes" onBack={onBack} />
+      <SubPageHeader title="Cómo van las inversiones" subtitle="En qué época estamos y qué ha pasado" onBack={onBack} />
 
       {!research ? (
         <FinancialCard>
@@ -59,6 +62,8 @@ export function MarketsScreen({ onBack }: Pick<ScreenProps, 'onBack'>) {
         </FinancialCard>
       ) : (
         <>
+          {market.freshness !== 'stale' && <SeasonCards research={research} baseline={market.baseline} seasons={market.seasons} owner={owner} />}
+
           <FinancialCard className="space-y-2">
             <Label>{highlights.length > 0 ? 'Lo que destaca' : 'En resumen'}</Label>
             {highlights.length > 0 ? (

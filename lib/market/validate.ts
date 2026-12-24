@@ -198,7 +198,7 @@ export function parseMarketResearch(input: unknown): MarketResearch {
     coversTo: isoDate(input.coversTo, 'coversTo'),
     region: 'eurozone',
     overview: text(input.overview, 'overview', { max: 1200 }),
-    indicators: list(Array.isArray(input.indicators) ? input.indicators.filter(isKnownIndicator) : input.indicators, 'indicators', parseIndicator, 30),
+    indicators: list(Array.isArray(input.indicators) ? input.indicators.filter(isKnownIndicator) : input.indicators, 'indicators', parseIndicator, 45),
     events: list(input.events, 'events', parseEvent),
     trends: list(input.trends, 'trends', parseTrend, 8),
     assetClasses: mergeAssetClasses(list(input.assetClasses, 'assetClasses', parseAssetClass, 20)).slice(0, 10),

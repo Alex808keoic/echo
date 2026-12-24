@@ -124,6 +124,8 @@ causa en `warnings`.
 | FRED | Fed funds, S&P 500, Nasdaq 100 | API JSON (clave gratuita opcional; sin ella se omite) |
 | RSS oficiales | BCE prensa, Fed prensa, Banco de España noticias | RSS |
 
+Desde el 24-12-2026 también: paro y PIB (Eurostat), euro/dólar y tensión financiera (BCE), VIX (FRED), precio de la bolsa de EE. UU. frente a sus beneficios (serie de Shiller, copia pública en GitHub) y titulares de prensa (BBC, Deutsche Welle, Europa Press; `lib/market/feeds.ts`), filtrados por tema. La prensa no dispara investigaciones por evento.
+
 Stooq quedó descartado: sirve un desafío JavaScript en lugar del CSV (equivaldría a scraping).
 
 Cada fuente tiene timeout propio (10 s) y se ejecuta con `Promise.allSettled`;

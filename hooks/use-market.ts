@@ -17,6 +17,7 @@ import { getMarketCache, putMarketCache, touchMarketCache, type MarketCacheEntry
 import { freshnessOf } from '@/lib/market/freshness'
 import type { Freshness, MarketHistoryEntry, MarketResearch } from '@/lib/market/types'
 import { parseMarketHistory, parseMarketResearch } from '@/lib/market/validate'
+import { parseSeasonLog, type SeasonEntry } from '@/lib/market/track'
 import { pickBaselineId, type MarketBaseline } from '@/lib/market/moves'
 
 /** URL pública de la rama de datos (no es un secreto). Sin ella, la función de mercado queda desactivada. */
@@ -31,6 +32,8 @@ export interface MarketState {
   history: MarketHistoryEntry[]
   /** Investigación de hace unas 4 semanas para comparar la bolsa (`null` si no hay). */
   baseline: MarketBaseline | null
+  /** Lo que Finax recomendó cada mes por la época. */
+  seasons: SeasonEntry[]
   freshness: Freshness | null
   fetchedAt: number | null
   /** Última descarga falló (se sigue usando la caché). */
@@ -54,6 +57,16 @@ async function fetchBaseline(history: MarketHistoryEntry[], research: MarketRese
     return { id: old.id, generatedAt: old.generatedAt, indicators: old.indicators }
   } catch {
     return previous ?? null
+  }
+}
+
+/** Opcional: si falla o aún no existe, se conserva lo que había. */
+async function fetchSeasons(previous: SeasonEntry[] | undefined): Promise<SeasonEntry[]> {
+  try {
+    const res = await fetch(`${MARKET_DATA_URL}/seasons.json`, { cache: 'no-store' })
+    return res.ok ? parseSeasonLog(await res.json()) : (previous ?? [])
+  } catch {
+    return previous ?? []
   }
 }
 
@@ -85,8 +98,8 @@ export async function refreshMarket(cache: MarketCacheEntry | null, force = fals
     } catch {
       // El histórico es opcional: se conserva el anterior.
     }
-    const baseline = await fetchBaseline(history, research, cache?.baseline)
-    await putMarketCache({ research, history, baseline, fetchedAt: Date.now(), etag: res.headers.get('etag') ?? undefined })
+    const [baseline, seasons] = await Promise.all([fetchBaseline(history, research, cache?.baseline), fetchSeasons(cache?.seasons)])
+    await putMarketCache({ research, history, baseline, seasons, fetchedAt: Date.now(), etag: res.headers.get('etag') ?? undefined })
   })().finally(() => {
     refreshInFlight = null
   })
@@ -116,19 +129,20 @@ export function useMarket(): MarketState & { refresh: () => Promise<void> } {
   }, [cache])
 
   if (!MARKET_DATA_URL) {
-    return { status: 'disabled', research: null, history: [], baseline: null, freshness: null, fetchedAt: null, offline: false, refresh }
+    return { status: 'disabled', research: null, history: [], baseline: null, seasons: [], freshness: null, fetchedAt: null, offline: false, refresh }
   }
   if (cache === undefined || (cache === null && !attempted)) {
-    return { status: 'loading', research: null, history: [], baseline: null, freshness: null, fetchedAt: null, offline, refresh }
+    return { status: 'loading', research: null, history: [], baseline: null, seasons: [], freshness: null, fetchedAt: null, offline, refresh }
   }
   if (!cache) {
-    return { status: 'empty', research: null, history: [], baseline: null, freshness: null, fetchedAt: null, offline, refresh }
+    return { status: 'empty', research: null, history: [], baseline: null, seasons: [], freshness: null, fetchedAt: null, offline, refresh }
   }
   return {
     status: 'ready',
     research: cache.research,
     history: cache.history,
     baseline: cache.baseline ?? null,
+    seasons: cache.seasons ?? [],
     freshness: freshnessOf(cache.research.generatedAt),
     fetchedAt: cache.fetchedAt,
     offline,
