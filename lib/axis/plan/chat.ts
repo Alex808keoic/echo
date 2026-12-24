@@ -96,3 +96,38 @@ export function planLocalReply({ plan, steps }: ChatPlan): string {
   )
   return `Tu plan de este mes, según tus datos:\n\n${lines.join('\n')}\n\n${planDisclaimer(plan)}`
 }
+
+/** Primeras frases hasta `max` caracteres, sin cortar ninguna a medias. */
+export function firstSentences(text: string, max: number): string {
+  let out = ''
+  for (const s of text.split(/(?<=[.!?])\s+/)) {
+    if (out && out.length + s.length + 1 > max) break
+    out = out ? `${out} ${s}` : s
+  }
+  return out
+}
+
+/**
+ * El mismo plan para el proveedor de respaldo, que admite peticiones más pequeñas: mismos pasos, importes y productos,
+ * con cada producto explicado una sola vez y en corto. Con `minimal`, solo títulos, detalles y avisos.
+ */
+export function planForCompactPrompt(chat: ChatPlan, minimal = false) {
+  const plan = planForPrompt(chat)
+  const seen = new Set<string>()
+  return {
+    ...plan,
+    pasos: plan.pasos.map(({ porque: _why, nota, productos, ...step }) => ({
+      ...step,
+      ...(nota && !minimal ? { nota } : {}),
+      ...(productos
+        ? {
+            productos: productos.map(({ por_que, otras_opciones: _others, ...p }) => {
+              const known = seen.has(p.nombre)
+              seen.add(p.nombre)
+              return known ? { para: p.para, nombre: p.nombre } : { ...p, ...(minimal ? {} : { por_que: firstSentences(por_que, 160) }) }
+            }),
+          }
+        : {}),
+    })),
+  }
+}

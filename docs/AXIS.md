@@ -497,6 +497,10 @@ plan igual que un dato numérico. Todo determinista; la IA no decide.
 
 Comprobado con `scripts/backtest/expected.ts` (EE. UU. desde 1926): en general acierta casi igual que el número fijo (error medio de 4,8 puntos los dos) y desde 1990 algo peor (3,75 frente a 3,64). Con el CAPE por encima de 30, mejor (3,9 frente a 6,0), pero son solo 57 meses. El 65 % de EE. UU. en un fondo mundial es un supuesto.
 
+## El respaldo del chat (24-12-2026)
+
+El plan con dos fondos y una sola orden (PR nº 4) hizo que la versión reducida pasara de 21.000 caracteres y Groq se saltaba siempre: si fallaba Cloudflare, respondía el motor local. Ahora `planForCompactPrompt` explica cada producto una sola vez y en corto, y `buildChatRequest` recorta por niveles hasta que cabe. `chat-backup-size.test.ts` lo vigila.
+
 ## Límites actuales
 
 - Motor local determinista: los textos son plantillas con cifras reales.
