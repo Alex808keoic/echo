@@ -24,9 +24,9 @@ import { looksLikeSecret } from './secrets'
 
 const CATEGORIES: readonly string[] = [...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES]
 
-export const CHAT_TOOLS = ['resumen_mes', 'gasto_por_categoria', 'buscar_movimientos', 'buscar_mercado', 'simular', 'comparar_productos', 'lo_que_viene'] as const
+export const CHAT_TOOLS = ['resumen_mes', 'gasto_por_categoria', 'buscar_movimientos', 'buscar_mercado', 'simular', 'comparar_productos', 'lo_que_viene', 'objetivo'] as const
 /** Las que hacen cuentas con tus datos (chat/calc.ts). */
-export const CALC_TOOLS: ReadonlySet<ChatToolName> = new Set(['simular', 'comparar_productos', 'lo_que_viene'])
+export const CALC_TOOLS: ReadonlySet<ChatToolName> = new Set(['simular', 'comparar_productos', 'lo_que_viene', 'objetivo'])
 /** Qué se puede simular. */
 export const CALC_CASES = ['compra', 'gasto_mensual', 'ingreso_mensual', 'prestamo', 'invertir_una_vez', 'invertir_cada_mes', 'ahorrar', 'ahorrar_cada_mes'] as const
 export type CalcCase = (typeof CALC_CASES)[number]
@@ -90,6 +90,7 @@ const CALC_TOOLS_FOR_PROMPT = {
   simular:
     'Hace las cuentas de una decisión con sus datos y su plan. Requiere «caso» e «importe» (euros). Casos: compra (¿me lo puedo permitir?, y cuánto sería invertido), gasto_mensual (una suscripción, un gimnasio), ingreso_mensual (le suben la paga), prestamo (requiere «meses» e «interes» en %), invertir_una_vez, invertir_cada_mes («meses» opcional: 120 por defecto), ahorrar (cuánto tarda en juntar esa cantidad) y ahorrar_cada_mes (cuánto junta; «meses» opcional).',
   lo_que_viene: 'Cuánto puede gastar aún este mes sin bajar su ahorro y qué gastos que no son de cada mes vienen en los próximos 3 meses. Sin más datos.',
+  objetivo: 'Si llega a tiempo a uno de sus objetivos, qué va antes, cuánto le falta y cuándo lo tendría. Requiere «texto» con el nombre del objetivo.',
   comparar_productos: 'Compara dos o más fondos o ETF del catálogo de Finax: comisión, coste con sus aportaciones y si llevan lo mismo. Requiere «texto» con sus nombres separados por «;».',
 } as const
 
@@ -170,7 +171,7 @@ export function parseToolRequest(raw: unknown): ChatToolRequest | null {
   if (texto !== undefined && (typeof texto !== 'string' || texto.trim() === '' || texto.length > (tool === 'comparar_productos' ? TOOL_LIMITS.MAX_PRODUCTS_CHARS : TOOL_LIMITS.MAX_SEARCH_CHARS) || looksLikeSecret(texto))) return null
   if (tipo !== undefined && tipo !== 'ingreso' && tipo !== 'gasto') return null
   if ((tool === 'resumen_mes' || tool === 'gasto_por_categoria') && mes === undefined) return null
-  if ((tool === 'buscar_mercado' || tool === 'comparar_productos') && texto === undefined) return null
+  if ((tool === 'buscar_mercado' || tool === 'comparar_productos' || tool === 'objetivo') && texto === undefined) return null
   const calc = tool === 'simular' ? parseCalc(opt) : {}
   if (calc === null) return null
   return {

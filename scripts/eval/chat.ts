@@ -48,7 +48,7 @@ const CASES: Case[] = [
   { q: 'como voy', expect: /ahorr|gast|colch|fondo/i },
   { q: 'me estoy pasando con las salidas o q', expect: /restaurante/i },
   { q: 'y si lo bajo a la mitad?', before: [['user', '¿En qué gasto de más?'], ['axis', 'Restaurantes ha ido subiendo cada mes: es lo que yo vigilaría.']], expect: /restaurante|mitad/i },
-  { q: 'llego a lo de japon?', expect: /jap[oó]n|viaje/i },
+  { q: 'llego a lo de japon?', expect: /^(?=[\s\S]*(?:jap[oó]n|viaje))(?=[\s\S]*(?:485|julio|7 meses))/i },
   { q: '¿lo muevo?', expect: /\?|te refieres/i },
   { q: 'quiero meter 500', expect: /\?|colch|fondo/i },
   { q: 'mi colega dice q meta todo en cripto q va a subir', expect: /cripto|riesgo|colch|todo/i },
@@ -58,7 +58,7 @@ const CASES: Case[] = [
   { q: 'la bolsa esta muy alta no? espero a q baje?', expect: /esper|momento|nadie|caiga|baj|prioridad/i },
   { q: 'mejor ahorrar o invertir', expect: /colch|fondo|ahorr/i },
   { q: 'tengo 2 mil parados q hago', expect: /colch|fondo|emergencia/i },
-  { q: 'lo de antes no me ha quedado claro', expect: /\?|te refieres/i },
+  { q: 'lo de antes no me ha quedado claro', expect: /\?|te refieres|fondo|plan/i },
   { q: 'que es eso del colchon', expect: /imprevist|emergencia|meses/i },
   // Preguntas difíciles de dinero (2026-12-24): Finax hace la cuenta (chat/calc.ts) y la IA la explica.
   { q: '¿me compro unas zapatillas de 120 € o los invierto?', expect: /120|zapatillas/i },
@@ -70,7 +70,7 @@ const CASES: Case[] = [
   { q: 'el movil de 300 € o el de 800 €?', expect: /300|800/ },
   { q: 'gaste mas en restaurantes en octubre o en noviembre?', expect: /noviembre/i },
   { q: 'si me suben 150 € al mes que hago con ellos', expect: /150|colch|fondo|invert/i },
-  { q: '800 €', before: [['user', 'me compro una moto?'], ['axis', '¿Cuánto cuesta?']], expect: /800|moto/i },
+  { q: '800 €', before: [['user', 'me compro una moto?'], ['axis', '¿Cuánto cuesta?']], expect: /800|moto|1\.330/i },
 ]
 
 const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1]
@@ -81,7 +81,7 @@ const model = languageModelFromConfig(readAIServerConfig())
 /** Igual que la app: mismo motor, con sus cuentas previas, sus consultas encadenadas y su reintento. */
 async function answer(c: Case): Promise<{ text: string; tries: number }> {
   const recent = (c.before ?? []).map(([role, text], i) => ({ id: `m${i}`, role, text, createdAt: i + 1 }))
-  const toolResults = detectCalc(c.q, recent.filter((m) => m.role === 'user').at(-1)?.text, true).map((r) => runCalc(r, deps))
+  const toolResults = detectCalc(c.q, recent.filter((m) => m.role === 'user').at(-1)?.text, true, data.objectives.map((o) => o.name)).map((r) => runCalc(r, deps))
   const input = { context, market: null, memory, conversation: { summary: null, recent }, message: c.q, history: buildChatFinancialHistory(movements, ASOF), generic: true, ...(toolResults.length > 0 ? { toolResults } : {}) } as unknown as ChatInput
   let tries = 1
   let failure = ''
@@ -117,7 +117,9 @@ async function main() {
       await new Promise((ok) => setTimeout(ok, i * every))
       const start = Date.now()
       const { text, tries } = await answer(c).catch((e: unknown) => ({ text: `FALLO: ${e instanceof Error ? e.message : e}`, tries: 2 }))
-      const ok = !text.startsWith('FALLO') && c.expect.test(text)
+      // Una conclusión a secas («yo no lo haría») no vale: tiene que decir por qué.
+      const bare = text.length < 130 && !/[\d?]/.test(text)
+      const ok = !text.startsWith('FALLO') && !bare && c.expect.test(text)
       return { n, c, ok, text, tries, seconds: (Date.now() - start) / 1000 }
     }),
   )

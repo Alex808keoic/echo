@@ -20,6 +20,7 @@ import { rememberAvailability, withFallback } from '../core/fallback'
 import { composeLocalReply } from './local-reply'
 import { withProfileProposal } from './profile-proposal'
 import { withChatActions } from './actions'
+import { withCalcSupport } from './calc'
 import { sameRequest, TOOL_LIMITS, type ChatToolRequest, type ChatToolResult } from './tools'
 import type { ChatInput, ChatReply, FallbackReason } from './types'
 
@@ -109,7 +110,7 @@ export function createChatEngine({ transport, timeoutMs = DEFAULT_CHAT_TIMEOUT_M
     // El texto, la propuesta y el siguiente paso ya vienen validados del servidor.
     // Estos campos los fija Finax, nunca el modelo ni el transporte.
     // Las tarjetas de acción tampoco: las añade withChatActions aquí, nunca el servidor ni el modelo.
-    const { fallbackReason: _ignored, actions: _notFromServer, ...rest } = reply
+    const { fallbackReason: _ignored, actions: _notFromServer, ...rest } = { ...reply, text: withCalcSupport(reply.text, results) }
     void _ignored
     void _notFromServer
     return {

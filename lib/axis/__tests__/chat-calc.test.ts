@@ -2,7 +2,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { AI_ENGINE_INFO } from '../ai-engine'
-import { calcLocalReply, detectCalc, runCalc, type CalcDeps } from '../chat/calc'
+import { calcLocalReply, detectCalc, runCalc, type CalcDeps, withCalcSupport } from '../chat/calc'
 import { createChatEngine, type ChatTransport } from '../chat/engine'
 import { composeLocalReply } from '../chat/local-reply'
 import { buildChatRequest } from '../chat/prompt'
@@ -67,6 +67,17 @@ describe('qué frases piden una cuenta', () => {
     assert.deepEqual(detectCalc('¿Fidelity MSCI World o Vanguard Global Stock?', undefined, true), [])
   })
 
+  it('si nombra uno de tus objetivos, la cuenta es la de ese objetivo', () => {
+    const goals = ['Fondo de emergencia', 'Viaje a Japón', 'Coche']
+    const goal = (m: string) => detectCalc(m, undefined, false, goals).map((r) => `${r.herramienta}: ${r.texto ?? ''}`)
+    for (const m of ['llego a lo de japon?', '¿cuánto me falta para el viaje a Japón?', 'cuando podre ir a japón', 'voy bien con lo de Japón?']) assert.deepEqual(goal(m), ['objetivo: Viaje a Japón'], m)
+    assert.deepEqual(goal('cuanto me queda para el fondo de emergencia'), ['objetivo: Fondo de emergencia'])
+    for (const m of ['como voy', 'llego a lo de Italia?', 'cuánto me falta para un fondo indexado', 'me gusta japón', 'cuánto me falta para el coche y japón']) assert.deepEqual(goal(m), [], m)
+    assert.deepEqual(goal('llego a fin de mes?'), ['lo_que_viene: '])
+    const long = detectCalc('llego a lo de Noruega?', undefined, false, ['Gran viaje de verano con toda la familia a Noruega'])
+    assert.deepEqual(parseToolRequest(long[0]), long[0])
+  })
+
   it('todo lo que detecta es una consulta válida para el servidor', () => {
     for (const [m] of CASES) for (const r of detectCalc(m)) assert.deepEqual(parseToolRequest(r), r, m)
   })
@@ -93,6 +104,47 @@ describe('las cuentas', () => {
     const paused = deps(60_000, { memory: { profileFacts: [{ id: 'cap', updatedAt: 1, fact: { kind: 'investCap', cents: 0 } }] } })
     assert.match(String(buy(35, paused).resultado.tu_plan), /me dijiste que por ahora prefieres no hacerlo/)
     assert.doesNotMatch(String(buy(35).resultado.tu_plan), /me dijiste/)
+  })
+
+  describe('llegar a un objetivo', () => {
+    const goal = (texto: string, initialCents: number, targetDate = '2027-04-15') => {
+      const d = deps(initialCents)
+      d.snapshot = { ...d.snapshot, objectives: [...d.snapshot.objectives, objective({ name: 'Viaje a Japón', targetCents: 40_000, targetDate, priority: 2 })] }
+      return runCalc({ herramienta: 'objetivo', texto }, d)
+    }
+    it('cuenta antes lo que va delante', () => {
+      // 280 € del ahorro + (−180 €) = 100 € líquidos: faltan 100 € de colchón y 400 € del viaje, a 70 € al mes.
+      const r = goal('japon', -18_000).resultado
+      assert.equal(r.objetivo, 'Viaje a Japón')
+      assert.equal(r.te_falta, '400,00 €')
+      assert.match(String(r.antes_va), /«Fondo de emergencia», y ahí faltan 100,00 €/)
+      assert.match(String(r.cuando), /70,00 € al mes\), lo tendrías en 8 meses: mayo de 2027/)
+      assert.equal(r.llega, 'no, a este ritmo')
+    })
+    it('con más plazo, sí; ya cubierto, lo dice; y si no lo encuentra, no inventa', () => {
+      assert.equal(goal('Viaje a Japón', -18_000, '2027-09-15').resultado.llega, 'sí, a este ritmo')
+      assert.match(String(goal('japon', 100_000).resultado.estado), /todo lo que hace falta: 400,00 €/)
+      assert.match(String(goal('coche', 0).resultado.aviso), /Los tuyos son: «Fondo de emergencia», «Viaje a Japón»/)
+      for (const c of [goal('japon', -18_000), goal('japon', 100_000), goal('coche', 0)]) assert.doesNotMatch(calcLocalReply([c]), /undefined/)
+    })
+  })
+
+  describe('una conclusión a secas lleva el porqué que ya calculó Finax', () => {
+    const result = (importe: number) => [runCalc({ herramienta: 'simular', caso: 'compra', importe }, deps())]
+    it('se añade si no trae ninguna cifra', () => {
+      const text = withCalcSupport('Podrías, pero con bastante cuidado.', result(750))
+      assert.match(text, /^Podrías, pero con bastante cuidado\.\n\nTendrías que tirar de tu colchón/)
+      assert.match(text, /Los juntarías en/)
+      assert.doesNotMatch(text, /Ojo:|undefined/)
+    })
+    it('un préstamo enseña la cuota y los intereses', () => {
+      const loan = [runCalc({ herramienta: 'simular', caso: 'prestamo', importe: 900, meses: 24, interes: 20 }, deps())]
+      assert.match(withCalcSupport('Yo preferiría ahorrarlo.', loan), /Cuota: 45,81 € al mes[\s\S]*intereses/)
+    })
+    it('si ya trae cifras, pregunta o no hay cuentas, no se toca', () => {
+      for (const t of ['Sí, te quedarían 130,00 €.', '¿Es para ti o un regalo?']) assert.equal(withCalcSupport(t, result(750)), t)
+      assert.equal(withCalcSupport('De nada.', []), 'De nada.')
+    })
   })
 
   it('si sale del colchón: con cuidado, y dice de dónde y cuánto hay que esperar', () => {

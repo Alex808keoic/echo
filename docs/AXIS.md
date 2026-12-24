@@ -524,6 +524,8 @@ El plan con dos fondos y una sola orden (PR nº 4) hizo que la versión reducida
 - **Finax calcula y la IA lo cuenta.** `simular` (compra, gasto o ingreso mensual, préstamo, invertir, ahorrar) usa las mismas reglas que «¿Y si…?» y «Tu plan»; `comparar_productos` mira comisión, coste con tus aportaciones y si llevan lo mismo (solo en la cuenta del dueño).
 - **Antes de llamar a la IA**: `detectCalc` reconoce las frases claras («¿me compro unas zapatillas de 120 €?») y la cuenta viaja ya en la primera llamada. No gasta llamadas de más, sirve con Groq (que no puede pedir consultas) y, sin IA, `calcLocalReply` la enseña tal cual. Si la frase es dudosa no se detecta nada.
 - **Varias consultas seguidas**: hasta `TOOL_LIMITS.MAX_ROUNDS` (2) por pregunta y ninguna pasados 16 s. `toolsLeft` dice cuántas quedan; un cliente antiguo no lo manda y sigue con una y sin cuentas.
+- **¿Llego a un objetivo?** (`objetivo`): si llega a tiempo, qué va antes y en qué mes lo tendría. En la primera prueba con la IA real (24-12-2026) la IA hizo esa cuenta sola y se olvidó del colchón, que va delante.
+- **Nunca una conclusión a secas** (`withCalcSupport`): si la IA contesta «Podrías, pero con cuidado» sin ninguna cifra teniendo la cuenta delante, el dispositivo añade el porqué que ya calculó Finax. No gasta otra llamada. La batería marca como fallo las respuestas así.
 - **Solo en el dispositivo**: las cuentas usan los movimientos completos, que no salen de él. Al servidor va el resultado, ya en euros.
 - **Validación nueva** (`chat/semantic.ts`): no puede dar luz verde a una compra que no cuadra ni negar una que sí, y lo que daría invertir tiene que presentarse como aproximación.
 - **Batería**: 10 preguntas más en `scripts/eval/chat.ts`, con el mismo motor que la app.

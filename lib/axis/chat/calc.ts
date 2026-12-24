@@ -9,7 +9,8 @@
  * Si la frase es dudosa no se detecta nada: es mejor que la IA pregunte o la pida ella (`simular`).
  */
 import { formatCents } from '../../money'
-import { buildFinancialContext, type FinancialSnapshot } from '../context'
+import { formatMonthYear } from '../../dates'
+import { buildFinancialContext, monthKeyOf, type FinancialSnapshot } from '../context'
 import { decide } from '../core/decision'
 import { SCENARIO_ASSUMPTIONS, type GrowthAssumption } from '../guide/scenarios'
 import { costOf } from '../guide/choose'
@@ -27,6 +28,7 @@ import { netOfTax, whoPaysTax } from '../plan/tax'
 import { freeCents, roomText, spendingRoom, upcomingAdvice, upcomingExpenses } from '../plan/upcoming'
 import type { AxisDecision, AxisMemory } from '../types'
 import { withUnits } from './said-figures'
+import { looksLikeSecret } from './secrets'
 import { CALC_TOOLS, sameRequest, TOOL_LIMITS, type CalcCase, type CalcVerdict, type ChatToolRequest, type ChatToolResult } from './tools'
 
 export interface CalcDeps {
@@ -72,6 +74,22 @@ const JUST_PRICE = /^[^\p{L}\d?¿]*(?:(?:unos|unas|sobre|como|cuestan?|vale|vale
 /** «¿Cuánto puedo gastar este mes?», «¿qué gastos me vienen?», «¿llego a fin de mes?» */
 const COMING =
   /(?<!\p{L})(?:cuanto (?:mas )?(?:puedo|podria|debo|deberia|me queda para|queda para|tengo para) (?:\p{L}+ )?gastar(?:me)?|cuanto me queda (?:de|este) mes|(?:llego|llegare|voy a llegar) a fin de mes|proximos gastos|(?:que|cuales|algun\p{L}*) (?:son )?(?:los |mis )?gastos?.{0,20}(?:vienen?|vendran?|esperan?|proxim\p{L}*|se acercan?))(?!\p{L})/u
+/** «¿Llego a lo de Japón?», «¿cuánto me falta para el coche?»: solo si además nombra uno de sus objetivos. */
+const GOAL_ASK =
+  /(?<!\p{L})(?:llego|llegare|llegaria|llegar|me llega|me da|a tiempo|cuanto (?:me |le )?(?:falta|queda)|cuanto (?:tardo|tardare|tardaria)|cuando (?:tendre|podre|acabo|acabare|termino|llego|llegare|completo)|voy bien|como (?:voy|va|llevo))(?!\p{L})/u
+/** Palabras de un objetivo que no lo distinguen de otra cosa («fondo indexado» no es tu fondo de emergencia). */
+const VAGUE = new Set(['fondo', 'para', 'ahorro', 'ahorros', 'ahorrar', 'dinero', 'objetivo', 'comprar', 'meta', 'nuevo', 'nueva'])
+
+/** El objetivo que nombra un texto; `null` si ninguno o si podrían ser varios. */
+function goalIn(text: string, names: readonly string[]): string | null {
+  const said = new Set(fold(text).split(/[^\p{L}\d]+/u))
+  const scored = names
+    .map((name) => ({ name, hits: new Set(fold(name).split(/[^\p{L}\d]+/u).filter((w) => w.length >= 4 && !VAGUE.has(w) && said.has(w))).size }))
+    .filter((g) => g.hits > 0)
+    .sort((a, b) => b.hits - a.hits)
+  return scored.length === 1 || (scored.length > 1 && scored[0].hits > scored[1].hits) ? scored[0].name : null
+}
+
 /** Dejar de pagar algo que ya paga. */
 const CANCEL = /(?<!\p{L})(?:quit\p{L}*|cancel\p{L}*|doy de baja|dar de baja|darme de baja|me borro|borrarme|dejo de pagar)(?!\p{L})/u
 
@@ -144,7 +162,7 @@ function namedProducts(text: string): Product[] {
 }
 
 /** La cuenta (o dos, si dudas entre dos precios) que pide el mensaje; vacío si no está claro. */
-export function detectCalc(message: string, previousUserMessage?: string, generic = false): ChatToolRequest[] {
+export function detectCalc(message: string, previousUserMessage?: string, generic = false, goals: readonly string[] = []): ChatToolRequest[] {
   const products = generic ? [] : namedProducts(message)
   if (products.length >= 2) return [{ herramienta: 'comparar_productos', texto: products.slice(0, 3).map(shortName).join('; ').slice(0, TOOL_LIMITS.MAX_PRODUCTS_CHARS) }]
   if (products.length > 0 || ALREADY.test(message)) return []
@@ -152,6 +170,11 @@ export function detectCalc(message: string, previousUserMessage?: string, generi
   const text = fold(message)
   const months = monthsOf(message)
   if (said.length === 0 && COMING.test(text)) return [{ herramienta: 'lo_que_viene' }]
+  if (said.length === 0 && GOAL_ASK.test(text)) {
+    const goal = goalIn(message, goals)?.trim().slice(0, TOOL_LIMITS.MAX_SEARCH_CHARS).trim()
+    // Un nombre que parece un secreto no sale del dispositivo (el servidor rechazaría la petición entera).
+    return goal && !looksLikeSecret(goal) ? [{ herramienta: 'objetivo', texto: goal }] : []
+  }
   // «¿Me compro una bici?» … «300 €»: la respuesta al precio que se le preguntó.
   if (JUST_PRICE.test(fold(withUnits(message)))) {
     const price = said[0] ?? amountsOf(`cuesta ${message}`)[0]
@@ -350,6 +373,34 @@ function simulateCase(request: ChatToolRequest, deps: CalcDeps): Record<string, 
   }
 }
 
+/** ¿Llega a un objetivo? En cascada: su ahorro cubre antes lo que va delante, como en Objetivos. */
+function goalResult(request: ChatToolRequest, deps: CalcDeps): Record<string, unknown> {
+  const base = baseOf(deps)
+  const { objectives } = base.decision.context
+  const wanted = fold(request.texto ?? '')
+  const name = objectives.find((x) => fold(x.name).trim().startsWith(wanted))?.name ?? goalIn(wanted, objectives.map((x) => x.name))
+  const o = objectives.find((x) => x.name === name)
+  if (!o) return { aviso: objectives.length > 0 ? `No encuentro ese objetivo. Los tuyos son: ${objectives.slice(0, 5).map((x) => `«${x.name.slice(0, TOOL_LIMITS.MAX_LABEL_CHARS)}»`).join(', ')}.` : 'No tienes ningún objetivo creado.' }
+  const what = { objetivo: o.name.slice(0, TOOL_LIMITS.MAX_LABEL_CHARS), meta: eur(o.targetCents) }
+  if (o.completed) return { ...what, llega: 'sí', estado: o.status === 'achieved' ? 'Ya está conseguido.' : `Ya tienes apartado todo lo que hace falta: ${eur(o.currentCents)}.` }
+  const ahead = o.aheadRemainingCents ?? 0
+  const before = objectives.filter((x) => !x.completed && x.rank != null && o.rank != null && x.rank < o.rank && x.remainingCents > 0)
+  const savings = monthlySavings(base.plan)
+  const months = savings > 0 ? Math.ceil((ahead + o.remainingCents) / savings) : null
+  const dated = o.targetDate !== undefined && o.monthsLeft !== undefined
+  const late = dated && (o.monthsLeft! <= 0 || o.requiredMonthlyCents === undefined || o.requiredMonthlyCents > savings)
+  return {
+    ...what,
+    ...(dated ? { llega: o.monthsLeft! <= 0 ? 'no: la fecha ya ha pasado' : late ? 'no, a este ritmo' : 'sí, a este ritmo' } : {}),
+    ya_tienes: eur(o.currentCents),
+    te_falta: eur(o.remainingCents),
+    ...(ahead > 0 ? { antes_va: `Antes ${before.length === 1 ? `va «${before[0].name.slice(0, TOOL_LIMITS.MAX_LABEL_CHARS)}»` : 'van otros objetivos'}, y ahí faltan ${eur(ahead)}.` } : {}),
+    cuando: months === null ? 'Ahora no ahorras nada al mes: a este ritmo no avanza.' : `Con todo tu ahorro (${eur(savings)} al mes), lo tendrías en ${durationText(months)}: ${formatMonthYear(monthKeyOf(deps.asOf, months))}.`,
+    ...(dated ? { lo_quieres_para: formatMonthYear(o.targetDate!.slice(0, 7)) } : {}),
+    ...(dated && o.requiredMonthlyCents !== undefined ? { necesitas: `${eur(o.requiredMonthlyCents)} al mes${ahead > 0 ? ', contando lo que va antes' : ''}` } : {}),
+  }
+}
+
 const COMPARE_YEARS = 10
 function compareProducts(request: ChatToolRequest, deps: CalcDeps): Record<string, unknown> {
   const products = deps.generic ? [] : namedProducts(request.texto ?? '').slice(0, 3)
@@ -388,7 +439,7 @@ export const isCalcRequest = (r: ChatToolRequest): boolean => CALC_TOOLS.has(r.h
 
 /** Hace la cuenta. `request` ya viene validada (`parseToolRequest`) o de `detectCalc`. */
 export function runCalc(request: ChatToolRequest, deps: CalcDeps): ChatToolResult {
-  const run = request.herramienta === 'comparar_productos' ? compareProducts : request.herramienta === 'lo_que_viene' ? (_: ChatToolRequest, d: CalcDeps) => upcomingResult(d) : simulateCase
+  const run = request.herramienta === 'comparar_productos' ? compareProducts : request.herramienta === 'objetivo' ? goalResult : request.herramienta === 'lo_que_viene' ? (_: ChatToolRequest, d: CalcDeps) => upcomingResult(d) : simulateCase
   return { consulta: request, resultado: run(request, deps) }
 }
 
@@ -402,6 +453,44 @@ function investLine(v: unknown): string {
   return `en ${text(r.en)} podrían ser unos ${text(r.normal)} (entre ${text(r.si_va_mal)} si va mal y ${text(r.si_va_bien)} si va bien); limpios, ${text(r.normal_limpio)}`
 }
 
+function goalLines(r: Record<string, unknown>): string[] {
+  if (!r.objetivo) return [text(r.aviso)]
+  if (r.estado) return [`«${text(r.objetivo)}», ${text(r.meta)}.`, text(r.estado)]
+  return [
+    `«${text(r.objetivo)}», ${text(r.meta)}${r.llega ? `. ¿Llegas a tiempo? ${text(r.llega).replace(/^./, (c) => c.toUpperCase())}` : ''}.`,
+    `Tienes ${text(r.ya_tienes)} y te faltan ${text(r.te_falta)}. ${text(r.antes_va)}`.trim(),
+    text(r.cuando),
+    r.lo_quieres_para ? `Lo quieres para ${text(r.lo_quieres_para)}${r.necesitas ? `: necesitas ${text(r.necesitas)}` : ''}.` : '',
+  ]
+}
+
+const strings = (v: unknown): string[] => (Array.isArray(v) ? (v as unknown[]).filter((x): x is string => typeof x === 'string') : [])
+
+/** Lo que sostiene la respuesta, en dos o tres frases. */
+function supportOf({ consulta, resultado: r }: ChatToolResult): string {
+  if (consulta.herramienta === 'objetivo') return goalLines(r).slice(1).filter(Boolean).join(' ')
+  if (consulta.herramienta === 'lo_que_viene') return [text(r.este_mes), text(r.consejo)].filter(Boolean).join(' ')
+  if (consulta.herramienta === 'comparar_productos') return strings(r.que_llevan).join(' ')
+  if (consulta.caso === 'invertir_una_vez' || consulta.caso === 'invertir_cada_mes') return `Pondrías ${text(r.pondrias)} y ${investLine(r)}. ${text(r.ojo)}`
+  if (consulta.caso === 'ahorrar_cada_mes') return `Juntarías ${text(r.juntarias)}. ${text(r.en_una_cuenta_que_pague)}`
+  const reasons = strings(r.por_que)
+  const against = reasons.filter((t) => t.startsWith('Ojo'))
+  const why = (against.length > 0 ? against : reasons).slice(0, 2).map((t) => t.replace(/^(?:Ojo|Bien): /, '').replace(/^./, (c) => c.toUpperCase()))
+  return [...strings(r.cuentas), ...why, ...(r.te_lo_puedes_permitir === 'sí' || strings(r.cuentas).length > 0 ? [] : [text(r.esperando)])].filter(Boolean).join(' ')
+}
+
+/**
+ * La IA a veces contesta solo la conclusión («Podrías, pero con cuidado.») aunque tenga la cuenta delante (2026-12-24):
+ * se añade el porqué, que ya lo ha calculado Finax. Si la respuesta trae alguna cifra o es una pregunta, no se toca.
+ */
+export function withCalcSupport(reply: string, results: readonly ChatToolResult[]): string {
+  const calcs = results.filter((r) => isCalcRequest(r.consulta))
+  if (calcs.length === 0 || /\d/.test(reply) || reply.trimEnd().endsWith('?')) return reply
+  const label = (c: ChatToolResult) => (calcs.length > 1 && c.resultado.cuenta ? `${text(c.resultado.cuenta)}: ` : '')
+  const support = calcs.map((c) => ({ c, why: supportOf(c) })).filter(({ why }) => why !== '').map(({ c, why }) => `${label(c)}${why}`)
+  return support.length > 0 ? `${reply.trimEnd()}\n\n${support.join('\n\n')}` : reply
+}
+
 function oneLocal({ consulta, resultado: r }: ChatToolResult): string[] {
   if (consulta.herramienta === 'comparar_productos') {
     if (!Array.isArray(r.comparacion)) return [text(r.aviso)]
@@ -411,6 +500,7 @@ function oneLocal({ consulta, resultado: r }: ChatToolResult): string[] {
       `Calculado con ${text(r.con)}.`,
     ]
   }
+  if (consulta.herramienta === 'objetivo') return goalLines(r)
   if (consulta.herramienta === 'lo_que_viene') return [text(r.este_mes), ...(Array.isArray(r.lo_que_viene) ? (r.lo_que_viene as string[]).map((t) => `- ${t}`) : []), text(r.consejo), text(r.aviso)]
   const lines = [`${text(r.cuenta)}:`]
   if (r.te_lo_puedes_permitir) lines.push(`¿Te lo puedes permitir? ${text(r.te_lo_puedes_permitir).replace(/^./, (c) => c.toUpperCase())}.`)

@@ -48,7 +48,7 @@ export type ChatStatus = 'preparing' | 'idle' | 'analyzing' | 'consulting' | 're
 function calcsFor(text: string, before: ConversationState, deps: CalcDeps): ChatToolResult[] {
   try {
     const previous = before.messages.filter((m) => m.role === 'user').at(-1)?.text
-    return detectCalc(text, previous, deps.generic).map((r) => runCalc(r, deps))
+    return detectCalc(text, previous, deps.generic, deps.snapshot.objectives.map((o) => o.name)).map((r) => runCalc(r, deps))
   } catch {
     return []
   }
