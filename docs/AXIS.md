@@ -509,6 +509,16 @@ El plan con dos fondos y una sola orden (PR nº 4) hizo que la versión reducida
 - **Ambigüedad**: las instrucciones piden una pregunta corta. **Reintentar con IA**: `canRetry`. **Gemini** es el tercero de la cadena si hay clave.
 - **Sin streaming**: cada respuesta se valida entera antes de enseñarla.
 
+## Finax más listo con el dinero (24-12-2026)
+
+### Cuentas de ahorro al día (`guide/savings-rates.ts`, `guide/picks.ts`)
+
+- Las cuentas se comprueban aparte, en la web de cada banco (`OFFERS_CHECKED`), porque cambian mucho antes que los fondos.
+- `offerUntil`: último día en que merece la pena abrirla. Después deja de proponerse sola y su sitio lo ocupan Letras o monetario.
+- `OFFERS_ECB_PCT` guarda el tipo del BCE del día en que se miraron. Si el de hoy es otro, el motivo de la cuenta **avisa** de que su interés puede haber cambiado. Nunca cambia el dato solo: no hay fuente gratuita y permitida con las condiciones de cada banco.
+- También compara con las Letras a 1 año de hoy y dice cuál da más.
+- Al volver a comprobarlas: actualizar `offer`, `taePct`, `offerUntil`, `OFFERS_CHECKED` y `OFFERS_ECB_PCT` a la vez.
+
 ## Límites actuales
 
 - Motor local determinista: los textos son plantillas con cifras reales.

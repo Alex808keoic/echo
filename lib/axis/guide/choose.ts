@@ -14,6 +14,7 @@
 import { formatWholeCurrency } from '../../format'
 import type { InvestPlatform, WorldScope } from '../profile/types'
 import type { Product } from './picks'
+import type { SavingsRates } from './savings-rates'
 
 export const PLATFORMS_CHECKED = '2026-12-23'
 const PLATFORMS_STALE_DAYS = 90
@@ -36,6 +37,8 @@ export interface ChoiceContext {
   asOf: string
   /** Tipos al alza con inflación alta: los bonos nuevos, de corto plazo. */
   risingRates?: boolean
+  /** Tipos de hoy, para las cuentas de ahorro (`savings-rates.ts`). */
+  rates?: SavingsRates
 }
 
 export interface Amounts {

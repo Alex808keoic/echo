@@ -9,13 +9,19 @@
  * - Elegir un producto no cambia el encaje: si el tipo no toca todavía (guide/fit.ts), sigue sin tocar.
  * - Cada apartado lleva tres opciones o más: la mejor para ti y en qué se diferencian las otras.
  * - Donde no hay ninguno que merezca la pena, se dice (`none`) y se proponen tres en su lugar.
+ * - Las ofertas de cuentas caducan solas (`offerUntil`) y avisan si el BCE mueve los tipos (`savings-rates.ts`).
  */
 import { choose, type Candidate, type ChoiceContext, type PickFit } from './choose'
+import { letrasNote, rateChangeNote, type SavingsRates } from './savings-rates'
 import { SLEEVES, isSmallSplit, type MixPart, type SleeveKey } from '../plan/mix'
 import type { AllocationPlan, PlanStep } from '../plan/allocation'
 import type { ReconciledProfile } from '../profile/types'
 
 export const PICKS_CHECKED = '2026-12-15'
+/** Las cuentas se miran aparte, en la web de cada banco, porque cambian mucho antes. */
+export const OFFERS_CHECKED = '2026-12-24'
+/** Tipo de depósito del BCE ese día (%): si hoy es otro, su interés puede haber cambiado. */
+export const OFFERS_ECB_PCT = 2.75
 /** Las comisiones cambian poco; las ofertas de cuentas, cada mes. */
 const STALE_DAYS = 180
 const STALE_OFFER_DAYS = 45
@@ -32,6 +38,10 @@ export interface Product {
   feePct?: number
   /** Condiciones que caducan (cuentas). */
   offer?: string
+  /** El interés de esa oferta (TAE, %). */
+  taePct?: number
+  /** Último día en que merece la pena abrirla (`YYYY-MM-DD`): después, Finax deja de proponerla sola. */
+  offerUntil?: string
   /** Cómo se le llama al hablar, si no es el nombre recortado («Openbank»). */
   alias?: string
 }
@@ -144,8 +154,8 @@ const P = {
   colonial: accion('Colonial SFL', 'ES0139140174'),
   realty: accion('Realty Income', 'US7561091049'),
   // Otros
-  openbank: other('Cuenta de ahorro de Openbank', 'Cuenta', { alias: 'Openbank', offer: '3,25 % TAE los 12 primeros meses, sin límite de saldo; solo clientes nuevos y activando Bizum' }),
-  tradeRepublic: other('Cuenta de Trade Republic', 'Cuenta', { alias: 'Trade Republic', offer: '4,07 % TAE hasta 20.000 € y hasta el 1 de marzo de 2027; solo clientes nuevos, con garantía de depósitos alemana' }),
+  openbank: other('Cuenta de ahorro de Openbank', 'Cuenta', { alias: 'Openbank', taePct: 3.25, offer: '3,25 % TAE los 12 primeros meses, sin límite de saldo; solo clientes nuevos y con un Bizum al mes' }),
+  tradeRepublic: other('Cuenta de Trade Republic', 'Cuenta', { alias: 'Trade Republic', taePct: 4.07, offer: '4,07 % TAE hasta 20.000 € y hasta el 1 de marzo de 2027; solo clientes nuevos; repartido entre bancos y fondos de liquidez', offerUntil: '2027-01-31' }),
   pension: other('MyInvestor Indexado Global Stock PP', 'Plan de pensiones', { code: 'N5396', feePct: 0.38 }),
   pensionAlt: other('Indexa Más Rentabilidad Acciones PP', 'Plan de pensiones', { code: 'N5138', feePct: 0.49 }),
   indexa: other('Cartera de fondos de Indexa Capital', 'Cartera gestionada', { alias: 'Indexa Capital' }),
@@ -288,7 +298,7 @@ const P = {
   partners: accion('Partners Group', 'CH0024608827'),
   urw: accion('Unibail-Rodamco-Westfield', 'FR0013326246'),
   prologis: accion('Prologis', 'US74340W1036'),
-  myinvestorAccount: other('Cuenta remunerada de MyInvestor', 'Cuenta', { offer: '2,5 % TAE hasta 70.000 €; solo clientes nuevos que entren antes del 31 de diciembre de 2026' }),
+  myinvestorAccount: other('Cuenta remunerada de MyInvestor', 'Cuenta', { taePct: 2.75, offer: '2,75 % TAE los 6 primeros meses, hasta 70.000 €; solo clientes nuevos; después, 0,3 % si no inviertes con ellos' }),
   pensionUs: other('MyInvestor Indexado S&P 500 PP', 'Plan de pensiones', { feePct: 0.38 }),
   myinvestor: other('Carteras indexadas de MyInvestor', 'Cartera gestionada'),
   finizens: other('Carteras de Finizens', 'Cartera gestionada', { alias: 'Finizens' }),
@@ -341,6 +351,31 @@ const o = (product: Product, why: string): Option => ({ product, why })
 const pick = (label: string, keywords: readonly string[], main: Product, why: string, ...alternatives: Option[]): ProductPick => ({ label, keywords, main, why, alternatives })
 const many = (...picks: ProductPick[]): TypePicks => ({ kind: 'picks', picks })
 const only = (main: Product, why: string, ...alternatives: Option[]): TypePicks => many(pick('', [], main, why, ...alternatives))
+export const offerExpired = (p: Product, asOf: string | undefined): boolean => p.offerUntil !== undefined && asOf !== undefined && asOf > p.offerUntil
+/** Sin las opciones caducadas. Si caduca la elegida, pasa a serlo la siguiente; si se queda corta, se completa con `fill`. */
+function withoutExpired(picks: TypePicks, asOf: string | undefined, fill: readonly Option[]): TypePicks {
+  if (picks.kind === 'none' || asOf === undefined) return picks
+  return {
+    kind: 'picks',
+    picks: picks.picks.map((p) => {
+      const all = [o(p.main, p.why), ...p.alternatives].filter((x) => !offerExpired(x.product, asOf))
+      for (const f of fill) if (all.length < 3 && !all.some((x) => x.product === f.product)) all.push(f)
+      const [main, ...alternatives] = all
+      return main ? { ...p, main: main.product, why: main.why, alternatives } : p
+    }),
+  }
+}
+/** Añade al motivo de la cuenta lo que dicen los tipos de hoy: si han cambiado desde que se miró y si las Letras dan más. */
+function withRates(picks: TypePicks, rates: SavingsRates | undefined): TypePicks {
+  if (picks.kind === 'none') return picks
+  return {
+    kind: 'picks',
+    picks: picks.picks.map((p) => {
+      const notes = [rateChangeNote(rates, OFFERS_ECB_PCT), p.main.taePct !== undefined ? letrasNote(rates, p.main.taePct) : null].filter((n) => n !== null)
+      return notes.length > 0 ? { ...p, why: [p.why, ...notes].join(' ') } : p
+    }),
+  }
+}
 const none = (reason: string, ...instead: Option[]): TypePicks => ({ kind: 'none', reason, instead })
 
 const FUND_WORLD = o(P.fidelityWorld, 'Más de 1.000 empresas de países desarrollados, muy barato y con traspaso sin impuestos.')
@@ -494,13 +529,14 @@ const PENSIONS = [o(P.pension, 'Acciones de todo el mundo con comisión baja.'),
 
 const TYPE_PICKS: Record<string, (c: PickContext) => TypePicks> = {
   /* Ahorro seguro */
+  // Las ofertas que ya han acabado desaparecen solas (2026-12-24): su sitio lo ocupan Letras y monetario.
   'cuenta-deposito': (c) =>
-    only(
+    withRates(withoutExpired(only(
       P.openbank,
-      `Paga bien sin pedir nómina, no tiene tope de saldo y la cubre el fondo de garantía español. Cuando acabe la oferta, vuelve a comparar.${c.minor ? ' Como eres menor, pregunta antes si la puedes tener: no he comprobado que ninguna de las tres admita menores. Si no, tendría que abrirla un adulto a su nombre.' : ''}`,
-      o(P.tradeRepublic, 'Paga más, pero con tope de saldo, fecha de fin y garantía alemana.'),
-      o(P.myinvestorAccount, 'Paga menos que las otras dos; útil si ya vas a invertir allí.'),
-    ),
+      `Paga bien sin pedir nómina, no tiene tope de saldo y la cubre el fondo de garantía español. Cuando acabe la oferta, vuelve a comparar.${c.minor ? ' Como eres menor, solo he comprobado que MyInvestor abre cuentas a menores, con un adulto como representante. Las otras, pregunta antes: si no, tendría que abrirlas un adulto a su nombre.' : ''}`,
+      o(P.tradeRepublic, 'Paga más, pero con tope de saldo y solo hasta marzo. Una parte va a fondos de liquidez, que no cubre ningún fondo de garantía.'),
+      o(P.myinvestorAccount, 'Paga algo menos y solo seis meses; útil si ya vas a invertir allí.'),
+    ), c.choice?.asOf, [SAFE_LETRAS, CASH_FUND]), c.choice?.rates),
   letras: () =>
     only(
       P.letras12,
@@ -830,10 +866,12 @@ export const PICKS_NOTICE = 'Elegido con reglas fijas (coste, diversificación, 
 export const COMPANY_NOTICE = 'Las empresas están elegidas por tener un negocio grande y conocido, varios ingresos e historia. Es una opinión, no un cálculo: no se ha mirado si hoy están caras ni se sabe si subirán. Una sola empresa puede hundirse.'
 
 /** Cuándo se comprobaron los datos, y si ya toca volver a mirarlos. */
+export const checkedOn = (products: readonly Product[]): string => (products.some((p) => p.offer) ? OFFERS_CHECKED : PICKS_CHECKED)
 export function picksDateNote(today: string, products: readonly Product[]): { text: string; stale: boolean } {
-  const days = Math.floor((Date.parse(today) - Date.parse(PICKS_CHECKED)) / 86_400_000)
+  const checked = checkedOn(products)
+  const days = Math.floor((Date.parse(today) - Date.parse(checked)) / 86_400_000)
   const stale = days > (products.some((p) => p.offer) ? STALE_OFFER_DAYS : STALE_DAYS)
-  const date = PICKS_CHECKED.split('-').reverse().map(Number).join('/')
+  const date = checked.split('-').reverse().map(Number).join('/')
   return { stale, text: stale ? `Datos del ${date}: pueden haber cambiado. Compruébalos antes de decidir.` : `Datos comprobados el ${date}.` }
 }
 

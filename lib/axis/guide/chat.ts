@@ -10,7 +10,7 @@ import { marketPlanOptions } from '../plan/options'
 import type { MarketContext } from '../../market/types'
 import type { AxisDecision } from '../types'
 import { productFit, type ProductFit } from './fit'
-import { COMPANY_NOTICE, fullWhy, pickContext, pickProducts, productLine, PICKS_CHECKED, picksForType, productFacts, stepPicks, type Option, type Product, type TypePicks } from './picks'
+import { COMPANY_NOTICE, fullWhy, pickContext, pickProducts, productLine, checkedOn, picksForType, productFacts, stepPicks, type Option, type Product, type TypePicks } from './picks'
 import { groupById, matchProductTypes, PRODUCT_TYPES, RISK_LABEL, type ProductType } from './products'
 import { isRecommended } from './recommend'
 
@@ -111,7 +111,7 @@ export function guideForPrompt({ types, fits, picks, generic }: ChatGuide) {
         ? { ninguno: p.reason, en_su_lugar: p.instead.map(optionForPrompt) }
         : { opciones: p.picks.map((x) => ({ ...(x.label ? { para: x.label } : {}), nombre: x.main.name, ficha: productFacts(x.main), ...(x.companion ? { junto_con: productLine(x) } : {}), por_que: fullWhy(x), ...(x.alternatives.length > 0 ? { otras_opciones: p.picks.length === 1 ? x.alternatives.map(optionForPrompt) : x.alternatives.map((a) => a.product.name) } : {}) })) }),
     })),
-    datos_comprobados_el: PICKS_CHECKED }),
+    datos_comprobados_el: checkedOn(picks.flatMap((p) => (p.kind === 'picks' ? p.picks.flatMap(pickProducts) : []))) }),
     como_usarlo: generic
       ? 'Es la guía de Finax: información general sobre el TIPO de producto, su historia y si encaja con su plan. Explícalo con tus palabras usando solo esto; la historia sirve para entender el riesgo, nunca para predecir lo que hará. No nombres ningún fondo, ETF, acción, banco ni plataforma concretos: si pregunta cuál, di que Finax no recomienda productos concretos y explica cómo comparar varios («como_compararlo»). Si el veredicto de «encaje_con_su_plan» no es que encaja, dilo primero.'
       : 'Es la guía de Finax: información sobre el TIPO de producto, su historia, si encaja con su plan y, en «producto_elegido», cuál elegiría Finax. Explícalo con tus palabras usando solo esto; la historia sirve para entender el riesgo, nunca para predecir lo que hará. Si pregunta cuál, di el nombre exacto del elegido, su ISIN y su comisión, y por qué ese; después, en una línea cada una, las «otras_opciones» y en qué se diferencian. Nombra SOLO productos de «producto_elegido» o de los «productos» del plan, escritos igual: si pregunta por otro, di que no lo tienes comprobado. Si el veredicto de «encaje_con_su_plan» no es que encaja, dilo primero y no le propongas comprarlo ahora: nómbralo solo como el que elegirías dentro de ese tipo.',

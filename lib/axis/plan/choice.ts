@@ -27,7 +27,7 @@ export function choiceContext(decision: AxisDecision, invested: PlanInvestment):
 
 /** El mismo, para una etapa futura: con sus importes y sin lo que solo vale siendo menor. */
 export function choiceAt(choice: ChoiceContext, monthsAhead: number, mix: readonly MixPart[]): ChoiceContext {
-  const { account, risingRates, ...rest } = choice
+  const { account, risingRates, rates: _today, ...rest } = choice
   const minor = choice.minor && monthsAhead < choice.monthsToAdult
   const amounts = (key: SleeveKey) => ({ monthlyCents: centsOf(mix, key), lumpCents: 0 })
   // La actualidad de hoy no vale para una etapa que empieza dentro de años.

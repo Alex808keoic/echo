@@ -55,6 +55,7 @@ import { projectWealth } from './projection'
 import { inflationFrom } from './inflation'
 import { choiceContext } from './choice'
 import type { ChoiceContext } from '../guide/choose'
+import type { SavingsRates } from '../guide/savings-rates'
 
 export const CUSHION_OBJECTIVE_NAME = 'Fondo de emergencia'
 /**
@@ -606,6 +607,8 @@ export interface PlanOptions {
   gifts?: GiftSpend | null
   /** El BCE sube tipos con la inflación alta (`risingRates`): los bonos nuevos, de corto plazo. Nunca cambia importes. */
   risingRates?: boolean
+  /** Tipos de hoy (BCE y Letras): solo para los textos de las cuentas de ahorro. */
+  savingsRates?: SavingsRates
   /** Lo que cabe esperar de la bolsa si está cara (`equity-return.ts`). Solo cambia previsiones, nunca importes. */
   equityReturn?: EquityReturn | null
   /** Sin productos exactos: solo tipos de producto (quien no es el dueño, `lib/access/owner.ts`). */
@@ -657,7 +660,7 @@ export function buildAllocationPlan(decision: AxisDecision, options: PlanOptions
   const advised = withAdvisorSteps(plan, decision, options)
   // Sin productos no hay nada que elegir con tus datos.
   if (options.generic) return { ...advised, generic: true }
-  return { ...advised, choice: { ...choiceContext(decision, planInvestment(advised)), ...(options.risingRates === true ? { risingRates: true } : {}) } }
+  return { ...advised, choice: { ...choiceContext(decision, planInvestment(advised)), ...(options.risingRates === true ? { risingRates: true } : {}), ...(options.savingsRates ? { rates: options.savingsRates } : {}) } }
 }
 
 /** Efectivo que tiene sentido llevar: un mes de gasto, entre 50 y 300 €. */
