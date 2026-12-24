@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-24T09:46:37.882Z",
+  "checkedAt": "2026-12-24T14:59:49.602Z",
   "indicators": [
     {
       "key": "ecb-dfr",
@@ -10,7 +10,7 @@
       "asOf": "2026-12-23",
       "changePct": 0.25,
       "source": "BCE",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
+      "fetchedAt": "2026-12-24T14:59:49.602Z"
     },
     {
       "key": "euribor-12m",
@@ -21,7 +21,7 @@
       "asOf": "2026-12-22",
       "changePct": -0.016,
       "source": "Banco de España",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
+      "fetchedAt": "2026-12-24T14:59:49.602Z"
     },
     {
       "key": "ine-ipc",
@@ -32,7 +32,7 @@
       "asOf": "2026-11",
       "changePct": -0.9,
       "source": "INE",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
+      "fetchedAt": "2026-12-24T14:59:49.602Z"
     },
     {
       "key": "ea-hicp",
@@ -44,7 +44,7 @@
       "changePct": -0.3,
       "source": "Eurostat",
       "publishedAt": "2026-12-17T10:00:00.000Z",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
+      "fetchedAt": "2026-12-24T14:59:49.602Z"
     },
     {
       "key": "ibex",
@@ -56,19 +56,7 @@
       "changePct": 1.5,
       "changeDays": 28,
       "source": "Banco de España",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
-    },
-    {
-      "key": "stoxx50",
-      "label": "EURO STOXX 50 (media mensual)",
-      "group": "index",
-      "value": 6177.4,
-      "unit": "pts",
-      "asOf": "2026-11",
-      "changePct": 0.11,
-      "changeDays": 31,
-      "source": "BCE",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
+      "fetchedAt": "2026-12-24T14:59:49.602Z"
     },
     {
       "key": "fed-funds",
@@ -80,7 +68,7 @@
       "changePct": 0,
       "changeDays": 31,
       "source": "FRED",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
+      "fetchedAt": "2026-12-24T14:59:49.602Z"
     },
     {
       "key": "spx",
@@ -92,7 +80,7 @@
       "changePct": 2.72,
       "changeDays": 28,
       "source": "FRED",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
+      "fetchedAt": "2026-12-24T14:59:49.602Z"
     },
     {
       "key": "ndq",
@@ -104,7 +92,7 @@
       "changePct": 6.98,
       "changeDays": 28,
       "source": "FRED",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
+      "fetchedAt": "2026-12-24T14:59:49.602Z"
     },
     {
       "key": "brent",
@@ -116,7 +104,7 @@
       "changePct": 1.36,
       "changeDays": 28,
       "source": "FRED",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
+      "fetchedAt": "2026-12-24T14:59:49.602Z"
     },
     {
       "key": "us-10y",
@@ -128,7 +116,7 @@
       "changePct": 0.11,
       "changeDays": 28,
       "source": "FRED",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
+      "fetchedAt": "2026-12-24T14:59:49.602Z"
     },
     {
       "key": "eu-hy",
@@ -140,19 +128,19 @@
       "changePct": -0.06,
       "changeDays": 28,
       "source": "FRED",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
+      "fetchedAt": "2026-12-24T14:59:49.602Z"
     },
     {
       "key": "vix",
       "label": "Índice del miedo de la bolsa (VIX)",
       "group": "economy",
-      "value": 17.35,
+      "value": 15.68,
       "unit": "pts",
-      "asOf": "2026-12-22",
-      "changePct": -34.18,
+      "asOf": "2026-12-23",
+      "changePct": -44.57,
       "changeDays": 28,
       "source": "FRED",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
+      "fetchedAt": "2026-12-24T14:59:49.602Z"
     },
     {
       "key": "copper",
@@ -164,7 +152,7 @@
       "changePct": -9.65,
       "changeDays": 31,
       "source": "FRED",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
+      "fetchedAt": "2026-12-24T14:59:49.602Z"
     },
     {
       "key": "gas-eu",
@@ -176,31 +164,7 @@
       "changePct": -0.7,
       "changeDays": 31,
       "source": "FRED",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
-    },
-    {
-      "key": "ea-10y",
-      "label": "Bono a 10 años de la eurozona (AAA)",
-      "group": "bond",
-      "value": 3.28,
-      "unit": "%",
-      "asOf": "2026-12-22",
-      "changePct": -0.03,
-      "changeDays": 28,
-      "source": "BCE",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
-    },
-    {
-      "key": "es-10y",
-      "label": "Bono a 10 años de España (media mensual)",
-      "group": "bond",
-      "value": 3.89,
-      "unit": "%",
-      "asOf": "2026-11",
-      "changePct": -0.18,
-      "changeDays": 31,
-      "source": "BCE",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
+      "fetchedAt": "2026-12-24T14:59:49.602Z"
     },
     {
       "key": "ine-ipv",
@@ -212,7 +176,7 @@
       "changePct": -0.3,
       "changeDays": 91,
       "source": "INE",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
+      "fetchedAt": "2026-12-24T14:59:49.602Z"
     },
     {
       "key": "es-deposit-1y",
@@ -224,7 +188,7 @@
       "changePct": 0.09,
       "changeDays": 30,
       "source": "Banco de España",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
+      "fetchedAt": "2026-12-24T14:59:49.602Z"
     },
     {
       "key": "es-deposit-sight",
@@ -236,7 +200,7 @@
       "changePct": 0.01,
       "changeDays": 30,
       "source": "Banco de España",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
+      "fetchedAt": "2026-12-24T14:59:49.602Z"
     },
     {
       "key": "es-letras-1y",
@@ -248,43 +212,43 @@
       "changePct": -0.02,
       "changeDays": 28,
       "source": "Banco de España",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
+      "fetchedAt": "2026-12-24T14:59:49.602Z"
     },
     {
       "key": "gold",
       "label": "Oro (dólares por onza)",
       "group": "commodity",
-      "value": 3653.2,
+      "value": 3636.52,
       "unit": "USD",
       "asOf": "2026-12-24",
-      "changePct": 2.49,
+      "changePct": 2.02,
       "source": "gold-api.com",
-      "fetchedAt": "2026-12-24T09:46:37.882Z",
+      "fetchedAt": "2026-12-24T14:59:49.602Z",
       "changeDays": 28
     },
     {
       "key": "btc",
       "label": "Bitcoin (euros)",
       "group": "crypto",
-      "value": 45152,
+      "value": 45955,
       "unit": "EUR",
       "asOf": "2026-12-24",
-      "changePct": -17.96,
+      "changePct": -16.5,
       "changeDays": 28,
       "source": "CoinGecko",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
+      "fetchedAt": "2026-12-24T14:59:49.602Z"
     },
     {
       "key": "eth",
       "label": "Ether (euros)",
       "group": "crypto",
-      "value": 1468,
+      "value": 1476,
       "unit": "EUR",
       "asOf": "2026-12-24",
-      "changePct": -4.7,
+      "changePct": -4.23,
       "changeDays": 28,
       "source": "CoinGecko",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
+      "fetchedAt": "2026-12-24T14:59:49.602Z"
     },
     {
       "key": "es-unemp",
@@ -296,7 +260,7 @@
       "changePct": 0.1,
       "changeDays": 365,
       "source": "Eurostat",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
+      "fetchedAt": "2026-12-24T14:59:49.602Z"
     },
     {
       "key": "ea-unemp",
@@ -308,7 +272,7 @@
       "changePct": 0.3,
       "changeDays": 365,
       "source": "Eurostat",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
+      "fetchedAt": "2026-12-24T14:59:49.602Z"
     },
     {
       "key": "es-gdp",
@@ -319,7 +283,7 @@
       "asOf": "2026-Q3",
       "changePct": 0,
       "source": "Eurostat",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
+      "fetchedAt": "2026-12-24T14:59:49.602Z"
     },
     {
       "key": "ea-gdp",
@@ -330,19 +294,7 @@
       "asOf": "2026-Q3",
       "changePct": -0.3,
       "source": "Eurostat",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
-    },
-    {
-      "key": "eurusd",
-      "label": "Dólares por euro",
-      "group": "economy",
-      "value": 1.0678,
-      "unit": "USD",
-      "asOf": "2026-12-23",
-      "changePct": -2.35,
-      "changeDays": 28,
-      "source": "BCE",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
+      "fetchedAt": "2026-12-24T14:59:49.602Z"
     },
     {
       "key": "ea-ciss",
@@ -354,7 +306,7 @@
       "changePct": -34.85,
       "changeDays": 28,
       "source": "BCE",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
+      "fetchedAt": "2026-12-24T14:59:49.602Z"
     },
     {
       "group": "economy",
@@ -365,7 +317,7 @@
       "label": "Precio de la bolsa de EE. UU. (veces sus beneficios, CAPE)",
       "value": 38.3,
       "unit": "pts",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
+      "fetchedAt": "2026-12-24T14:59:49.602Z"
     },
     {
       "group": "economy",
@@ -376,7 +328,7 @@
       "label": "Meses de los últimos 50 años en que esa bolsa estuvo igual o más barata",
       "value": 94,
       "unit": "%",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
+      "fetchedAt": "2026-12-24T14:59:49.602Z"
     },
     {
       "group": "economy",
@@ -387,11 +339,14 @@
       "label": "Bolsa de EE. UU. frente a su máximo de 12 meses",
       "value": -4.2,
       "unit": "%",
-      "fetchedAt": "2026-12-24T09:46:37.882Z"
+      "fetchedAt": "2026-12-24T14:59:49.602Z"
     }
   ],
   "events": [],
   "failedSources": [
+    "BCE (Euríbor)",
+    "BCE (EURO STOXX 50)",
+    "BCE (bonos)",
     "FMI (materias primas)"
   ],
   "eventTriggered": false
