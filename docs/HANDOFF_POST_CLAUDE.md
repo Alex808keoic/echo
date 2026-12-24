@@ -24,7 +24,7 @@ Pantalla `hipotesis` (desde «Tu plan» y Herramientas), con `plan/hypotheses.ts
 
 - Lo decide el servidor: `owner` en `/api/access` y en la cookie firmada; `useOwner()` en la app (por defecto, no). En el chat lo pone `/api/axis`, nunca el navegador. `lib/access/server.ts` y `use-access.ts` ya no son idénticos a los de las otras apps.
 - El plan sin productos es `buildAllocationPlan(..., { generic: true })`. **Todo lo nuevo que nombre un producto tiene que mirar `plan.generic` o `useOwner()`.**
-- **Añadir un email a la lista blanca le enseña los productos.**
+- **Añadir un email a la lista blanca le enseña los productos.** Para dar acceso gratuito sin eso, `GUEST_EMAILS`.
 - El plan (cuánto ahorrar e invertir y en qué tipo) sigue siendo personal para todos: pendiente de consultar con un profesional.
 
 ---

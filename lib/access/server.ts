@@ -2,7 +2,7 @@
  * Comprobación de acceso en el servidor (D-036). Mismo archivo en las cuatro apps.
  *
  *   1. Sesión de Google: el token de Supabase que manda el navegador (`Authorization: Bearer`).
- *   2. Lista blanca (`ALLOWED_EMAILS`): entra siempre.
+ *   2. Lista blanca (`ALLOWED_EMAILS`, el dueño) e invitados (`GUEST_EMAILS`, solo Finax): entran siempre.
  *   3. La cuenta de Whop vinculada: se lee CON EL TOKEN DEL USUARIO (la RLS solo le deja ver su fila).
  *   4. Whop: ¿tiene el producto de esta app (`WHOP_PRODUCT_ID`) o el Pack (`WHOP_PACK_PRODUCT_ID`)?
  *
@@ -150,6 +150,10 @@ export async function authorize(request: Request): Promise<{ verdict: AccessVerd
 
   if (isAllowlisted(user.email, parseAllowedEmails(process.env.ALLOWED_EMAILS))) {
     return { verdict: verdict('ok', 'allowlist', true), setCookie: passCookie({ userId: user.id, verifiedAt: now, owner: true }) }
+  }
+  // Solo Finax: invitados con acceso gratuito. Entran sin Whop, pero no son el dueño (sin productos exactos).
+  if (isAllowlisted(user.email, parseAllowedEmails(process.env.GUEST_EMAILS))) {
+    return { verdict: verdict('ok', 'allowlist'), setCookie: passCookie({ userId: user.id, verifiedAt: now }) }
   }
 
   const apiKey = process.env.WHOP_API_KEY?.trim()
