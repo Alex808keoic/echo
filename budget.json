@@ -1,28 +1,14 @@
 {
   "version": 1,
   "month": "2026-12",
-  "monthCalls": 8,
-  "monthTokens": 43455,
-  "deepResearchThisMonth": 8,
-  "day": "2026-12-24",
-  "dayCalls": 1,
+  "monthCalls": 10,
+  "monthTokens": 55202,
+  "deepResearchThisMonth": 9,
+  "day": "2026-12-26",
+  "dayCalls": 2,
   "week": "2026-W52",
   "eventResearchThisWeek": 1,
   "attempts": [
-    {
-      "at": "2026-09-26T11:08:46.295Z",
-      "provider": "gemini:gemini-3.5-flash-lite",
-      "reason": "scheduled",
-      "ok": false,
-      "tokens": 0
-    },
-    {
-      "at": "2026-09-26T11:08:46.295Z",
-      "provider": "groq:openai/gpt-oss-120b",
-      "reason": "scheduled",
-      "ok": true,
-      "tokens": 7914
-    },
     {
       "at": "2026-10-01T14:40:57.960Z",
       "provider": "gemini:gemini-3.5-flash-lite",
@@ -218,6 +204,20 @@
       "reason": "manual",
       "ok": true,
       "tokens": 6358
+    },
+    {
+      "at": "2026-12-26T12:44:11.353Z",
+      "provider": "cloudflare:@cf/google/gemma-4-26b-a4b-it",
+      "reason": "scheduled",
+      "ok": false,
+      "tokens": 0
+    },
+    {
+      "at": "2026-12-26T12:44:11.353Z",
+      "provider": "groq:openai/gpt-oss-120b",
+      "reason": "scheduled",
+      "ok": false,
+      "tokens": 0
     }
   ]
 }
