@@ -292,6 +292,7 @@ export function forecastFigures(decision: AxisDecision): AllowedFigure[] {
   const num = (label: string, n: number) => count(`Previsión: ${label}`, n, 'forecast')
   const figures: AllowedFigure[] = [eur('ingresos mensuales', declared.monthlyCents)]
   if (declared.incomes.length > 1) for (const r of declared.incomes) figures.push(eur(`ingreso mensual (${r.category})`, r.cents))
+  for (const r of declared.incomes) if (r.weeklyCents !== undefined) figures.push(eur(`ingreso semanal (${r.category})`, r.weeklyCents))
   const usual = usualMonthlyExpense(decision.context.flows.closedMonths)
   if (usual !== null) figures.push(eur(`gasto habitual (mediana de ${usualExpenseMonthCount(decision.context.flows.closedMonths)} meses)`, usual))
   for (const f of recurringForecasts(decision.context, decision.profile?.fields)) {

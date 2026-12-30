@@ -69,12 +69,12 @@ export const MEMORY_FACT_KINDS = ['horizon', 'riskAttitude', 'minLiquidity', 'ir
 export type MemoryFactKind = (typeof MEMORY_FACT_KINDS)[number]
 
 /**
- * Ingreso recurrente declarado: por ahora solo mensual y solo en paga,
+ * Ingreso recurrente declarado: semanal (2026-12-30) o mensual, y solo en paga,
  * regalos u otros (categorías de ingreso de Finax). Las que se añadieron el
  * 2026-10-20 (trabajos extra, ventas, deuda) no se declaran como ingreso de
  * cada mes: son solo para movimientos.
  */
-export const RECURRING_INCOME_FREQUENCIES = ['monthly'] as const
+export const RECURRING_INCOME_FREQUENCIES = ['weekly', 'monthly'] as const
 export type RecurringIncomeFrequency = (typeof RECURRING_INCOME_FREQUENCIES)[number]
 export const RECURRING_INCOME_CATEGORIES = ['Paga', 'Regalos', 'Otros'] as const satisfies readonly IncomeCategory[]
 export type RecurringIncomeCategory = (typeof RECURRING_INCOME_CATEGORIES)[number]
@@ -124,6 +124,7 @@ export type MemoryFact =
  */
 export interface RecurringIncome {
   category: RecurringIncomeCategory
+  /** Por periodo (`frequency`): a la semana o al mes. Al mes, siempre con `recurringIncomesOf`. */
   cents: number
   frequency: RecurringIncomeFrequency
   /** Memoria que lo aporta (trazabilidad, como `sources` en el resto de campos). */

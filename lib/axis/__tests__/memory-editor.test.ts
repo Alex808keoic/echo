@@ -75,6 +75,16 @@ describe('memoria · creación manual', () => {
     assert.equal(save([], p).memories[0].source, 'manual')
   })
 
+  it('ingreso semanal: se guarda como semanal, y editar solo el importe no lo pasa a mensual', () => {
+    const p = ok(manualProposal({ kind: 'recurringIncome', amount: '10', category: 'Paga', frequency: 'weekly' }))
+    assert.deepEqual(p.fact, { kind: 'recurringIncome', cents: 1_000, frequency: 'weekly', category: 'Paga' })
+    assert.equal(p.content, 'Recibe 10,00 € de paga cada semana.')
+    const [saved] = save([], p).memories
+    assert.deepEqual(inputFor(saved), { kind: 'recurringIncome', amount: '10,00', category: 'Paga', frequency: 'weekly' })
+    assert.equal(ok(editProposal(saved, { kind: 'recurringIncome', amount: '12', category: 'Paga' })).content, 'Recibe 12,00 € de paga cada semana.')
+    assert.equal(ok(editProposal(saved, { kind: 'recurringIncome', amount: '40', category: 'Paga', frequency: 'monthly' })).content, 'Recibe 40,00 € de paga cada mes.')
+  })
+
   it('ingreso mensual: sin categoría o con importe no válido no se puede guardar', () => {
     assert.equal(manualProposal({ kind: 'recurringIncome', amount: '35', category: null }).ok, false)
     for (const amount of ['', '0', '-3', 'abc']) assert.equal(manualProposal({ kind: 'recurringIncome', amount, category: 'Paga' }).ok, false, amount)

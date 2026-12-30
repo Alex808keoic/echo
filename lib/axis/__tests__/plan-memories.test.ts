@@ -148,6 +148,7 @@ describe('convertir una nota en un dato', () => {
 
   it('AXIS sugiere el tipo con reglas fijas y rellena el importe si hay uno', () => {
     assert.deepEqual(suggestConversion(note('Cobra 1.200 € al mes de su trabajo.')), { kind: 'recurringIncome', amount: '1200,00' })
+    assert.deepEqual(suggestConversion(note('Le dan 10 € a la semana.')), { kind: 'recurringIncome', amount: '10,00', frequency: 'weekly' })
     assert.deepEqual(suggestConversion(note('Quiere tener siempre al menos 500 € disponibles.')), { kind: 'minLiquidity', amount: '500,00' })
     assert.equal(suggestConversion(note('No quiere arriesgar su dinero en bolsa.')).kind, 'riskAttitude')
     assert.equal(suggestConversion(note('Necesitará el dinero dentro de un par de años.')).kind, 'horizon')

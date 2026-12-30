@@ -62,6 +62,15 @@ describe('la paga fija pendiente de confirmar', () => {
     assert.equal(confirmed.find((m) => m.key === '2026-10')?.pendingFixedIncomeCents, undefined)
   })
 
+  it('una paga semanal cuenta todas las semanas del mes, y al mes son 52/12', () => {
+    const semanal = paga({ amountCents: 1_000, frequency: 'weekly', startDate: '2026-10-05' })
+    const oct = closedMonthsOf(movements, ASOF, { recurring: [semanal] }).find((m) => m.key === '2026-10')!
+    assert.equal(oct.pendingFixedIncomeCents, 4_000, 'los días 5, 12, 19 y 26')
+    const { flows } = buildFinancialContext(snapshot({ config: startedOn('2026-09-21'), movements, recurring: [semanal, paga({ id: 'bus', type: 'gasto', amountCents: 600, frequency: 'weekly' })] }), ASOF)
+    assert.equal(flows.fixedMonthlyIncomeCents, 4_333)
+    assert.equal(flows.fixedMonthlyExpenseCents, 2_600)
+  })
+
   it('los gastos fijos pendientes no cuentan como ingreso', () => {
     const months = closedMonthsOf(movements, ASOF, { recurring: [paga({ type: 'gasto' })] })
     assert.equal(months.find((m) => m.key === '2026-10')?.pendingFixedIncomeCents, undefined)

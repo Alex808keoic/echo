@@ -30,6 +30,26 @@ describe('fijos · alta y pendientes', () => {
   })
 })
 
+describe('fijos · cada semana', () => {
+  const PAGA: RecurringMovementInput = { ...NOMINA, name: 'Paga', amountCents: 1_000, frequency: 'weekly', startDate: '2026-10-05' }
+
+  it('se propone cada semana y viaja en la copia de seguridad', async () => {
+    const r = await addRecurring(PAGA)
+    assert.deepEqual(pendingOccurrences(r, TODAY), ['2026-10-05', '2026-10-12', '2026-10-19'])
+    const backup = parseBackup(JSON.stringify(await exportBackup()))
+    await clearAllData()
+    await restoreBackup(backup)
+    assert.equal((await listRecurring())[0].frequency, 'weekly')
+  })
+
+  it('pasar un fijo de mensual a semanal reinicia el calendario en la nueva fecha', async () => {
+    const r = await addRecurring(NOMINA)
+    await updateRecurring(r.id, { ...PAGA, startDate: '2026-10-19' })
+    const [saved] = await listRecurring()
+    assert.deepEqual(pendingOccurrences(saved, '2026-10-27'), ['2026-10-19', '2026-10-26'])
+  })
+})
+
 describe('fijos · confirmar y omitir', () => {
   it('confirmar crea el movimiento previsto y lo quita de pendientes', async () => {
     const r = await addRecurring(NOMINA)

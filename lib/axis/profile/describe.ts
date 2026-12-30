@@ -47,7 +47,8 @@ const EXPERIENCE_LABEL: Record<InvestingExperience, string> = {
   experienced: 'bastante',
 }
 
-const FREQUENCY_LABEL: Record<RecurringIncomeFrequency, string> = { monthly: 'al mes' }
+/** «35,00 € a la semana», «Importe al mes». */
+export const FREQUENCY_LABEL: Record<RecurringIncomeFrequency, string> = { weekly: 'a la semana', monthly: 'al mes' }
 
 const HORIZON_LABEL: Record<Horizon, string> = {
   short: 'corto plazo (menos de 2 años)',

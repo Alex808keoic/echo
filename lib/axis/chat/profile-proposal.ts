@@ -18,7 +18,7 @@
  */
 import { formatCents, parseAmountToCents } from '../../money'
 import { extractProfileFacts, type Extraction, type IncompleteRecurringIncome } from '../profile/extract'
-import { isValidMemoryFact, RECURRING_INCOME_CATEGORIES, type MemoryFact, type RecurringIncomeCategory } from '../profile/types'
+import { isValidMemoryFact, RECURRING_INCOME_CATEGORIES, type MemoryFact, type RecurringIncomeCategory, type RecurringIncomeFrequency } from '../profile/types'
 import { factEquals } from './memory'
 import type { ChatReply, MemoryProposal } from './types'
 
@@ -33,15 +33,17 @@ export function isEditableFact(fact: MemoryFact | null | undefined): fact is Edi
 
 const INCOME_WORDS: Record<RecurringIncomeCategory, string> = { Paga: 'de paga', Regalos: 'en regalos', Otros: 'de otros ingresos' }
 
+const EVERY: Record<RecurringIncomeFrequency, string> = { weekly: 'cada semana', monthly: 'cada mes' }
+
 /** Texto de la memoria a partir del dato, en tercera persona: texto y dato dicen siempre lo mismo. */
 export function contentForFact(fact: EditableFact): string {
   return fact.kind === 'recurringIncome'
-    ? `Recibe ${formatCents(fact.cents)} ${INCOME_WORDS[fact.category]} cada mes.`
+    ? `Recibe ${formatCents(fact.cents)} ${INCOME_WORDS[fact.category]} ${EVERY[fact.frequency]}.`
     : `Quiere tener siempre al menos ${formatCents(fact.cents)} líquidos.`
 }
 
 function contentForIncomplete(i: IncompleteRecurringIncome): string {
-  return `Recibe ${formatCents(i.cents)} cada mes.`
+  return `Recibe ${formatCents(i.cents)} ${EVERY[i.frequency]}.`
 }
 
 /** Propuesta generada por el extractor cuando el modelo no propone nada (o propone otra cosa). */
@@ -110,17 +112,22 @@ export function withProfileProposal(reply: ChatReply, message: string): { reply:
 
 /* ------------------------------ tarjeta editable ------------------------------ */
 
-/** Lo que la tarjeta deja editar: el importe (texto, como en los formularios) y, en ingresos, la categoría. */
+/** Lo que la tarjeta deja editar: el importe (texto, como en los formularios) y, en ingresos, la categoría y cada cuánto llega. */
 export interface ProposalDraft {
   amount: string
   category: RecurringIncomeCategory | null
+  /** Solo en ingresos; sin ella, la que ya tenía el dato. */
+  frequency?: RecurringIncomeFrequency
 }
 
 /** Valores iniciales de la tarjeta, o `null` si la propuesta no tiene un dato editable. */
 export function draftFor(p: MemoryProposal): { kind: EditableFact['kind']; draft: ProposalDraft } | null {
-  if (p.incompleteFact) return { kind: 'recurringIncome', draft: { amount: centsToText(p.incompleteFact.cents), category: null } }
+  if (p.incompleteFact) return { kind: 'recurringIncome', draft: { amount: centsToText(p.incompleteFact.cents), category: null, frequency: p.incompleteFact.frequency } }
   if (!isEditableFact(p.fact)) return null
-  return { kind: p.fact.kind, draft: { amount: centsToText(p.fact.cents), category: p.fact.kind === 'recurringIncome' ? p.fact.category : null } }
+  const amount = centsToText(p.fact.cents)
+  return p.fact.kind === 'recurringIncome'
+    ? { kind: p.fact.kind, draft: { amount, category: p.fact.category, frequency: p.fact.frequency } }
+    : { kind: p.fact.kind, draft: { amount, category: null } }
 }
 
 function centsToText(cents: number): string {
@@ -150,7 +157,7 @@ export function buildEditedProposal(original: MemoryProposal, draft: ProposalDra
   let fact: EditableFact
   if (initial.kind === 'recurringIncome') {
     if (!draft.category || !RECURRING_INCOME_CATEGORIES.includes(draft.category)) return { ok: false, error: 'Elige si es paga, regalos u otros ingresos.' }
-    fact = { kind: 'recurringIncome', cents, frequency: 'monthly', category: draft.category }
+    fact = { kind: 'recurringIncome', cents, frequency: draft.frequency ?? initial.draft.frequency ?? 'monthly', category: draft.category }
   } else {
     fact = { kind: 'minLiquidity', cents }
   }

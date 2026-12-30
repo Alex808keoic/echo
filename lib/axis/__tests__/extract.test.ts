@@ -8,6 +8,7 @@ import { extractionLabel, extractProfileFacts, type AmbiguityReason } from '../p
 import { isValidMemoryFact, type MemoryFact } from '../profile/types'
 
 const income = (cents: number, category: 'Paga' | 'Regalos' | 'Otros'): MemoryFact => ({ kind: 'recurringIncome', cents, frequency: 'monthly', category })
+const weekly = (cents: number, category: 'Paga' | 'Regalos' | 'Otros'): MemoryFact => ({ kind: 'recurringIncome', cents, frequency: 'weekly', category })
 const liquidity = (cents: number): MemoryFact => ({ kind: 'minLiquidity', cents })
 
 const POSITIVES: Array<[string, MemoryFact]> = [
@@ -27,6 +28,11 @@ const POSITIVES: Array<[string, MemoryFact]> = [
   ['Mi abuela me da 20 € al mes de regalo', income(2_000, 'Regalos')],
   ['Recibo 50 € al mes de otros ingresos', income(5_000, 'Otros')],
   ['Cada mes me dan 35 € de paga, ¿lo recuerdas?', income(3_500, 'Paga')],
+  // Cada semana.
+  ['Me dan 35 € de paga a la semana', weekly(3_500, 'Paga')],
+  ['Cada semana mi abuela me regala 5 €', weekly(500, 'Regalos')],
+  ['Cobro 80 € semanales', weekly(8_000, 'Otros')],
+  ['Todas las semanas me dan 10,50 € de paga', weekly(1_050, 'Paga')],
   // Liquidez mínima.
   ['Quiero tener siempre 300 € disponibles', liquidity(30_000)],
   ['Quiero mantener como mínimo 1.000 € en la cuenta', liquidity(100_000)],
@@ -53,7 +59,12 @@ const AMBIGUOUS: Array<[string, AmbiguityReason]> = [
   ['Ya no me dan paga, antes eran 35 € al mes', 'negated'],
   ['No me dan 35 € de paga al mes', 'negated'],
   ['Me daban 35 € de paga al mes', 'past'],
-  ['Me dan 35 € de paga a la semana', 'other-frequency'],
+  ['Me dan 5 € de paga tres veces a la semana', 'other-frequency'],
+  ['Me dan 20 € de paga cada dos semanas', 'other-frequency'],
+  ['Todos los meses me dan 10 € de paga a la semana', 'other-frequency'],
+  ['Me dan 35 € a la semana', 'no-category'],
+  ['Gasto 20 € a la semana en comida', 'expense'],
+  ['A mi hermano le dan 10 € de paga a la semana', 'third-person'],
   ['Me dan 35 € de paga al año', 'other-frequency'],
   ['Me dan una paga extra de 200 € al mes de junio', 'other-frequency'],
   ['¿Me darán 35 € de paga al mes?', 'question'],
@@ -71,6 +82,8 @@ const NOTHING = [
   'Hola, ¿qué tal voy este mes?',
   'Quiero ahorrar al menos 1.000 € para el verano',
   'Quiero ahorrar 50 € al mes',
+  'Quiero ahorrar 10 € a la semana',
+  'La semana pasada me dieron 20 € de paga',
   'Me dan treinta y cinco euros de paga al mes',
   'Me dan 35 de paga al mes',
   'Cada mes me dan paga',

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { categoriesFor, requiresMotivo, type Category, type MovementType, type RecurringFrequency, type RecurringMovement, type RecurringMovementInput } from '@/lib/types'
+import { categoriesFor, RECURRING_FREQUENCIES, requiresMotivo, type Category, type MovementType, type RecurringFrequency, type RecurringMovement, type RecurringMovementInput } from '@/lib/types'
 import { amountError, centsToInputValue, CONFIRM_MOVEMENT_CENTS, formatCents, MAX_MOVEMENT_CENTS, parseAmountToCents } from '@/lib/money'
 import { isValidISODate, todayISO } from '@/lib/dates'
 import { addRecurring, deleteRecurring, updateRecurring } from '@/lib/db/recurring'
@@ -15,11 +15,11 @@ import { TrashIcon } from '../icons'
 import { useIsMinor } from '@/hooks/use-minor'
 
 const TYPE_OPTIONS = ['Gasto', 'Ingreso'] as const
-const FREQUENCY_OPTIONS = ['Cada mes', 'Cada año'] as const
+const FREQUENCY_LABEL: Record<RecurringFrequency, string> = { weekly: 'Cada semana', monthly: 'Cada mes', yearly: 'Cada año' }
+const FREQUENCY_OPTIONS = RECURRING_FREQUENCIES.map((f) => FREQUENCY_LABEL[f])
 const typeFromLabel = (label: string): MovementType => (label === 'Ingreso' ? 'ingreso' : 'gasto')
 const labelFromType = (type: MovementType) => (type === 'ingreso' ? 'Ingreso' : 'Gasto')
-const frequencyFromLabel = (label: string): RecurringFrequency => (label === 'Cada año' ? 'yearly' : 'monthly')
-const labelFromFrequency = (f: RecurringFrequency) => (f === 'yearly' ? 'Cada año' : 'Cada mes')
+const frequencyFromLabel = (label: string): RecurringFrequency => RECURRING_FREQUENCIES.find((f) => FREQUENCY_LABEL[f] === label) ?? 'monthly'
 
 interface RecurringFormProps {
   /** Fijo a editar; ausente para crear uno nuevo. */
@@ -129,7 +129,7 @@ export function RecurringForm({ recurring, preset, onDone }: RecurringFormProps)
         />
       </Field>
 
-      <Field label="Importe habitual" error={errors.amount} hint="Si un mes es distinto, lo cambias al confirmarlo.">
+      <Field label="Importe habitual" error={errors.amount} hint="Si alguna vez es distinto, lo cambias al confirmarlo.">
         <AmountInput value={amount} onChange={(e) => setAmount(e.target.value)} />
       </Field>
 
@@ -138,7 +138,7 @@ export function RecurringForm({ recurring, preset, onDone }: RecurringFormProps)
       </Field>
 
       <Field label="Cada cuánto" group>
-        <FilterTabs options={FREQUENCY_OPTIONS} value={labelFromFrequency(frequency)} onChange={(l) => setFrequency(frequencyFromLabel(l))} size="sm" />
+        <ChipGroup options={FREQUENCY_OPTIONS} value={FREQUENCY_LABEL[frequency]} onChange={(l) => setFrequency(frequencyFromLabel(l))} />
       </Field>
 
       <Field

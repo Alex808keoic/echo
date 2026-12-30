@@ -12,6 +12,7 @@ import { listUserMemories, resolveMemoryProposal } from '@/lib/db/axis-memories'
 import { Button } from '../button'
 import { writeErrorMessage } from '@/lib/db/storage-errors'
 import { AmountInput, ChipGroup, Field, TextArea } from '../field'
+import { IncomeAmountFields } from './income-amount-fields'
 
 interface MemoryFormProps {
   /** Memoria a editar; sin ella, alta manual. */
@@ -21,14 +22,14 @@ interface MemoryFormProps {
   onDone: () => void
 }
 
-const KIND_LABELS = ['Nota', 'Ingreso mensual', 'Liquidez mínima'] as const
+const KIND_LABELS = ['Nota', 'Ingreso fijo', 'Liquidez mínima'] as const
 type KindLabel = (typeof KIND_LABELS)[number]
-const KIND_OF: Record<KindLabel, ManualKind> = { Nota: 'note', 'Ingreso mensual': 'recurringIncome', 'Liquidez mínima': 'minLiquidity' }
-const LABEL_OF: Record<ManualKind, KindLabel> = { note: 'Nota', recurringIncome: 'Ingreso mensual', minLiquidity: 'Liquidez mínima' }
+const KIND_OF: Record<KindLabel, ManualKind> = { Nota: 'note', 'Ingreso fijo': 'recurringIncome', 'Liquidez mínima': 'minLiquidity' }
+const LABEL_OF: Record<ManualKind, KindLabel> = { note: 'Nota', recurringIncome: 'Ingreso fijo', minLiquidity: 'Liquidez mínima' }
 
 function emptyInput(kind: ManualKind): ManualInput {
   if (kind === 'note') return { kind, text: '' }
-  return kind === 'recurringIncome' ? { kind, amount: '', category: null } : { kind, amount: '' }
+  return kind === 'recurringIncome' ? { kind, amount: '', category: null, frequency: 'monthly' } : { kind, amount: '' }
 }
 
 /**
@@ -111,14 +112,18 @@ export function MemoryForm({ memory, memories, onDone }: MemoryFormProps) {
         </Field>
       ) : (
         <>
-          {input.kind === 'recurringIncome' && (
-            <Field label="Tipo de ingreso" group>
-              <ChipGroup options={RECURRING_INCOME_CATEGORIES} value={input.category} onChange={(category) => update({ ...input, category })} />
+          {input.kind === 'recurringIncome' ? (
+            <>
+              <Field label="Tipo de ingreso" group>
+                <ChipGroup options={RECURRING_INCOME_CATEGORIES} value={input.category} onChange={(category) => update({ ...input, category })} />
+              </Field>
+              <IncomeAmountFields amount={input.amount} frequency={input.frequency ?? 'monthly'} onChange={(next) => update({ ...input, ...next })} />
+            </>
+          ) : (
+            <Field label="Mínimo de dinero líquido que quieres tener">
+              <AmountInput value={input.amount} onChange={(e) => update({ ...input, amount: e.target.value })} />
             </Field>
           )}
-          <Field label={input.kind === 'recurringIncome' ? 'Importe al mes' : 'Mínimo de dinero líquido que quieres tener'}>
-            <AmountInput value={input.amount} onChange={(e) => update({ ...input, amount: e.target.value })} />
-          </Field>
           {proposal && (
             <p className="rounded-2xl bg-muted px-4 py-3 text-[12.5px] font-medium leading-snug text-grafito/80">
               Se guardará como: <span className="font-semibold text-grafito">«{proposal.content}»</span>

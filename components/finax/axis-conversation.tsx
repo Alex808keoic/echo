@@ -13,7 +13,7 @@ import type { ChatMessage, MemoryProposal, UserMemory } from '@/lib/axis/chat/ty
 import { canRetry } from '@/lib/axis/chat/history'
 import { CHAT_LIMITS } from '@/lib/axis/chat/types'
 import type { AxisNextStep } from '@/lib/axis/types'
-import { describeFact } from '@/lib/axis/profile/describe'
+import { describeFact, FREQUENCY_LABEL } from '@/lib/axis/profile/describe'
 import { replacementFor } from '@/lib/axis/chat/memory'
 import { evictionPreview } from '@/lib/axis/chat/memory-editor'
 import { RECURRING_INCOME_CATEGORIES, type MemoryFact } from '@/lib/axis/profile/types'
@@ -195,11 +195,17 @@ function ProposalCard({ message, memories, onResolve }: { message: ChatMessage; 
                 {draft.category ? 'Tipo de ingreso' : '¿Qué tipo de ingreso es?'}
               </p>
               <ChipGroup options={RECURRING_INCOME_CATEGORIES} value={draft.category} onChange={(category) => edit({ ...draft, category })} />
+              <p className="mb-1.5 mt-2.5 text-[12px] font-semibold text-grafito/80">Cada cuánto</p>
+              <ChipGroup
+                options={['Cada semana', 'Cada mes']}
+                value={draft.frequency === 'weekly' ? 'Cada semana' : 'Cada mes'}
+                onChange={(label) => edit({ ...draft, frequency: label === 'Cada semana' ? 'weekly' : 'monthly' })}
+              />
             </div>
           )}
           <label className="block">
             <span className="mb-1 block text-[12px] font-semibold text-grafito/80">
-              {editable.kind === 'recurringIncome' ? 'Importe al mes' : 'Mínimo líquido'}
+              {editable.kind === 'recurringIncome' ? `Importe ${FREQUENCY_LABEL[draft.frequency ?? 'monthly']}` : 'Mínimo líquido'}
             </span>
             <AmountInput value={draft.amount} onChange={(e) => edit({ ...draft, amount: e.target.value })} className="py-2 text-[16px]" />
           </label>

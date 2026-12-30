@@ -88,7 +88,7 @@ export interface MemoryProposal {
   /** Hecho estructurado propuesto (fase 2). Ausente o null = solo texto. Al actualizar una memoria, sustituye al anterior. */
   fact?: MemoryFact | null
   /**
-   * Ingreso mensual reconocido por el extractor SIN categoría: la tarjeta
+   * Ingreso semanal o mensual reconocido por el extractor SIN categoría: la tarjeta
    * pide Paga / Regalos / Otros antes de poder guardar. Una propuesta con este
    * campo nunca es guardable tal cual (`isSavableProposal`).
    */

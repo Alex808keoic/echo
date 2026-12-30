@@ -8,7 +8,7 @@
  *
  * Reglas:
  * - Notas manuales: categoría fija `context`, importancia `high`, origen manual.
- * - Datos manuales (ingreso mensual, liquidez mínima): mismas reglas y textos
+ * - Datos manuales (ingreso fijo, liquidez mínima): mismas reglas y textos
  *   que la tarjeta del chat (`buildEditedProposal`, `contentForFact`).
  * - Editar conserva id, fecha de creación y origen (`replacesId`); un dato
  *   regenera siempre su texto para que nunca lo contradiga.
@@ -20,13 +20,14 @@ import { buildEditedProposal, contentForFact, draftFor, isEditableFact, type Edi
 import { applyProposal, applyProposals, isSavableProposal, normalizeMemoryContent } from './memory'
 import { looksLikeSecret } from './secrets'
 import { CHAT_LIMITS, type MemoryProposal, type MemorySource, type UserMemory } from './types'
-import type { MemoryFact, RecurringIncomeCategory } from '../profile/types'
+import type { MemoryFact, RecurringIncomeCategory, RecurringIncomeFrequency } from '../profile/types'
 
 export type ManualKind = 'note' | EditableFact['kind']
 
 export type ManualInput =
   | { kind: 'note'; text: string }
-  | { kind: 'recurringIncome'; amount: string; category: RecurringIncomeCategory | null }
+  /** `frequency`: cada semana o cada mes; sin ella, la que ya tenía el dato (uno nuevo, cada mes). */
+  | { kind: 'recurringIncome'; amount: string; category: RecurringIncomeCategory | null; frequency?: RecurringIncomeFrequency }
   | { kind: 'minLiquidity'; amount: string }
 
 export type EditorResult = { ok: true; proposal: MemoryProposal } | { ok: false; error: string }
@@ -52,7 +53,8 @@ function seedFor(kind: EditableFact['kind']): MemoryProposal {
 }
 
 function draftOf(input: Exclude<ManualInput, { kind: 'note' }>): ProposalDraft {
-  return { amount: input.amount, category: input.kind === 'recurringIncome' ? input.category : null }
+  if (input.kind !== 'recurringIncome') return { amount: input.amount, category: null }
+  return { amount: input.amount, category: input.category, ...(input.frequency ? { frequency: input.frequency } : {}) }
 }
 
 /** Valida con las mismas reglas que `applyProposal`: lo que pasa aquí, se puede guardar. */
@@ -60,7 +62,7 @@ function savable(proposal: MemoryProposal): EditorResult {
   return isSavableProposal(proposal) ? { ok: true, proposal } : { ok: false, error: 'No se puede guardar tal como está.' }
 }
 
-/** Memoria nueva creada a mano: nota, ingreso mensual o liquidez mínima. */
+/** Memoria nueva creada a mano: nota, ingreso fijo o liquidez mínima. */
 export function manualProposal(input: ManualInput): EditorResult {
   if (input.kind === 'note') {
     const error = noteError(input.text)
@@ -86,7 +88,7 @@ export function inputFor(memory: UserMemory): ManualInput | null {
   if (kind === null) return null
   if (kind === 'note') return { kind: 'note', text: memory.content }
   const draft = draftFor({ content: memory.content, category: memory.category, importance: memory.importance, confidence: memory.confidence, replacesId: memory.id, fact: memory.fact })!.draft
-  return kind === 'recurringIncome' ? { kind, amount: draft.amount, category: draft.category } : { kind, amount: draft.amount }
+  return kind === 'recurringIncome' ? { kind, amount: draft.amount, category: draft.category, frequency: draft.frequency } : { kind, amount: draft.amount }
 }
 
 /**

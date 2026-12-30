@@ -134,12 +134,16 @@ function pendingOccurrences(r, today) {
   const [y, m, d] = r.startDate.split('-').map(Number)
   const handled = Array.isArray(r.handled) ? r.handled : []
   const out = []
-  for (let step = 0; step < 1200; step++) {
-    const index = r.frequency === 'monthly' ? m - 1 + step : m - 1
-    const year = r.frequency === 'monthly' ? y + Math.floor(index / 12) : y + step
-    const month = (index % 12) + 1
-    const day = Math.min(d, new Date(year, month, 0).getDate())
-    const date = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+  for (let step = 0; step < 5200; step++) {
+    let date
+    if (r.frequency === 'weekly') {
+      date = isoOf(new Date(y, m - 1, d + step * 7))
+    } else {
+      const index = r.frequency === 'monthly' ? m - 1 + step : m - 1
+      const year = r.frequency === 'monthly' ? y + Math.floor(index / 12) : y + step
+      const month = (index % 12) + 1
+      date = isoOf(new Date(year, month - 1, Math.min(d, new Date(year, month, 0).getDate())))
+    }
     if (date > today) break
     if ((r.doneThrough && date <= r.doneThrough) || handled.includes(date)) continue
     out.push(date)
@@ -179,9 +183,12 @@ function strongEquityMove(research, baseline, now) {
   return moves.sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct))[0] || null
 }
 
-function localToday() {
-  const d = new Date()
+function isoOf(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+function localToday() {
+  return isoOf(new Date())
 }
 
 async function notifyDueReminders() {

@@ -13,7 +13,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildFinancialContext, closedMonthsOf, type FinancialSnapshot } from '../context'
 import { decide } from '../core/decision'
-import { buildAllowedFigures, contextFigures, figuresOf, forecastFigures } from '../core/figures'
+import { buildAllowedFigures, contextFigures, extractFigures, figuresOf, forecastFigures } from '../core/figures'
 import { knownEntities, validateExpression } from '../core/semantic'
 import type { Expression } from '../core/expression'
 import { contextForRequest } from '../ai/browser-transport'
@@ -54,6 +54,34 @@ const snap = (partial: Partial<FinancialSnapshot> = {}): FinancialSnapshot =>
   })
 const ctx = (partial: Partial<FinancialSnapshot> = {}) => buildFinancialContext(snap(partial), TODAY)
 const isForecast = (s: { domain: string }) => s.domain === 'forecast'
+
+/* ------------------------------ ingreso semanal ------------------------------ */
+
+describe('previsión · ingreso de cada semana', () => {
+  const semanal: MemoryFact = { kind: 'recurringIncome', cents: 1_200, frequency: 'weekly', category: 'Paga' }
+  const decisionWith = (...facts: MemoryFact[]) => decide({ context: ctx(), memory: memoryWith(...facts) })
+  const textOf = (d: AxisDecision) => d.signals.filter(isForecast).map((s) => s.interpretation).join(' ')
+
+  it('calcula lo mismo que su equivalente al mes (12 € a la semana = 52 € al mes)', () => {
+    const months = (f: RecurringIncome) => recurringForecast(goal(50_000), [f], null)!
+    const w = months({ category: 'Paga', cents: 1_200, frequency: 'weekly', sourceMemoryId: 'm' })
+    assert.equal(w.monthlyCents, 5_200)
+    assert.equal(w.allMonths, months(income(5_200)).allMonths)
+  })
+
+  it('el texto dice lo que dijiste tú y lo que supone al mes', () => {
+    assert.match(textOf(decisionWith(semanal)), /ingresos previstos \(12,00 € a la semana de paga, unos 52,00 € al mes\)/)
+    assert.match(textOf(decisionWith(semanal, fact(1_000, 'Regalos'))), /\(12,00 € a la semana de paga y 10,00 € al mes en regalos, unos 62,00 € al mes en total\)/)
+  })
+
+  it('AXIS puede citar las dos cifras: la de la semana y la del mes', () => {
+    const d = decisionWith(semanal)
+    const allowed = new Set(forecastFigures(d).map((f) => f.label))
+    assert.ok(allowed.has('Previsión: ingresos mensuales') && allowed.has('Previsión: ingreso semanal (Paga)'), [...allowed].join(' | '))
+    const keys = new Set([...contextFigures(d.context), ...forecastFigures(d)].map((f) => f.key))
+    for (const f of extractFigures(textOf(d)).filter((x) => x.kind === 'money')) assert.ok(keys.has(f.key), f.key)
+  })
+})
 
 /* ------------------------------- meses cerrados ------------------------------ */
 

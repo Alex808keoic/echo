@@ -7,14 +7,16 @@
  *
  * Calendario: el día del mes (y el mes, si es anual) de `startDate`. Si ese
  * mes no tiene ese día (31 en abril, 29 de febrero), toca el último del mes.
+ * Los semanales tocan cada 7 días desde `startDate` (el mismo día de la semana).
  */
+import { shiftedISO, weekdayName } from '../dates'
 import { requiresMotivo, type MovementInput, type RecurringMovement } from '../types'
 
 export const RECURRING_LIMITS = Object.freeze({
   /** Como mucho se proponen estas veces pendientes por fijo (las más recientes). */
   MAX_PENDING: 24,
-  /** Tope de vueltas al recorrer el calendario (100 años de meses). */
-  MAX_STEPS: 1200,
+  /** Tope de vueltas al recorrer el calendario (100 años de semanas). */
+  MAX_STEPS: 5200,
 })
 
 export interface PendingOccurrence {
@@ -28,6 +30,7 @@ const daysInMonth = (year: number, month: number) => new Date(year, month, 0).ge
 
 /** La vez número `step` (0 = `startDate`). */
 export function occurrenceAt(r: Pick<RecurringMovement, 'frequency' | 'startDate'>, step: number): string {
+  if (r.frequency === 'weekly') return shiftedISO(r.startDate, step * 7)
   const [y, m, d] = r.startDate.split('-').map(Number)
   const index = r.frequency === 'monthly' ? m - 1 + step : m - 1
   const year = r.frequency === 'monthly' ? y + Math.floor(index / 12) : y + step
@@ -111,15 +114,17 @@ export function movementFromOccurrence(r: RecurringMovement, occurrence: string)
   }
 }
 
-/** Lo que supone al mes (un fijo anual cuenta su doceava parte). */
+/** Lo que supone al mes: un fijo anual cuenta su doceava parte y uno semanal, 52 semanas entre 12 meses. */
 export function monthlyEquivalentCents(r: Pick<RecurringMovement, 'amountCents' | 'frequency'>): number {
+  if (r.frequency === 'weekly') return Math.round((r.amountCents * 52) / 12)
   return r.frequency === 'monthly' ? r.amountCents : Math.round(r.amountCents / 12)
 }
 
 const MONTHS_LONG = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 
-/** «Cada mes, el día 28» · «Cada año, el 5 de marzo». */
+/** «Cada semana, el lunes» · «Cada mes, el día 28» · «Cada año, el 5 de marzo». */
 export function describeSchedule(r: Pick<RecurringMovement, 'frequency' | 'startDate'>): string {
+  if (r.frequency === 'weekly') return `Cada semana, el ${weekdayName(r.startDate)}`
   const [, m, d] = r.startDate.split('-').map(Number)
   if (r.frequency === 'yearly') return `Cada año, el ${d} de ${MONTHS_LONG[m - 1]}`
   return d > 28 ? `Cada mes, el día ${d} (o el último del mes)` : `Cada mes, el día ${d}`

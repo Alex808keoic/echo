@@ -13,13 +13,13 @@ import { extractFigures } from '../core/figures'
 import { PROFILE_QUESTIONS, type ProfileQuestionId } from '../profile/questionnaire'
 import { manualProposal, type EditorResult } from './memory-editor'
 import { isSavableProposal } from './memory'
-import type { RecurringIncomeCategory } from '../profile/types'
+import type { RecurringIncomeCategory, RecurringIncomeFrequency } from '../profile/types'
 import type { MemoryProposal, UserMemory } from './types'
 
 export type ConversionKind = 'recurringIncome' | 'minLiquidity' | ProfileQuestionId | 'priorities' | 'objective'
 
 export type ConversionInput =
-  | { kind: 'recurringIncome'; amount: string; category: RecurringIncomeCategory | null }
+  | { kind: 'recurringIncome'; amount: string; category: RecurringIncomeCategory | null; frequency?: RecurringIncomeFrequency }
   | { kind: 'minLiquidity'; amount: string }
   | { kind: ProfileQuestionId; option: number | null }
   | { kind: 'priorities'; objectiveId: string | null }
@@ -28,13 +28,17 @@ export interface ConversionSuggestion {
   kind: ConversionKind | null
   /** Importe de la nota, si tiene exactamente uno («1.200,00»), para rellenar el formulario. */
   amount: string | null
+  /** Solo si la nota dice que el ingreso es de cada semana. */
+  frequency?: 'weekly'
 }
 
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
+const WEEKLY = /\b(cada semana|a la semana|por semana|semanal\w*|todas las semanas)\b/
+
 /** Reglas en orden: la primera que encaja gana. Solo sugieren; nunca guardan nada. */
 const RULES: ReadonlyArray<{ kind: ConversionKind; test: RegExp; needsAmount?: boolean }> = [
-  { kind: 'recurringIncome', test: /\b(cada mes|al mes|mensual\w*|paga|sueldo|nomina|cobra\w*|le dan)\b/, needsAmount: true },
+  { kind: 'recurringIncome', test: /\b(cada mes|al mes|mensual\w*|cada semana|a la semana|por semana|semanal\w*|todas las semanas|paga|sueldo|nomina|cobra\w*|le dan)\b/, needsAmount: true },
   { kind: 'minLiquidity', test: /\b(siempre|minimo|colchon|disponible\w*|reserva)\b/, needsAmount: true },
   { kind: 'irregularIncome', test: /\b(irregular\w*|variable\w*|depende|cambian?|no siempre)\b.*\bingres\w*|\bingres\w*.*\b(irregular\w*|variable\w*|cambian?)\b/ },
   { kind: 'lossCapacity', test: /\b(no (me )?puedo permitirme perder|no me lo puedo permitir|necesito ese dinero|lo necesito para vivir)\b/ },
@@ -56,7 +60,7 @@ export function suggestConversion(note: Pick<UserMemory, 'content' | 'category'>
   const money = extractFigures(note.content).filter((f) => f.kind === 'money')
   const amount = money.length === 1 ? centsToInputValue(Math.round(Number(money[0].key.slice(2)) * 100)) : null
   const rule = RULES.find((r) => r.test.test(text) && (!r.needsAmount || amount !== null))
-  if (rule) return { kind: rule.kind, amount }
+  if (rule) return { kind: rule.kind, amount, ...(rule.kind === 'recurringIncome' && WEEKLY.test(text) ? { frequency: 'weekly' as const } : {}) }
   return { kind: note.category === 'goal' ? 'objective' : null, amount }
 }
 

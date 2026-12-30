@@ -31,7 +31,12 @@ export function RecurringScreen({ onBack }: ScreenProps) {
   const incomeCents = recurring.filter((r) => r.type === 'ingreso').reduce((t, r) => t + monthlyEquivalentCents(r), 0)
   const expenseCents = recurring.filter((r) => r.type === 'gasto').reduce((t, r) => t + monthlyEquivalentCents(r), 0)
   const today = todayISO()
-  const hasYearly = recurring.some((r) => r.frequency === 'yearly')
+  const monthlyNote = [
+    recurring.some((r) => r.frequency === 'weekly') ? 'Los semanales cuentan 52 semanas repartidas en 12 meses.' : null,
+    recurring.some((r) => r.frequency === 'yearly') ? 'Los anuales cuentan su parte de cada mes.' : null,
+  ]
+    .filter(Boolean)
+    .join(' ')
 
   return (
     <div className="space-y-6 px-5 pb-8 pt-3">
@@ -68,7 +73,7 @@ export function RecurringScreen({ onBack }: ScreenProps) {
                 <p className="mt-0.5 text-[12px] font-medium text-muted-foreground">Gastos fijos al mes</p>
               </div>
             </div>
-            {hasYearly && <p className="mt-3 text-[12px] font-medium text-muted-foreground text-pretty">Los anuales cuentan su parte de cada mes.</p>}
+            {monthlyNote && <p className="mt-3 text-[12px] font-medium text-muted-foreground text-pretty">{monthlyNote}</p>}
           </FinancialCard>
 
           <section>

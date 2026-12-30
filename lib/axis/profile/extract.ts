@@ -5,6 +5,7 @@
  * conversación) y reconoce dos declaraciones explícitas, en español:
  *
  *   recurringIncome  «Cada mes me van a dar 35 € de paga» → 3.500 céntimos, mensual, Paga
+ *                    «Me dan 10 € de paga a la semana» → 1.000 céntimos, semanal, Paga
  *                    «Cobro 1.200 € al mes» → 120.000 céntimos, mensual, Otros (nunca Paga)
  *   minLiquidity     «Quiero tener siempre al menos 5.000 € disponibles» → 500.000 céntimos
  *
@@ -33,7 +34,7 @@ export type AmbiguityReason =
   | 'multiple-facts'
   | 'unclear-owner'
 
-/** Ingreso mensual reconocido sin categoría: la tarjeta la pregunta. */
+/** Ingreso semanal o mensual reconocido sin categoría: la tarjeta la pregunta. */
 export interface IncompleteRecurringIncome {
   kind: 'recurringIncome'
   cents: number
@@ -60,8 +61,10 @@ const EURO_AMOUNT = /(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(?
 const RANGE = /\bentre\s+\d|\d\s*(?:-|–|\ba\b|\by\b|\bo\b)\s*\d+(?:[.,]\d+)?\s*(?:€|euros?\b)/
 
 const MONTHLY = /\b(?:al mes|cada mes|por mes|mensual(?:es|mente)?|todos los meses|a fin de mes)\b|\/\s*mes\b/
+const WEEKLY = /\b(?:a la semana|cada semana|por semana|semanal(?:es|mente)?|todas las semanas)\b|\/\s*semana\b/
+/** Ni semanal ni mensual. «Tres veces a la semana» tampoco: el importe es de cada vez, no de la semana. */
 const OTHER_FREQUENCY =
-  /\b(?:a la semana|cada semana|semanal(?:es|mente)?|por semana|quincenal(?:es)?|cada (?:dos|tres|seis) meses|al ano|cada ano|anual(?:es|mente)?|por ano|al dia|cada dia|diari[oa]s?|trimestral(?:es)?|semestral(?:es)?|pagas? extras?)\b/
+  /\b(?:veces (?:a la|por|cada) semana|cada (?:\d+|dos|tres|cuatro) semanas|quincenal(?:es)?|cada (?:dos|tres|seis) meses|al ano|cada ano|anual(?:es|mente)?|por ano|al dia|cada dia|diari[oa]s?|trimestral(?:es)?|semestral(?:es)?|pagas? extras?)\b/
 
 /**
  * Paga: SOLO el sustantivo explícito («de paga», «mi paga», «la paga»). «Me
@@ -146,9 +149,11 @@ export function extractProfileFacts(message: string): Extraction {
   const isIncome = PAGA.test(text) || REGALOS.test(text) || OTROS.test(text) || SALARY.test(text) || PAID_TO_ME.test(text) || GENERIC_INCOME.test(text)
   const isLiquidity = !isIncome && (LIQUIDITY_FIXED.test(text) || (LIQUIDITY_VERB.test(text) && !(SAVING_GOAL.test(text) && !/\bdisponibles?\b/.test(text))))
   const monthly = MONTHLY.test(text)
+  const weekly = WEEKLY.test(text)
+  const periodic = monthly || weekly
   const kind: ExtractedKind | 'unknown' = isIncome ? 'recurringIncome' : isLiquidity ? 'minLiquidity' : 'unknown'
   // Sin ninguna señal de ingreso, de mínimo ni de periodicidad, la cifra no es una declaración de perfil.
-  if (kind === 'unknown' && !monthly) return NONE
+  if (kind === 'unknown' && !periodic) return NONE
 
   const ambiguous = (reason: AmbiguityReason): Extraction => ({ candidates: [], ambiguity: { kind, reason }, incomplete: null })
 
@@ -159,14 +164,16 @@ export function extractProfileFacts(message: string): Extraction {
   if (PAST.test(text)) return ambiguous('past')
   if (CONDITIONAL.test(text) || CONDITIONAL_SI.test(original)) return ambiguous('conditional')
   if (APPROXIMATE.test(text)) return ambiguous('approximate')
-  if (OTHER_FREQUENCY.test(text)) return ambiguous('other-frequency')
+  // «35 € a la semana todos los meses»: no se sabe de cuál es el importe.
+  if (OTHER_FREQUENCY.test(text) || (monthly && weekly)) return ambiguous('other-frequency')
   if (RANGE.test(text)) return ambiguous('multiple-amounts')
   const distinct = new Set(amounts.map((m) => parseAmountToCents(m[1])))
   if (distinct.size > 1 || distinct.has(null)) return ambiguous('multiple-amounts')
   const cents = [...distinct][0] as number
 
   if (kind === 'recurringIncome') {
-    if (!monthly) return NONE
+    if (!periodic) return NONE
+    const frequency: RecurringIncomeFrequency = weekly ? 'weekly' : 'monthly'
     if (LIQUIDITY_FIXED.test(text)) return ambiguous('multiple-facts')
     // Sueldo, nómina o cobro sin dueño claro: ni dato ni candidato parcial.
     if (SALARY.test(text) && !SALARY_MINE.test(text)) return ambiguous('unclear-owner')
@@ -176,15 +183,15 @@ export function extractProfileFacts(message: string): Extraction {
       ...(OTROS.test(text) || SALARY_MINE.test(text) ? (['Otros'] as const) : []),
     ]
     if (categories.length !== 1) {
-      const incomplete: IncompleteRecurringIncome = { kind: 'recurringIncome', cents, frequency: 'monthly' }
+      const incomplete: IncompleteRecurringIncome = { kind: 'recurringIncome', cents, frequency }
       if (!isValidMemoryFact({ ...incomplete, category: 'Otros' })) return NONE
       return { candidates: [], ambiguity: { kind, reason: 'no-category' }, incomplete }
     }
-    return valid({ kind: 'recurringIncome', cents, frequency: 'monthly', category: categories[0] })
+    return valid({ kind: 'recurringIncome', cents, frequency, category: categories[0] })
   }
 
   if (kind === 'minLiquidity') {
-    if (monthly) return ambiguous('multiple-facts')
+    if (periodic) return ambiguous('multiple-facts')
     return valid({ kind: 'minLiquidity', cents })
   }
 

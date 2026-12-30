@@ -73,6 +73,11 @@ function weekdayOf(iso: string): number {
   return new Date(y, m - 1, d).getDay()
 }
 
+/** "lunes" */
+export function weekdayName(iso: string): string {
+  return WEEKDAYS_LONG[weekdayOf(iso)]
+}
+
 /** Día de la semana corto: "Lu". */
 export function formatWeekdayShort(iso: string): string {
   return WEEKDAYS_SHORT[weekdayOf(iso)]

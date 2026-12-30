@@ -31,6 +31,11 @@ describe('lo que puedes gastar este mes', () => {
     assert.deepEqual(r, { usualCents: 20_000, spentCents: 9_000, dueCents: 1_100, leftCents: 9_900, daysLeft: 11 })
     assert.match(roomText(r), /Puedes gastar 99,00 € más.*63,00 € a la semana.*11,00 € de fijos/)
   })
+  it('de un fijo semanal cuenta cada semana que falta del mes', () => {
+    const bus = fixed({ id: 'r3', name: 'Bono bus', amountCents: 500, frequency: 'weekly', startDate: '2026-11-02', doneThrough: '2026-11-16' })
+    const r = spendingRoom({ movements: [gasto('2026-11-05', 8_000)], recurring: [bus], asOf: ASOF, plan: plan() })!
+    assert.equal(r.dueCents, 1_000, 'los días 23 y 30')
+  })
   it('si ya te has pasado, lo dice', () => assert.match(roomText(spendingRoom({ movements: [gasto('2026-11-05', 25_000)], asOf: ASOF, plan: plan() })!), /sale de tu ahorro/))
   it('sin un gasto normal conocido, nada', () => {
     assert.equal(spendingRoom({ movements: [], asOf: ASOF, plan: { monthly: null } }), null)

@@ -6,6 +6,7 @@ import { formatPct } from '../../format'
 import type { Horizon, ReconciledProfile, RecurringIncome, RiskAttitude } from '../profile/types'
 import type { ClosedMonth, FinancialContext, MarketContext, ObjectiveContext, Signal } from '../types'
 import { forecastObjectiveAllocation, type ProjectedMonths } from '../../finance/objectives'
+import { monthlyEquivalentCents } from '../../finance/recurring'
 import type { Objective } from '../../types'
 
 /**
@@ -277,9 +278,26 @@ export function usualExpenseMonthCount(closedMonths: readonly ClosedMonth[] | un
   return usualExpenseMonths(closedMonths).length
 }
 
-/** Ingresos recurrentes declarados con memoria de origen, y su suma mensual. */
-export function recurringIncomesOf(profile?: ReconciledProfile): { incomes: readonly RecurringIncome[]; monthlyCents: number } | null {
-  const incomes = (profile?.recurringIncomes ?? []).filter((r) => r.frequency === 'monthly' && isCount(r.cents) && r.cents > 0 && r.sourceMemoryId)
+/** Un ingreso previsto llevado al mes: así se calcula todo. `weeklyCents`, solo si lo dijiste por semana. */
+export interface ExpectedIncome {
+  category: RecurringIncome['category']
+  /** Al mes. */
+  cents: number
+  weeklyCents?: number
+  sourceMemoryId: string
+}
+
+function expectedIncome(r: RecurringIncome): ExpectedIncome {
+  const { category, sourceMemoryId } = r
+  const cents = monthlyEquivalentCents({ amountCents: r.cents, frequency: r.frequency })
+  return { category, cents, ...(r.frequency === 'weekly' ? { weeklyCents: r.cents } : {}), sourceMemoryId }
+}
+
+const expectedIncomes = (incomes: readonly RecurringIncome[]) => incomes.filter((r) => isCount(r.cents) && r.cents > 0).map(expectedIncome)
+
+/** Ingresos recurrentes declarados con memoria de origen, llevados al mes, y su suma. */
+export function recurringIncomesOf(profile?: ReconciledProfile): { incomes: readonly ExpectedIncome[]; monthlyCents: number } | null {
+  const incomes = expectedIncomes((profile?.recurringIncomes ?? []).filter((r) => r.sourceMemoryId))
   if (incomes.length === 0) return null
   return { incomes, monthlyCents: incomes.reduce((t, r) => t + r.cents, 0) }
 }
@@ -293,7 +311,7 @@ export interface RecurringForecast {
   remainingCents: number
   /** F: suma de los ingresos previstos al mes. */
   monthlyCents: number
-  incomes: ReadonlyArray<Pick<RecurringIncome, 'category' | 'cents'>>
+  incomes: ReadonlyArray<Omit<ExpectedIncome, 'sourceMemoryId'>>
   /** Escenario A: toda la previsión, en cascada (tras los objetivos anteriores). */
   allMonths: ForecastMonths
   /** Escenario B: previsión menos gasto habitual (supone que el gasto se paga con la previsión). */
@@ -334,7 +352,7 @@ function projectedMonths(objectives: Objective[], liquidCents: number, monthlyCe
 
 function forecastEntry(
   objective: Pick<ObjectiveContext, 'id' | 'name' | 'remainingCents'>,
-  valid: readonly RecurringIncome[],
+  valid: readonly ExpectedIncome[],
   monthlyCents: number,
   usualExpenseCents: number | null,
   usualMonths: number,
@@ -351,14 +369,12 @@ function forecastEntry(
     objectiveName: objective.name,
     remainingCents: objective.remainingCents,
     monthlyCents,
-    incomes: valid.map(({ category, cents }) => ({ category, cents })),
+    incomes: valid.map(({ category, cents, weeklyCents }) => ({ category, cents, ...(weeklyCents !== undefined ? { weeklyCents } : {}) })),
     allMonths,
     afterExpenses,
     after,
   }
 }
-
-const validIncomes = (incomes: readonly RecurringIncome[]) => incomes.filter((r) => isCount(r.cents) && r.cents > 0)
 
 /**
  * Previsión de un objetivo aislado (sin otros por delante). `null` para
@@ -374,7 +390,7 @@ export function recurringForecast(
   usualMonths = 0,
 ): RecurringForecast | null {
   if (objective.completed || !isCount(objective.remainingCents) || objective.remainingCents <= 0) return null
-  const valid = validIncomes(incomes)
+  const valid = expectedIncomes(incomes)
   const monthlyCents = valid.reduce((t, r) => t + r.cents, 0)
   if (monthlyCents <= 0) return null
   const alone: Objective[] = [{ id: objective.id, name: objective.name, targetCents: objective.remainingCents, currentCents: 0, createdAt: 0, updatedAt: 0 }]
@@ -393,9 +409,7 @@ export function recurringForecast(
 export function recurringForecasts(ctx: FinancialContext, profile?: ReconciledProfile): RecurringForecast[] {
   const declared = recurringIncomesOf(profile)
   if (!declared) return []
-  const valid = validIncomes(declared.incomes)
-  const monthlyCents = valid.reduce((t, r) => t + r.cents, 0)
-  if (monthlyCents <= 0) return []
+  const { incomes: valid, monthlyCents } = declared
   const usual = usualMonthlyExpense(ctx.flows.closedMonths)
   const usualMonths = usualExpenseMonthCount(ctx.flows.closedMonths)
   const pool = objectivesForAllocation(ctx.objectives)
@@ -419,9 +433,16 @@ export function recurringForecasts(ctx: FinancialContext, profile?: ReconciledPr
 
 const INCOME_WORDS: Record<RecurringIncome['category'], string> = { Paga: 'de paga', Regalos: 'en regalos', Otros: 'de otros ingresos' }
 
-/** «35,00 € al mes de paga» · «45,00 € al mes (35,00 € de paga y 10,00 € en regalos)». */
-export function describeRecurringIncomes(incomes: ReadonlyArray<Pick<RecurringIncome, 'category' | 'cents'>>): string {
+/**
+ * «35,00 € al mes de paga» · «45,00 € al mes: 35,00 € de paga y 10,00 € en regalos». Lo que es de cada semana se
+ * dice tal cual, con lo que supone al mes: «10,00 € a la semana de paga, unos 43,33 € al mes».
+ */
+export function describeRecurringIncomes(incomes: ReadonlyArray<Omit<ExpectedIncome, 'sourceMemoryId'>>): string {
   const total = incomes.reduce((t, r) => t + r.cents, 0)
+  if (incomes.some((r) => r.weeklyCents !== undefined)) {
+    const own = incomes.map((r) => (r.weeklyCents !== undefined ? `${eur(r.weeklyCents)} a la semana` : `${eur(r.cents)} al mes`) + ` ${INCOME_WORDS[r.category]}`)
+    return `${own.length === 1 ? own[0] : `${own.slice(0, -1).join(', ')} y ${own[own.length - 1]}`}, unos ${eur(total)} al mes${own.length > 1 ? ' en total' : ''}`
+  }
   if (incomes.length === 1) return `${eur(total)} al mes ${INCOME_WORDS[incomes[0].category]}`
   const parts = incomes.map((r) => `${eur(r.cents)} ${INCOME_WORDS[r.category]}`)
   return `${eur(total)} al mes: ${parts.slice(0, -1).join(', ')} y ${parts[parts.length - 1]}`

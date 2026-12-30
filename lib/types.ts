@@ -400,7 +400,7 @@ export type DebtInput = Omit<Debt, 'id' | 'createdAt' | 'updatedAt'>
 
 /* ---------------------------- Movimientos fijos ---------------------------- */
 
-export const RECURRING_FREQUENCIES = ['monthly', 'yearly'] as const
+export const RECURRING_FREQUENCIES = ['weekly', 'monthly', 'yearly'] as const
 export type RecurringFrequency = (typeof RECURRING_FREQUENCIES)[number]
 
 /**
@@ -418,7 +418,7 @@ export interface RecurringMovement {
   amountCents: number
   category: Category
   frequency: RecurringFrequency
-  /** Primera vez `YYYY-MM-DD`: de aquí salen el día (y el mes, si es anual) de las siguientes. */
+  /** Primera vez `YYYY-MM-DD`: de aquí salen el día (de la semana, si es semanal; y el mes, si es anual) de las siguientes. */
   startDate: string
   /** Todas las veces hasta esta fecha (incluida) ya están confirmadas u omitidas. */
   doneThrough?: string

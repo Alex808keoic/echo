@@ -9,7 +9,7 @@ import { roundedShares, summarize, totalsByCategory, inMonth, oneOffTotals, pctC
 import { buildPatrimonioSeries, computeLiquidCents } from '../finance/patrimonio'
 import { allocateObjectives, totalInvestedCents, totalValueCents, type ObjectiveAllocation } from '../finance/objectives'
 import { toISODate, todayISO } from '../dates'
-import { isHandled, occurrencesThrough } from '../finance/recurring'
+import { isHandled, monthlyEquivalentCents, occurrencesThrough } from '../finance/recurring'
 import { goalInvestedPool, guessAssetType } from './plan/mix'
 import { positionPerformance } from './plan/performance'
 import { aprPctOf, payoffMonths } from '../finance/debts'
@@ -168,16 +168,16 @@ function pendingFixedIncome(key: string, recurring: readonly RecurringMovement[]
 }
 
 /**
- * Gastos fijos de «Fijos» al mes: los mensuales enteros y los anuales repartidos en 12. Suelo del gasto en el
- * plan provisional: un solo mes apuntado puede no traerlos todos (2026-11-08).
+ * Gastos fijos de «Fijos» al mes: los mensuales enteros, los semanales por 52/12 y los anuales repartidos en 12.
+ * Suelo del gasto en el plan provisional: un solo mes apuntado puede no traerlos todos (2026-11-08).
  */
 function fixedMonthlyExpense(recurring: readonly RecurringMovement[]): number {
-  return recurring.filter((r) => r.type === 'gasto' && r.amountCents > 0).reduce((t, r) => t + (r.frequency === 'monthly' ? r.amountCents : Math.ceil(r.amountCents / 12)), 0)
+  return recurring.filter((r) => r.type === 'gasto' && r.amountCents > 0).reduce((t, r) => t + (r.frequency === 'yearly' ? Math.ceil(r.amountCents / 12) : monthlyEquivalentCents(r)), 0)
 }
 
-/** Suma mensual de los ingresos fijos mensuales. */
+/** Suma mensual de los ingresos fijos mensuales y semanales (los anuales no llegan cada mes). */
 function fixedMonthlyIncome(recurring: readonly RecurringMovement[]): number {
-  return recurring.filter((r) => r.type === 'ingreso' && r.frequency === 'monthly' && r.amountCents > 0).reduce((t, r) => t + r.amountCents, 0)
+  return recurring.filter((r) => r.type === 'ingreso' && r.frequency !== 'yearly' && r.amountCents > 0).reduce((t, r) => t + monthlyEquivalentCents(r), 0)
 }
 
 /**

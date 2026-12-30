@@ -204,7 +204,7 @@ export function MovementForm({ movement, initial, onSave, submitLabel, oneOffInc
         </p>
       ) : isExtra ? (
         <p className="rounded-2xl border border-border bg-background px-4 py-3 text-[12px] font-medium leading-snug text-muted-foreground text-pretty">
-          Es un extra: cuenta en tu dinero, pero tu plan no lo toma como algo que cobras cada mes. Si te llega cada mes, apúntalo en «Fijos».
+          Es un extra: cuenta en tu dinero, pero tu plan no lo toma como algo que cobras siempre. Si te llega cada semana o cada mes, apúntalo en «Fijos».
         </p>
       ) : (
         <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-border bg-background px-4 py-3">

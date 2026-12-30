@@ -63,7 +63,7 @@ export function spendingRoom(input: { movements: readonly Movement[]; recurring?
     .filter((m) => m.type === 'gasto' && m.puntual !== true && m.date.startsWith(month) && m.date <= asOf)
     .reduce((t, m) => t + m.amountCents, 0)
   const dueCents = recurring
-    .filter((r) => r.type === 'gasto' && r.frequency === 'monthly')
+    .filter((r) => r.type === 'gasto' && r.frequency !== 'yearly')
     .reduce((t, r) => t + r.amountCents * pendingOccurrences(r, lastDay).filter((o) => o.startsWith(month)).length, 0)
   const usualCents = plan.monthly.spendingCents
   return { usualCents, spentCents, dueCents, leftCents: usualCents - spentCents - dueCents, daysLeft: Number(lastDay.slice(8)) - Number(asOf.slice(8)) + 1 }

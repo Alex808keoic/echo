@@ -117,6 +117,13 @@ describe('tarjeta editable · lógica', () => {
     assert.equal(r.ok && r.proposal.content, 'Recibe 40,00 € de paga cada mes.')
   })
 
+  it('de mensual a semanal: dato y texto nuevos, y conviven en el mismo hueco', () => {
+    const r = buildEditedProposal(created, { amount: '35,00', category: 'Paga', frequency: 'weekly' })
+    assert.ok(r.ok)
+    assert.deepEqual(r.ok && r.proposal.fact, { kind: 'recurringIncome', cents: 3_500, frequency: 'weekly', category: 'Paga' })
+    assert.equal(r.ok && r.proposal.content, 'Recibe 35,00 € de paga cada semana.')
+  })
+
   it('categoría cambiada', () => {
     const r = buildEditedProposal(created, { amount: '35,00', category: 'Regalos' })
     assert.equal(r.ok && r.proposal.content, 'Recibe 35,00 € en regalos cada mes.')

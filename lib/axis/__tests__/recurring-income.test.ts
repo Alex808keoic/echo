@@ -53,8 +53,9 @@ describe('recurringIncome · validación', () => {
     }
   })
 
-  it('solo admite frecuencia mensual', () => {
-    for (const frequency of ['weekly', 'yearly', 'Monthly', '', null, undefined]) assert.equal(isValidMemoryFact({ ...PAGA, frequency }), false, String(frequency))
+  it('solo admite frecuencia semanal o mensual', () => {
+    assert.ok(isValidMemoryFact({ ...PAGA, frequency: 'weekly' }))
+    for (const frequency of ['yearly', 'daily', 'Weekly', 'Monthly', '', null, undefined]) assert.equal(isValidMemoryFact({ ...PAGA, frequency }), false, String(frequency))
   })
 
   it('solo admite Paga, Regalos u Otros', () => {
@@ -72,7 +73,8 @@ describe('recurringIncome · validación', () => {
   it('el diagnóstico del chat lo reconoce como tipo válido o inválido', () => {
     const out = (fact: unknown) => ({ memoryProposal: { content: 'Cada mes le dan 35 € de paga.', category: 'financial_plan', importance: 'high', confidence: 0.9, replacesId: null, fact } })
     assert.equal(diagnoseProposal(out(PAGA)).fact, 'valid:recurringIncome')
-    assert.equal(diagnoseProposal(out({ ...PAGA, frequency: 'weekly' })).fact, 'invalid:recurringIncome')
+    assert.equal(diagnoseProposal(out({ ...PAGA, frequency: 'weekly' })).fact, 'valid:recurringIncome')
+    assert.equal(diagnoseProposal(out({ ...PAGA, frequency: 'yearly' })).fact, 'invalid:recurringIncome')
   })
 })
 

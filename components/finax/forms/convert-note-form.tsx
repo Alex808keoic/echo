@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { replacementFor } from '@/lib/axis/chat/memory'
-import { conversionProposal, suggestConversion, type ConversionInput, type ConversionKind } from '@/lib/axis/chat/note-conversion'
+import { conversionProposal, suggestConversion, type ConversionInput, type ConversionKind, type ConversionSuggestion } from '@/lib/axis/chat/note-conversion'
 import type { UserMemory } from '@/lib/axis/chat/types'
 import { describeFact } from '@/lib/axis/profile/describe'
 import { PROFILE_QUESTIONS } from '@/lib/axis/profile/questionnaire'
@@ -13,6 +13,7 @@ import { listObjectives } from '@/lib/db/objectives'
 import { writeErrorMessage } from '@/lib/db/storage-errors'
 import { Button } from '../button'
 import { AmountInput, ChipGroup, Field } from '../field'
+import { IncomeAmountFields } from './income-amount-fields'
 import { ObjectiveForm } from './objective-form'
 
 interface ConvertNoteFormProps {
@@ -24,7 +25,7 @@ interface ConvertNoteFormProps {
 }
 
 const KIND_LABELS: Record<ConversionKind, string> = {
-  recurringIncome: 'Ingreso mensual',
+  recurringIncome: 'Ingreso fijo',
   minLiquidity: 'Liquidez mínima',
   horizon: 'Plazo',
   spendAtHorizon: 'Cuánto gastarás',
@@ -46,10 +47,10 @@ const KINDS = Object.keys(KIND_LABELS) as ConversionKind[]
 const LABELS = KINDS.map((k) => KIND_LABELS[k])
 const kindOf = (label: string) => KINDS.find((k) => KIND_LABELS[k] === label) ?? null
 
-function emptyInput(kind: ConversionKind, amount: string | null): ConversionInput | null {
+function emptyInput(kind: ConversionKind, { amount, frequency }: ConversionSuggestion): ConversionInput | null {
   switch (kind) {
     case 'recurringIncome':
-      return { kind, amount: amount ?? '', category: null }
+      return { kind, amount: amount ?? '', category: null, frequency: frequency ?? 'monthly' }
     case 'minLiquidity':
       return { kind, amount: amount ?? '' }
     case 'priorities':
@@ -70,7 +71,7 @@ function emptyInput(kind: ConversionKind, amount: string | null): ConversionInpu
 export function ConvertNoteForm({ note, memories, onDone }: ConvertNoteFormProps) {
   const [suggestion] = useState(() => suggestConversion(note))
   const [kind, setKind] = useState<ConversionKind | null>(suggestion.kind)
-  const [input, setInput] = useState<ConversionInput | null>(suggestion.kind ? emptyInput(suggestion.kind, suggestion.amount) : null)
+  const [input, setInput] = useState<ConversionInput | null>(suggestion.kind ? emptyInput(suggestion.kind, suggestion) : null)
   const [touched, setTouched] = useState(false)
   const [busy, setBusy] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -87,7 +88,7 @@ export function ConvertNoteForm({ note, memories, onDone }: ConvertNoteFormProps
   const choose = (label: string) => {
     const next = kindOf(label)
     setKind(next)
-    setInput(next ? emptyInput(next, suggestion.amount) : null)
+    setInput(next ? emptyInput(next, suggestion) : null)
     setTouched(false)
     setSaveError(null)
   }
@@ -141,9 +142,7 @@ export function ConvertNoteForm({ note, memories, onDone }: ConvertNoteFormProps
                 <Field label="Tipo de ingreso" group>
                   <ChipGroup options={RECURRING_INCOME_CATEGORIES} value={input.category} onChange={(category) => update({ ...input, category })} />
                 </Field>
-                <Field label="Importe al mes">
-                  <AmountInput value={input.amount} onChange={(e) => update({ ...input, amount: e.target.value })} />
-                </Field>
+                <IncomeAmountFields amount={input.amount} frequency={input.frequency ?? 'monthly'} onChange={(next) => update({ ...input, ...next })} />
               </>
             )}
             {input.kind === 'minLiquidity' && (
