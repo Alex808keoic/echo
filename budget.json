@@ -1,21 +1,14 @@
 {
   "version": 1,
   "month": "2026-12",
-  "monthCalls": 10,
-  "monthTokens": 55202,
-  "deepResearchThisMonth": 9,
-  "day": "2026-12-26",
-  "dayCalls": 2,
-  "week": "2026-W52",
+  "monthCalls": 11,
+  "monthTokens": 61247,
+  "deepResearchThisMonth": 10,
+  "day": "2026-12-30",
+  "dayCalls": 1,
+  "week": "2026-W53",
   "eventResearchThisWeek": 1,
   "attempts": [
-    {
-      "at": "2026-10-01T14:40:57.960Z",
-      "provider": "gemini:gemini-3.5-flash-lite",
-      "reason": "event",
-      "ok": false,
-      "tokens": 0
-    },
     {
       "at": "2026-10-03T11:25:44.772Z",
       "provider": "gemini:gemini-3.5-flash-lite",
@@ -218,6 +211,13 @@
       "reason": "scheduled",
       "ok": false,
       "tokens": 0
+    },
+    {
+      "at": "2026-12-30T15:25:55.857Z",
+      "provider": "cloudflare:@cf/google/gemma-4-26b-a4b-it",
+      "reason": "event",
+      "ok": true,
+      "tokens": 6045
     }
   ]
 }

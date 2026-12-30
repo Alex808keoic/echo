@@ -1,5 +1,10 @@
 [
   {
+    "id": "2026-W53",
+    "generatedAt": "2026-12-30T15:25:55.857Z",
+    "overview": "El periodo se caracteriza por una moderación de la inflación en España y la eurozona, con el IPC español en un 3,5% (dato provisional de diciembre). Los mercados de renta variable muestran comportamientos mixtos, con el IBEX 35 y el Nasdaq 100 al alza, mientras el S&P 500 registra una ligera caída. En el ámbito macroeconómico, destaca el aumento del SMI en España y una notable reducción en la tensión financiera de la eurozona, a pesar de la persistencia de conflictos geopolíticos en Rusia, Ucrania y Cuba."
+  },
+  {
     "id": "2026-W52",
     "generatedAt": "2026-12-24T09:47:52.955Z",
     "overview": "El periodo se caracteriza por un incremento de la facilidad de depósito del BCE al 2,75 % y un crecimiento del IBEX 35 y los índices estadounidenses. La inflación en España y la eurozona muestra una tendencia a la baja según los últimos datos de noviembre. En el ámbito geopolítico, destaca la extensión de la tregua comercial entre EE. UU. y China y un alto el cesamiento al fuego temporal en Ucrania."
@@ -33,10 +38,5 @@
     "id": "2026-W46",
     "generatedAt": "2026-11-14T13:17:19.028Z",
     "overview": "El periodo se caracteriza por una divergencia entre los mercados europeos y estadounidenses, con el IBEX 35 mostrando un crecimiento del 4.11% mientras que los índices de EE. UU. (S&P 500 y Nasdaq 100) registran caídas. La inflación en España se sitúa en el 4.9% interanual, mientras que la eurozona presenta una estimación provisional del 4%. Se observa una fuerte volatilidad en materias primas, destacando la caída del petróleo Brent y el aumento del gas natural en Europa."
-  },
-  {
-    "id": "2026-W45",
-    "generatedAt": "2026-11-07T12:45:38.449Z",
-    "overview": "El periodo se caracteriza por una notable caída en los índices bursátiles estadounidenses, especialmente en el Nasdaq 100, y una fuerte corrección en el precio del petróleo Brent. En Europa, el IBEX 35 muestra un crecimiento, mientras que la inflación en España y la eurozona presenta datos provisionales con tendencia al alza. Los tipos de interés de la Fed se mantienen elevados y el Euríbor muestra un ligero descenso."
   }
 ]
