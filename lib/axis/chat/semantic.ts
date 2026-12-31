@@ -41,6 +41,7 @@ import { reviewUserPlan, userPlanFigures } from './user-plan'
 import { halfFigures, leftAfterFigures, onlyPlanAmounts, withEuros } from './said-figures'
 import { estimateKeys, purchaseVerdicts, toolResultFigures, type CalcVerdict } from './tools'
 import { chatGuideOf, guideFigures, guideProducts } from '../guide/chat'
+import { chatMoneyCards, moneyCardFigures, wrongDeadlines, type MoneyCard } from '../guide/money-cards'
 import { productNames, replaceProducts, type Product } from '../guide/picks'
 import { chatSeasonOf, seasonFigures } from './season'
 import { chatPanoramaOf, panoramaFigures } from './market-panorama'
@@ -62,6 +63,8 @@ export interface ChatGuard {
   generic: boolean
   /** Lo que salió en las compras simuladas de este turno (chat/calc.ts); vacío si no hubo ninguna. */
   purchases: readonly CalcVerdict[]
+  /** Las fichas del día a día que ha recibido en este turno: sus plazos legales son los únicos que valen. */
+  cards: readonly MoneyCard[]
   /** Importes que solo son una aproximación de futuro. */
   estimates: ReadonlySet<string>
 }
@@ -78,6 +81,7 @@ export interface ChatGuard {
 export function buildChatGuard(input: ChatInput): ChatGuard {
   const decision = decide({ context: input.context, market: input.market ?? null, memory: input.memory })
   const guide = chatGuideOf(input.message, decision, input.market, input.generic)
+  const cards = chatMoneyCards(input)
   const base = buildAllowedFigures(decision, { message: withEuros(input.message) })
   const earlierUserTexts = input.conversation.recent.filter((m) => m.role === 'user').map((m) => m.text)
   const extra = [
@@ -90,6 +94,8 @@ export function buildChatGuard(input: ChatInput): ChatGuard {
     ...toolResultFigures(input.toolResults),
     // Cifras de la guía para invertir (escritas por Finax), si el mensaje nombra tipos de producto.
     ...guideFigures(guide),
+    // Plazos y topes de las fichas del día a día (escritas y comprobadas por Finax) de lo que pregunta.
+    ...moneyCardFigures(cards),
     // Cómo van las familias de inversión (calculado por Finax), si el mercado trae esos datos.
     ...panoramaFigures(chatPanoramaOf(input.market)),
     ...seasonFigures(chatSeasonOf(input.market), input.generic),
@@ -109,6 +115,7 @@ export function buildChatGuard(input: ChatInput): ChatGuard {
     products: new Set([...planProducts(plan), ...guideProducts(guide)]),
     generic: input.generic === true,
     purchases: purchaseVerdicts(input.toolResults),
+    cards,
     estimates,
     userText: [input.message, ...earlierUserTexts, JSON.stringify([input.context, input.memory ?? null, input.history ?? null])].join('\n').toLowerCase(),
   }
@@ -347,6 +354,7 @@ export function validateChatReply(reply: ChatReply, guard?: ChatGuard): Semantic
     if (f.key.startsWith('c:') && TIME_SPAN.test(f.raw)) continue
     violations.push({ invariant: 'figures', field: 'reply', detail: `${f.reason === 'bare-number' ? 'número sin unidad no permitido' : 'cifra no permitida'} «${f.raw.trim()}»` })
   }
+  for (const raw of wrongDeadlines(text, guard.cards, guard.userText)) violations.push({ invariant: 'figures', field: 'reply', detail: `plazo que no está en la ficha «${raw}»` })
   for (const raw of [...checkForecastPresentation(text, guard.decision), ...forecastCountsAsFact(text, guard.decision), ...estimatesAsFact(text, guard.estimates)]) {
     violations.push({ invariant: 'figures', field: 'reply', detail: `previsión presentada como hecho «${raw}»` })
   }

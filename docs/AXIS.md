@@ -621,3 +621,29 @@ Dexie (recarga y borrado completo) con `fake-indexeddb`. `ai-engine.test.ts` moc
 proveedor: JSON válido, inválido, incompleto, timeout, proveedor caído, clave
 ausente, datos demo, contexto inmutable, salida sin operaciones. Ningún test
 llama a Internet.
+
+## Fichas del día a día (31-12-2026)
+
+El chat ya sabía de productos (la guía) y del plan, pero de lo demás hablaba de memoria. `guide/money-cards.ts` tiene 38 fichas escritas y comprobadas por Finax: estafas, compras, garantías, deudas, trabajo, casa, recibos y hábitos.
+
+- **Con IA**: si el mensaje toca un tema, viaja `lo_que_sabe_un_experto` (dos fichas como mucho; también en la versión reducida de Groq). Una pregunta corta sin tema propio («¿y si ya la he aceptado?») sigue con el de antes.
+- **Sin IA**: contesta la ficha. Las de aviso (`warning`: estafas, apuestas) van antes que la guía y el plan; con deudas propias manda el plan.
+- **Cifras**: solo valen las de la ficha que ha viajado (`moneyCardFigures`). `wrongDeadlines` rechaza además un plazo legal que no sea el suyo («45 días para devolverlo»), que antes pasaba por ser un plazo corriente.
+- **Test**: cada ficha pasa por la misma validación que las respuestas de la IA.
+
+**Cifras y de dónde salen** (comprobadas el 31-12-2026; si cambia la ley, cambiar la ficha):
+
+| Ficha | Cifra | Fuente |
+|---|---|---|
+| garantia, segunda-mano | 3 años, 1 año, 2 primeros años | Consumo (portal-cec.consumo.gob.es) |
+| devolver | 14 días naturales | RDL 1/2007, art. 102-104 |
+| cargo-raro | 50 €, 13 meses | clientebancario.bde.es |
+| bizum, banco-falso | 017 | incibe.es |
+| apuestas | 900 200 225 | FEJAR; bloqueo del juego online: RGIAJ (ordenacionjuego.es) |
+| trabajar-menor | 16 y 18 años | Estatuto de los Trabajadores, art. 6 |
+| paro | 15 días hábiles, 360 días, 6 años | SEPE |
+| renta | 22.000 € (renta de 2025) | Agencia Tributaria. **Revisar cada primavera** |
+| alquiler | un mes; dos meses más | LAU, art. 36 |
+| hipoteca | 80 % | Banco de España |
+| rebajas | 30 días | Ley 7/1996, art. 20 |
+| seguros | un mes de aviso | Ley 50/1980, art. 22 |

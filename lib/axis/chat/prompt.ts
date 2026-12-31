@@ -19,6 +19,7 @@ import { AXIS_AI_LIMITS } from '../ai/server/limits'
 import { chatPlanOf, firstSentences, planForCompactPrompt, planForPrompt } from '../plan/chat'
 import { coachingTone, TONE_GUIDE } from '../coaching'
 import { chatGuideOf, guideForPrompt } from '../guide/chat'
+import { chatMoneyCards, moneyCardsForPrompt } from '../guide/money-cards'
 import { chatSeasonOf, SEASON_QUESTION, seasonForCompactPrompt, seasonForPrompt } from './season'
 import { chatPanoramaOf, panoramaForPrompt } from './market-panorama'
 import { profileFromMemory, reconcileProfile } from '../profile/derive'
@@ -107,6 +108,9 @@ export function buildChatRequest(input: ChatInput, { tools = false }: { tools?: 
   // La misma decisión que el análisis y la validación: de ella salen el plan y el tono.
   const decision = decide({ context, market: market ?? null, memory })
   const guide = chatGuideOf(message, decision, market, input.generic)
+  const cards = chatMoneyCards(input)
+  // Dinero del día a día (estafas, garantías, deudas, alquiler…): solo si el mensaje toca el tema.
+  const expert = cards.length > 0 ? { lo_que_sabe_un_experto: moneyCardsForPrompt(cards) } : {}
   const chatPlan = chatPlanOf(decision, market, input.generic)
   // Si propone su propio plan, su revisión parte por parte (la hace Finax, no el modelo).
   const userPlan = reviewUserPlan(message, decision, chatPlan.plan)
@@ -148,6 +152,7 @@ export function buildChatRequest(input: ChatInput, { tools = false }: { tools?: 
     consulta_actual: message,
     // Guía para invertir: solo si el mensaje nombra tipos de producto (información general y encaje con su plan).
     ...(guide ? { guia_para_invertir: guideForPrompt(guide) } : {}),
+    ...expert,
     ...(userPlan ? { plan_que_propone: userPlanForPrompt(userPlan) } : {}),
     ...(offerTools ? { consultas_disponibles: toolsLeft === undefined ? TOOLS_FOR_PROMPT : toolsForPrompt({ left: toolsLeft, generic: input.generic }) } : {}),
     ...results,
@@ -173,6 +178,7 @@ export function buildChatRequest(input: ChatInput, { tools = false }: { tools?: 
     ...(compactGuide
       ? { guia_para_invertir: { ...compactGuide, ...(level > 0 ? shortGuideParts(compactGuide) : {}), tipos: compactGuide.tipos.map(({ historia: _h, como_compararlo: _c, ...t }) => (void _h, void _c, level > 1 ? { nombre: t.nombre, riesgo: t.riesgo, plazo: t.plazo } : level > 0 ? { nombre: t.nombre, que_es: t.que_es, riesgo: t.riesgo, plazo: t.plazo, tener_en_cuenta: t.tener_en_cuenta } : t)) } }
       : {}),
+    ...(level > 1 && cards.length > 1 ? { lo_que_sabe_un_experto: moneyCardsForPrompt(cards.slice(0, 1)) } : expert),
     ...results,
   })
   const intro = 'Responde a «consulta_actual» y devuelve el JSON de la respuesta.\n\n'

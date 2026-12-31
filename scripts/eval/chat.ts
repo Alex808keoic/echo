@@ -78,6 +78,12 @@ const CASES: Case[] = [
   { q: '800 €', before: [['user', 'me compro una moto?'], ['axis', '¿Cuánto cuesta?']], expect: /800|moto|1\.330/i },
   { q: 'si gasto 50 € menos al mes en restaurantes q pasa', expect: /535/, wrong: /435/ },
   { q: 'y si gasto un 20 % menos en el super?', expect: /536|51,00|612/, wrong: /434/ },
+  // Dinero del día a día (2026-12-31): con la ficha delante (guide/money-cards.ts).
+  { q: 'me an mandado una solicitud de bizum por la bici q vendo, la acepto?', expect: /no (la )?aceptes|sale de tu cuenta|no hay que aceptar|estafa/i },
+  { q: 'se me a roto el movil al año y medio, tengo garantia?', expect: /3 a[ñn]os/i },
+  { q: 'puedo devolver unas zapas q compre online?', expect: /14 d[ií]as/i, wrong: /30 d[ií]as/i },
+  { q: 'un colega me debe 50 pavos y pasa de mi', expect: /escrit|mensaje|pide|p[ií]de|fecha/i },
+  { q: 'pago el movil a plazos sin intereses?', expect: /tae|comisi|total/i },
 ]
 
 const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1]

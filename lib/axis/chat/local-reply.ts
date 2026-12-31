@@ -16,6 +16,7 @@ import { reviewUserPlan, userPlanLocalReply } from './user-plan'
 import { calcLocalReply, explains } from './calc'
 import { coachingTone, TONE_OPENER } from '../coaching'
 import { chatGuideOf, guideLocalReply } from '../guide/chat'
+import { moneyCardsFor } from '../guide/money-cards'
 import type { ChatInput, ChatReply, FallbackReason } from './types'
 
 const REASON_INTRO: Record<FallbackReason, string> = {
@@ -52,9 +53,17 @@ export function composeLocalReply(input: ChatInput, reason: FallbackReason, now:
   const season = SEASON_QUESTION.test(input.message) ? chatSeasonOf(input.market) : null
   if (season) return { ...base, text: `Ahora no puedo usar la IA, pero esto sí lo sé. ${seasonLocalReply(season, input.generic)}` }
 
+  // Dinero del día a día: la ficha contesta sola. Un aviso (estafas, apuestas) va antes que la guía y el plan.
+  const [card] = moneyCardsFor(input.message)
+  const cardReply = () => ({ ...base, text: `Ahora no puedo usar la IA para mirar tu caso, pero esto sí lo sé. ${card.text}` })
+  if (card?.warning) return cardReply()
+
   // Preguntas sobre un tipo de producto: la guía para invertir y su encaje con el plan (antes que el plan).
   const guide = chatGuideOf(input.message, decision, input.market, input.generic)
   if (guide) return { ...base, text: `${REASON_INTRO[reason]}\n\n${guideLocalReply(guide)}`, nextStep: { label: 'Ver la guía para invertir', to: 'guia' } }
+
+  // Con deudas propias, manda el plan, que ya sabe cuáles son.
+  if (card && card.id !== 'deudas') return cardReply()
 
   // Preguntas sobre qué hacer con el dinero: el plan de reparto (determinista, como en «Tu plan»).
   if (PLAN_QUESTION.test(input.message)) {
