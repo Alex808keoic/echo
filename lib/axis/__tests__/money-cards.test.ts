@@ -56,6 +56,7 @@ const QUESTIONS: Record<string, string> = {
   'interes-compuesto': 'qué es el interés compuesto',
   'cuenta-menor': '¿cómo abro una cuenta siendo menor?',
   'barato-o-caro': 'el movil de 300 € o el de 800 €?',
+  colchon: 'que es eso del colchon',
   autonomo: '¿cuánto paga un autónomo al empezar?',
   becas: '¿cómo pido una beca?',
   multa: 'me han puesto una multa, ¿la pago ya?',

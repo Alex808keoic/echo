@@ -403,7 +403,7 @@ async function finishChatReply(raw: unknown, input: ChatInput, answeredBy: strin
   }
   // El dato estructurado sale del mensaje del usuario, no del modelo (misma puerta que las respuestas locales).
   // «2 130,00 €» con espacio de miles se leería como 130 €: se escribe siempre «2.130,00 €».
-  const text = completeReply(dottedThousands(parsed.text), input.message)
+  const text = completeReply(dottedThousands(parsed.text), input.message, input.context)
   if (text === null) throw new AIProviderError('malformed', 'respuesta a medias')
   parsed = { ...parsed, text }
   const { reply, outcome, extraction } = withProfileProposal(parsed, input.message)

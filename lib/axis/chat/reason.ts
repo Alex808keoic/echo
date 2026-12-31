@@ -14,10 +14,10 @@ import { hasOwnFigure } from './said-figures'
 import type { ChatInput } from './types'
 
 /** Más larga que esto, ya ha explicado algo. */
-const MAX_BARE_CHARS = 170
+const MAX_BARE_CHARS = 230
 /** «Yo no lo haría», «lo más inteligente es priorizar el ahorro», «todavía no es el momento»: da su opinión. */
 const STANCE =
-  /(?<!\p{L})(?:yo(?!\p{L})[^.!?]*\p{L}r[ií]a|lo (?:m[aá]s \p{L}+|mejor|ideal|primero|suyo|prudente|sensato)|prioriz\p{L}+|(?:te )?recomiendo|te conviene|no (?:es|ser[ií]a) (?:el |un |buen )*momento|mejor (?:ahorr|esper|no)\p{L}*|todav[ií]a no|a[uú]n no)(?!\p{L})/iu
+  /(?<!\p{L})(?:yo(?!\p{L})[^.!?]*\p{L}r[ií]a|lo (?:m[aá]s \p{L}+|mejor|ideal|primero|suyo|prudente|sensato)|prioriz\p{L}+|tu prioridad|(?:te )?recomiendo|te conviene|no (?:es|ser[ií]a) (?:el |un |buen )*momento|mejor (?:ahorr|esper|no)\p{L}*|todav[ií]a no|a[uú]n no)(?!\p{L})/iu
 const SAYS_RISK = /(?<!\p{L})(?:ries\p{L}*|arriesg\p{L}*|perder\p{L}*|p[eé]rdidas?|vol[aá]til\p{L}*|peligr\p{L}*)(?!\p{L})/iu
 const ABOUT_MONEY = /(?<!\p{L})(?:inver[st]\p{L}*|inviert\p{L}*|bolsa|cripto\p{L}*|bitcoin|fondos?|etfs?|acciones|ahorr\p{L}*|colch[oó]n)(?!\p{L})/iu
 

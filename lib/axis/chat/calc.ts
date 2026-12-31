@@ -580,6 +580,8 @@ function supportOf({ consulta, resultado: r }: ChatToolResult): string {
   return [...strings(r.cuentas), ...why, ...(r.te_lo_puedes_permitir === 'sí' || strings(r.cuentas).length > 0 ? [] : [text(r.esperando)])].filter(Boolean).join(' ')
 }
 
+const phrases = (s: string): string[] => s.split(/(?<=[.!?])\s+(?=[\p{Lu}«¿])/u).filter(Boolean)
+
 /**
  * La IA a veces contesta solo la conclusión («Podrías, pero con cuidado.») aunque tenga la cuenta delante (2026-12-24):
  * se añade el porqué, que ya lo ha calculado Finax. Si trae alguna cifra que no estuviera ya en la pregunta («el de
@@ -589,7 +591,11 @@ export function withCalcSupport(reply: string, results: readonly ChatToolResult[
   const calcs = results.filter(explains)
   if (calcs.length === 0 || hasOwnFigure(reply, message) || reply.trimEnd().endsWith('?')) return reply
   const label = (c: ChatToolResult) => (calcs.length > 1 && c.resultado.cuenta ? `${text(c.resultado.cuenta)}: ` : '')
-  const support = calcs.map((c) => ({ c, why: supportOf(c) })).filter(({ why }) => why !== '').map(({ c, why }) => `${label(c)}${why}`)
+  const parts = calcs.map((c) => ({ c, why: phrases(supportOf(c)) })).filter(({ why }) => why.length > 0)
+  // Al comparar dos compras, lo que vale para las dos se dice una vez.
+  const shared = parts.length > 1 ? parts[0].why.filter((s) => parts.every(({ why }) => why.includes(s))) : []
+  const own = parts.map(({ c, why }) => ({ c, why: why.filter((s) => !shared.includes(s)) })).filter(({ why }) => why.length > 0)
+  const support = [...(shared.length > 0 ? [`En ${parts.length === 2 ? 'los dos casos' : 'todos los casos'}, ${shared.join(' ').replace(/^\p{Lu}/u, (c) => c.toLowerCase())}`] : []), ...own.map(({ c, why }) => `${label(c)}${why.join(' ')}`)]
   return support.length > 0 ? `${reply.trimEnd()}\n\n${support.join('\n\n')}` : reply
 }
 

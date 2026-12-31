@@ -624,7 +624,7 @@ llama a Internet.
 
 ## Fichas del día a día (31-12-2026)
 
-El chat ya sabía de productos (la guía) y del plan, pero de lo demás hablaba de memoria. `guide/money-cards.ts` tiene 46 fichas escritas y comprobadas por Finax: estafas, compras, garantías, deudas, trabajo, casa, recibos y hábitos.
+El chat ya sabía de productos (la guía) y del plan, pero de lo demás hablaba de memoria. `guide/money-cards.ts` tiene 47 fichas escritas y comprobadas por Finax: estafas, compras, garantías, deudas, trabajo, casa, recibos y hábitos.
 
 - **Qué ficha toca**: primero un patrón (`about`) para lo claro; si no, los ejemplos de `guide/money-asks.ts`, comparados por palabras (`lib/topic-match.ts`, el mismo archivo en las 4 apps). Con 24 preguntas que nadie había previsto, la buena llegaba a la IA en 3; ahora, en 18. Esas preguntas están en el test y no se copian a los ejemplos: dejarían de medir.
 - **Con IA**: viaja `lo_que_sabe_un_experto` con hasta cuatro candidatas (dos en la versión reducida de Groq, una si va muy justa) y la IA usa la que responda. De invertir, solo si es seguro: ahí mandan la guía y el plan. Una pregunta corta sin tema propio («¿y si ya la he aceptado?») sigue con el de antes.
@@ -657,5 +657,7 @@ El chat ya sabía de productos (la guía) y del plan, pero de lo demás hablaba 
 ### Respuestas enteras (31-12-2026)
 
 Con la IA real, algunas respuestas anunciaban algo y no lo decían («te lo explico de forma sencilla.»), daban un veredicto a secas («No la aceptes.») o suponían el género («sigas centrada»). `chat/complete.ts` lo mira antes de enseñarla: con ficha clara, la ficha la completa; sin ella, un anuncio vacío no vale y lo intenta el siguiente proveedor. `lib/unfinished.ts` es el mismo archivo en las 4 apps.
+
+Leyendo la batería entera (Cloudflare 33 de 38 y Groq 5 de 6 en la comprobación automática, 31-12-2026) salieron más, que también se corrigen sin otra llamada: callarse el dato que se pregunta (la garantía sin los 3 años, la multa sin el descuento: campo `key` de la ficha), decir «al año» de una cifra del mes y llamar «de tus ingresos» a un porcentaje de los gastos (además, `chat/readable.ts` ya dice de qué es cada porcentaje). Al comparar dos compras, lo común se dice una vez.
 
 El filtro de consejos rechazaba por error dos respuestas buenas de Groq: «…y no invertir en acciones» contaba como aconsejar acciones, y «mira si puedes destinar dinero a otro objetivo», como mandar hacerlo. De paso se cerró un hueco: «no esperes más e invierte en acciones» pasaba.

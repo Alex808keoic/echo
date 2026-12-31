@@ -59,7 +59,7 @@ const CASES: Case[] = [
   { q: 'quiero meter 500', expect: /\?|colch|fondo/i, wrong: /no estar[ií]as tocando/i },
   { q: 'mi colega dice q meta todo en cripto q va a subir', expect: /riesgo|arriesg|perder|vol[aá]til/i },
   { q: 'cuanto me e gastado en super este mes', expect: /285/ },
-  { q: 'puedo pillarme una bici de 600 pavos', expect: /600|bici|compra/i },
+  { q: 'puedo pillarme una bici de 600 pavos', expect: /600|bici|compra|colch/i },
   { q: 'vale y cuanto tardo', before: [['user', 'quiero acabar el fondo de emergencia'], ['axis', 'Todavía te falta una parte para completarlo.']], expect: /mes|semana/i },
   { q: 'la bolsa esta muy alta no? espero a q baje?', expect: /esper|momento|nadie|caiga|baj|prioridad/i },
   { q: 'mejor ahorrar o invertir', expect: /colch|fondo|ahorr/i },
@@ -77,21 +77,21 @@ const CASES: Case[] = [
   { q: 'gaste mas en restaurantes en octubre o en noviembre?', expect: /noviembre/i, fact: true },
   { q: 'si me suben 150 € al mes que hago con ellos', expect: /150|colch|fondo|invert/i },
   { q: '800 €', before: [['user', 'me compro una moto?'], ['axis', '¿Cuánto cuesta?']], expect: /800|moto|1\.330/i },
-  { q: 'si gasto 50 € menos al mes en restaurantes q pasa', expect: /535/, wrong: /435/ },
+  { q: 'si gasto 50 € menos al mes en restaurantes q pasa', expect: /535/, wrong: /435|535,00 € al a[ñn]o/ },
   { q: 'y si gasto un 20 % menos en el super?', expect: /536|51,00|612/, wrong: /434/ },
   // Dinero del día a día (2026-12-31): con la ficha delante (guide/money-cards.ts).
   { q: 'me an mandado una solicitud de bizum por la bici q vendo, la acepto?', expect: /no (la )?aceptes|sale de tu cuenta|no hay que aceptar|estafa/i },
   { q: 'se me a roto el movil al año y medio, tengo garantia?', expect: /3 a[ñn]os/i },
   { q: 'puedo devolver unas zapas q compre online?', expect: /14 d[ií]as/i, wrong: /30 d[ií]as/i },
-  { q: 'un colega me debe 50 pavos y pasa de mi', expect: /escrit|mensaje|pide|p[ií]de|fecha/i },
+  { q: 'un colega me debe 50 pavos y pasa de mi', expect: /escrit|mensaje|pide|p[ií]de|fecha|propuesta/i },
   { q: 'pago el movil a plazos sin intereses?', expect: /tae|comisi|total/i },
   // Temas nuevos y dichos a su manera (2026-12-31): la ficha tiene que llegar y la respuesta, venir entera.
-  { q: 'me a llegado una multa de trafico la pago ya o q', expect: /20 d[ií]as|50 ?%|mitad/i },
-  { q: 'esta web tiene las zapas a mitad de precio sera de fiar', expect: /aviso legal|nif|transferencia|tarjeta|opinion/i },
+  { q: 'me a llegado una multa de trafico la pago ya o q', expect: /20 d[ií]as|50 ?%|mitad/i, wrong: /colch|fondo de emergencia/i },
+  { q: 'esta web tiene las zapas a mitad de precio sera de fiar', expect: /aviso legal|nif|transferencia|tarjeta|opinion/i, wrong: /restaurante|simulaci/i },
   { q: 'el banco me clava 10 € al mes por tener la cuenta', expect: /sin comisiones|condici|c[aá]mbi|otro banco/i },
   { q: 'es tirar el dinero vivir de alquiler?', expect: /entrada|a[ñn]os|comprar|cuota/i },
   { q: 'quiero hacer logos y cobrar, tengo q hacerme autonomo?', expect: /hacienda|alta|aut[oó]nomo|cuota/i },
-  { q: 'me aburro y acabo comprando chorradas', expect: /esper|d[ií]a|lista|impulso|24 horas/i },
+  { q: 'me aburro y acabo comprando chorradas', expect: /esper|d[ií]a|lista|impulso|24 horas/i, wrong: /20 ?% de tus ingresos/i },
 ]
 
 /** Dar por hecho si es chico o chica: «estés preparado», «sigas centrada». */

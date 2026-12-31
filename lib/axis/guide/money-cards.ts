@@ -20,6 +20,8 @@ export interface MoneyCard {
   not?: RegExp
   /** Va antes que la guía para invertir: es un aviso («me ofrecen ganar dinero seguro con cripto»). */
   warning?: boolean
+  /** El dato que se busca al preguntar esto: si la respuesta no lo dice, se añade la frase de la ficha que lo lleva. */
+  key?: RegExp
   text: string
 }
 
@@ -74,13 +76,13 @@ export const MONEY_CARDS: readonly MoneyCard[] = [
     text: 'De segunda mano se paga bastante menos por casi lo mismo. Míralo en persona o paga dentro de la plataforma, nunca por fuera aunque te ofrezcan un descuento, y desconfía de un precio demasiado bueno con prisa. De una tienda tiene al menos 1 año de garantía; de un particular, no.',
   },
   {
-    id: 'devolver',
+    id: 'devolver', key: /(?:14|catorce) días/i,
     about: /\b(devolver(lo|la|los|las)?|devolucion(es)?|devuelvo|desistimiento)\b/,
     not: new RegExp(String.raw`\b(hacienda|renta|prestamo|deuda|me (tiene|debe)\w*)\b|\b${PEOPLE}\b`),
     text: 'Si compraste por internet, tienes 14 días naturales desde que lo recibes para devolverlo sin dar motivos, salvo excepciones como lo personalizado, lo perecedero o lo precintado por higiene que ya abriste. En una tienda física no están obligados a aceptarlo si no tiene ningún fallo: depende de su política, así que pregúntalo antes de pagar.',
   },
   {
-    id: 'garantia',
+    id: 'garantia', key: /(?:3|tres) años/i,
     about: /\b(garantia|se (me )?ha (roto|estropeado)|defectuos\w*|averi(a|as|ado|ada))\b/,
     not: /\bgarantia de depositos\b|\bfondo de garantia\b|\bhipotec\w*/,
     text: 'Lo nuevo tiene 3 años de garantía legal, y lo de segunda mano comprado a una tienda, al menos 1. Reclama a quien te lo vendió, no solo a la marca, y guarda la factura: si el fallo sale en los 2 primeros años, se da por hecho que ya venía así. Entre particulares no existe esa garantía.',
@@ -139,7 +141,7 @@ export const MONEY_CARDS: readonly MoneyCard[] = [
   },
   /* --------------------------------- trabajo -------------------------------- */
   {
-    id: 'trabajar-menor',
+    id: 'trabajar-menor', key: /16|dieciséis/i,
     about: /\b(trabaj\w*|curro|empleo|ganar dinero)\b.{0,60}\b(menor(es)?|1[2-7]( anos)?|que edad|mis padres)\b|\b(menor de edad|con 1[2-7]|tengo 1[2-7])\b.{0,60}\b(trabaj\w*|curro|empleo|ganar)\b/,
     text: 'En España se puede trabajar desde los 16 años; hasta los 18 hace falta el permiso de tus padres o tutores, y no se pueden hacer horas extra ni turnos de noche. Antes de esa edad puedes sacar algo vendiendo lo que ya no usas, siempre con tus padres al tanto.',
   },
@@ -154,7 +156,7 @@ export const MONEY_CARDS: readonly MoneyCard[] = [
     text: 'Del sueldo bruto se descuentan dos cosas: tu parte de la Seguridad Social, que da derecho a paro, bajas y pensión, y el IRPF, que es un adelanto de tu impuesto de la renta. Lo que queda es el neto, y con eso se hacen las cuentas. Mira también si las pagas extra van aparte o repartidas en todos los meses.',
   },
   {
-    id: 'paro',
+    id: 'paro', key: /(?:15|quince) días/i,
     about: /\b(me han (despedido|echado)|despidos?|despedid[oa]|cobrar el paro|pedir el paro|sin (trabajo|empleo)|finiquito)\b/,
     text: 'Pide el paro en los 15 días hábiles siguientes a tu último día: después se pierden días. Hacen falta 360 días cotizados en los últimos 6 años; si no llegas, pregunta en el SEPE por el subsidio. Lee el finiquito antes de firmarlo (puedes añadir «no conforme») y baja ya los gastos a lo necesario: para esto está el colchón.',
   },
@@ -221,6 +223,11 @@ export const MONEY_CARDS: readonly MoneyCard[] = [
     text: 'Cuando el dinero agobia, ayuda mirarlo poco y a hora fija: un rato a la semana, qué ha entrado, qué ha salido y una sola decisión. Primero, lo que no puede fallar, como casa, comida y luz; lo demás se ordena después. Y cuéntaselo a alguien de confianza: a solas pesa más.',
   },
   {
+    id: 'colchon',
+    about: /\b(que es|que significa|para que (sirve|vale|quiero)|en que consiste|no (entiendo|se que es)|explica\w*)\b.{0,30}\b(colchon|fondo de emergencia)\b/,
+    text: 'El colchón, o fondo de emergencia, es dinero guardado solo para imprevistos: que se rompa algo, un gasto que no esperabas o quedarte sin ingresos. Lo prudente son al menos 3 meses de tus gastos, en una cuenta de la que puedas sacarlo enseguida y nunca invertido. Así un susto no te obliga a pedir prestado ni a vender en mal momento.',
+  },
+  {
     id: 'presupuesto',
     about: /\b(presupuestos?|organiz\w* (mi|el|mejor el|mejor mi) dinero|50\/30\/20|controlar (mis|los) gastos)\b/,
     text: 'Un presupuesto que dura tiene pocas casillas: lo fijo, lo que ahorras y lo que queda para gastar. Las reglas de internet orientan, pero mandan tus meses de verdad. Mira los últimos, pon un límite en la categoría en la que más se te va y repásalo una vez al mes.',
@@ -256,7 +263,7 @@ export const MONEY_CARDS: readonly MoneyCard[] = [
     text: 'Las becas generales del Ministerio se piden en primavera para el curso siguiente, aunque todavía no sepas qué vas a estudiar: las de 2026-2027 se abrieron en abril y se cerraron en mayo. Sirven para Bachillerato, FP y universidad, y miran la renta de casa y las notas. Se piden en la web del Ministerio; mira también las de tu comunidad y las de tu centro.',
   },
   {
-    id: 'multa',
+    id: 'multa', key: /50 ?%|mitad/i,
     about: /\b(multas?|multad[oa]|radar)\b/,
     text: 'Si la multa es de la DGT, en los primeros 20 días naturales puedes pagarla con un 50 % de descuento; si reclamas, lo pierdes. Elige una de las dos: pagarla ya, o reclamar si crees que está mal y tienes pruebas. No la dejes pasar, porque sube con recargos. Si es de tu ayuntamiento, el plazo y la forma de reclamar vienen en la carta.',
   },
@@ -317,7 +324,7 @@ export function moneyCardsForPrompt(cards: readonly MoneyCard[]) {
   return {
     fichas: cards.map((c) => c.text),
     como_usarlo:
-      'Información general comprobada por Finax: no es un dato suyo. Puede que alguna ficha no venga a cuento: usa solo la que responda a lo que pregunta, con tus palabras y unida a su situación: primero lo que tiene que hacer y luego el porqué. No añadas leyes, plazos, teléfonos ni cifras que no estén aquí ni en sus datos; si le falta algo, di dónde se comprueba.',
+      'Información general comprobada por Finax: no es un dato suyo. Puede que alguna ficha no venga a cuento: usa solo la que responda a lo que pregunta, con tus palabras: primero lo que tiene que hacer y luego el porqué, y sin callarte el plazo o el importe que traiga. Añade cifras suyas solo si cambian la respuesta: en una estafa, una garantía o una multa, sobran. No añadas leyes, plazos, teléfonos ni cifras que no estén aquí ni en sus datos; si le falta algo, di dónde se comprueba.',
   }
 }
 
