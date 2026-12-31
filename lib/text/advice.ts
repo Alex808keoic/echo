@@ -88,6 +88,9 @@ const COND = new RegExp(`\\b(${ALL_COND})\\b`, 'g')
 /** Imperativo negativo («no compres»). */
 const NEG_SUBJ = new RegExp(`\\bno\\s+(${ALL_SUBJ})\\b`, 'g')
 
+/** «No esperes más e invierte»: la negación es de esperar; lo que viene detrás sí se aconseja. */
+const NO_WAITING = new RegExp(`\\bno\\s+(?:esperar|esperes|esperaria|retrasar|retrases|dudar|dudes)\\b[^.;:]*?\\b(?:y|e)\\s+(${ALL_INF}|${ALL_IMP}|${ALL_COND})\\b`, 'g')
+
 const NEGATORS = new Set(['no', 'ni', 'nunca', 'jamas', 'tampoco', 'sin', 'nadie'])
 const WINDOW = 4
 
@@ -145,8 +148,14 @@ function mentions(text: string, name: string): boolean {
   }
 }
 
-function targetOf(clause: string, original: string, entities: KnownEntities, cls: AdviceVerbClass): AdviceTarget {
-  const n = clause
+/**
+ * «Lo mejor es seguir llenando el colchón **y no invertir en acciones**»: lo que va detrás de esa segunda negación no es
+ * el destino de lo que aconseja, sino lo que desaconseja. Solo detrás del verbo y si la negación lleva otro verbo.
+ */
+const DISCOURAGED = new RegExp(`\\b(?:(?:y|pero)\\s+no|ni|en vez de|en lugar de|antes de|antes que)\\s+(?:\\S+\\s+)?(?:${ALL_INF}|${ALL_SUBJ})\\b.*$`)
+
+function targetOf(clause: string, original: string, entities: KnownEntities, cls: AdviceVerbClass, verbAt = 0): AdviceTarget {
+  const n = clause.slice(0, verbAt) + clause.slice(verbAt).replace(DISCOURAGED, '')
   for (const o of entities.objectives) if (mentions(n, o.name)) return { kind: 'objective', id: o.id, name: o.name }
   for (const p of entities.positions) if (mentions(n, p.name)) return { kind: 'position', id: p.id, name: p.name }
   for (const c of entities.categories) if (mentions(n, c)) return { kind: 'category', id: c, name: c }
@@ -196,7 +205,7 @@ export function extractAdvice(text: string, entities: KnownEntities): AdviceClau
     const cls = classOf.get(norm) ?? classOf.get(norm.split(' ')[0])
     if (!cls) return
     const original = text.slice(c.start, c.start + c.text.length)
-    out.push({ clause: original.trim(), verb, verbClass: cls, executable: EXECUTABLE_CLASSES.has(cls), negated, target: targetOf(c.text, original, entities, cls) })
+    out.push({ clause: original.trim(), verb, verbClass: cls, executable: EXECUTABLE_CLASSES.has(cls), negated, target: targetOf(c.text, original, entities, cls, index + verb.length) })
   }
   for (const c of splitClauses(normalized)) {
     for (const m of c.text.matchAll(NEG_SUBJ)) push(c, m[1], m.index ?? 0, true)
@@ -208,6 +217,7 @@ export function extractAdvice(text: string, entities: KnownEntities): AdviceClau
       const at = (m.index ?? 0) + m[0].lastIndexOf(m[1])
       push(c, m[1], at, negatedBefore(c.text, at))
     }
+    for (const m of c.text.matchAll(NO_WAITING)) push(c, m[1], (m.index ?? 0) + m[0].lastIndexOf(m[1]), false)
     for (const m of c.text.matchAll(COND)) push(c, m[1], m.index ?? 0, negatedBefore(c.text, m.index ?? 0))
   }
   return out

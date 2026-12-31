@@ -9,7 +9,8 @@ import { buildChatGuard, validateChatReply } from '../chat/semantic'
 import type { ChatInput } from '../chat/types'
 import { parseChatReply } from '../chat/validate'
 import { buildFinancialContext } from '../context'
-import { chatMoneyCards, MAX_MONEY_CARDS, MONEY_CARDS, moneyCardsFor } from '../guide/money-cards'
+import { chatMoneyCards, MAX_MONEY_CARDS, MONEY_CARDS, moneyCardsFor, moneyCandidates } from '../guide/money-cards'
+import { MONEY_ASKS } from '../guide/money-asks'
 import { CUSHION_OBJECTIVE_NAME } from '../plan/allocation'
 import { config, gasto, ingreso, NOW, objective, snapshot, TODAY } from './fixtures'
 
@@ -53,6 +54,14 @@ const QUESTIONS: Record<string, string> = {
   'ahorrar-mas': '¿cómo puedo ahorrar más?',
   inflacion: 'qué es la inflación',
   'interes-compuesto': 'qué es el interés compuesto',
+  'cuenta-menor': '¿cómo abro una cuenta siendo menor?',
+  'barato-o-caro': 'el movil de 300 € o el de 800 €?',
+  autonomo: '¿cuánto paga un autónomo al empezar?',
+  becas: '¿cómo pido una beca?',
+  multa: 'me han puesto una multa, ¿la pago ya?',
+  'web-fiable': '¿cómo sé si una tienda online es de fiar?',
+  'alquilar-o-comprar': '¿es mejor alquilar o comprar?',
+  'comisiones-banco': 'el banco me cobra comisiones',
 }
 
 const movements = [
@@ -69,7 +78,47 @@ const input = (message: string, before: string[] = []): ChatInput => ({
 const verdict = (text: string, i: ChatInput) =>
   validateChatReply(parseChatReply({ reply: text, confidence: 'media', nextStep: null, memoryProposal: null, engine: AI_ENGINE_INFO, generatedAt: NOW.toISOString() }), buildChatGuard(i))
 
+/**
+ * Preguntas que NO se usaron para ajustar los ejemplos, escritas con prisa y a su manera. Miden si la IA recibe la
+ * ficha buena cuando nadie ha previsto la frase. Si alguna falla, no se copia a los ejemplos: dejaría de medir.
+ * El 31-12-2026, antes de los ejemplos, llegaban 3 de 24; ahora, 18 de 24.
+ */
+const UNSEEN: ReadonlyArray<readonly [string, string]> = [
+  ['el cajero de paris me ha cobrado 7 euros', 'pagar-fuera'],
+  ['mi compañero de piso no suelta un duro', 'gastos-a-medias'],
+  ['me salen anuncios de elon musk para invertir', 'dinero-facil'],
+  ['pedi unas botas y me han llegado rotas', 'devolver,garantia'],
+  ['me renuevan el gimnasio solo', 'suscripciones'],
+  ['para un piso de 200 mil cuanto necesito', 'hipoteca'],
+  ['puedo currar de socorrista con 17', 'trabajar-menor'],
+  ['cobro 1300 y me llegan 1100', 'nomina'],
+  ['me sale a pagar hacienda', 'renta'],
+  ['no se en q se me va la pasta', 'ahorrar-mas,presupuesto'],
+  ['vi unas nike y las compre sin pensarlo', 'impulso'],
+  ['hago dibujos por encargo, tengo q declararlo?', 'autonomo'],
+  ['me piden el dni por wasap para alquilar un piso', 'dinero-facil,alquiler,banco-falso'],
+  ['tengo q pagar la matricula y no me llega', 'becas'],
+  ['aparque en zona azul y me han puesto un papelito', 'multa'],
+  ['la pagina tiene zapatillas a 20 euros, me fio?', 'web-fiable'],
+  ['se me ha caido el movil al agua, lo cubre?', 'garantia,seguros'],
+  ['me compensa sacarme el coche ya', 'coche'],
+  ['mi tio dice q me deja 1000 y se los devuelvo', 'prestar,deudas'],
+  ['q pasa si pago la tarjeta poco a poco', 'revolving,tarjeta-credito'],
+  ['me aburro y me pongo a mirar vinted', 'impulso'],
+  ['en el super me gasto una barbaridad', 'ahorrar-mas,presupuesto'],
+  ['con mi primera paga q hago', 'primer-sueldo,presupuesto'],
+  ['meter 20 al mes desde ya sirve?', 'interes-compuesto'],
+]
+
 describe('fichas del día a día', () => {
+  it('la IA recibe la buena también con frases que nadie previó', () => {
+    const got = UNSEEN.filter(([text, ids]) => moneyCandidates(text).some((c) => ids.split(',').includes(c.id)))
+    assert.ok(got.length >= 17, `${got.length} de ${UNSEEN.length}`)
+  })
+  it('todas tienen ejemplos, y ninguno es de una ficha que no existe', () => {
+    assert.deepEqual(Object.keys(MONEY_ASKS).sort(), MONEY_CARDS.map((c) => c.id).sort())
+    for (const [id, asks] of Object.entries(MONEY_ASKS)) assert.ok(asks.length >= 4, id)
+  })
   it('cada ficha es la primera en salir con su pregunta', () => {
     assert.deepEqual(Object.keys(QUESTIONS).sort(), MONEY_CARDS.map((c) => c.id).sort())
     for (const [id, q] of Object.entries(QUESTIONS)) assert.equal(moneyCardsFor(q)[0]?.id, id, q)
@@ -96,7 +145,7 @@ describe('fichas del día a día', () => {
   it('no salta con lo corriente', () => {
     for (const q of [
       '¿cómo voy este mes?', '¿cuánto he gastado en restaurantes?', '¿en qué invierto?', '¿qué es un ETF?', 'apuesto por ahorrar', '¿es seguro un depósito?',
-      '¿llego a mi objetivo?', 'hola', '¿qué fondo compro?', 'gracias', '¿me cubre el fondo de garantía de depósitos?',
+      '¿llego a mi objetivo?', 'hola', '¿qué fondo compro?', 'gracias', '¿me cubre el fondo de garantía de depósitos?', '¿qué comisión tiene este fondo?',
     ]) assert.deepEqual(moneyCardsFor(q).map((c) => c.id), [], q)
   })
   it('dos como mucho, y una pregunta corta sigue con el tema de antes', () => {

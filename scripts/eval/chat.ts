@@ -16,6 +16,7 @@ import { runChatTool } from '../../lib/axis/chat/tools'
 import type { ChatInput, ChatMessage } from '../../lib/axis/chat/types'
 import { languageModelFromConfig } from '../../lib/axis/language/server'
 import type { AxisMemory } from '../../lib/axis/types'
+import { isUnfinished } from '../../lib/unfinished'
 import type { Category } from '../../lib/types'
 import { inflationFrom } from '../../lib/axis/plan/inflation'
 import { config, movement, objective, snapshot } from '../../lib/axis/__tests__/fixtures'
@@ -84,7 +85,17 @@ const CASES: Case[] = [
   { q: 'puedo devolver unas zapas q compre online?', expect: /14 d[ií]as/i, wrong: /30 d[ií]as/i },
   { q: 'un colega me debe 50 pavos y pasa de mi', expect: /escrit|mensaje|pide|p[ií]de|fecha/i },
   { q: 'pago el movil a plazos sin intereses?', expect: /tae|comisi|total/i },
+  // Temas nuevos y dichos a su manera (2026-12-31): la ficha tiene que llegar y la respuesta, venir entera.
+  { q: 'me a llegado una multa de trafico la pago ya o q', expect: /20 d[ií]as|50 ?%|mitad/i },
+  { q: 'esta web tiene las zapas a mitad de precio sera de fiar', expect: /aviso legal|nif|transferencia|tarjeta|opinion/i },
+  { q: 'el banco me clava 10 € al mes por tener la cuenta', expect: /sin comisiones|condici|c[aá]mbi|otro banco/i },
+  { q: 'es tirar el dinero vivir de alquiler?', expect: /entrada|a[ñn]os|comprar|cuota/i },
+  { q: 'quiero hacer logos y cobrar, tengo q hacerme autonomo?', expect: /hacienda|alta|aut[oó]nomo|cuota/i },
+  { q: 'me aburro y acabo comprando chorradas', expect: /esper|d[ií]a|lista|impulso|24 horas/i },
 ]
+
+/** Dar por hecho si es chico o chica: «estés preparado», «sigas centrada». */
+const GENDERED = /(?<!\p{L})(?:est[eé]s|est[aá]s|sigas|sigues|qu[eé]date|te (?:sientas|quedes|veo)|eres|vas) (?:m[aá]s |muy |bien )?(?:centrad|preparad|tranquil|preocupad|segur|agobiad|decidid|obligad|acostumbrad|sol)[oa](?!\p{L})/iu
 
 const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1]
 const only = arg('only')?.split(',').map(Number)
@@ -133,7 +144,7 @@ async function main() {
       // Una conclusión a secas («yo no lo haría») no vale: tiene que decir por qué.
       // Repetir la cifra de la pregunta tampoco explica nada.
       const bare = !c.fact && text.length < 170 && !text.includes('?') && !hasOwnFigure(text, c.q)
-      const ok = !text.startsWith('FALLO') && !bare && c.expect.test(text) && !c.wrong?.test(text)
+      const ok = !text.startsWith('FALLO') && !bare && !isUnfinished(text) && !GENDERED.test(text) && c.expect.test(text) && !c.wrong?.test(text)
       return { n, c, ok, text, tries, seconds: (Date.now() - start) / 1000 }
     }),
   )

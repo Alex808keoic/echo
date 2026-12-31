@@ -9,11 +9,13 @@
  */
 import { extractFigures, type AllowedFigure } from '../core/figures'
 import type { ChatInput } from '../chat/types'
+import { CANDIDATE_MIN, createTopicMatcher } from '../../topic-match'
+import { MONEY_ASKS } from './money-asks'
 
 export interface MoneyCard {
   id: string
-  /** Sobre el texto en minúsculas y sin tildes. */
-  about: RegExp
+  /** Sobre el texto en minúsculas y sin tildes. Sin esto, se encuentra solo por sus ejemplos (`money-asks.ts`). */
+  about?: RegExp
   /** Si aparece, el mensaje habla de otra cosa. */
   not?: RegExp
   /** Va antes que la guía para invertir: es un aviso («me ofrecen ganar dinero seguro con cripto»). */
@@ -22,6 +24,8 @@ export interface MoneyCard {
 }
 
 export const MAX_MONEY_CARDS = 2
+/** Para la IA: candidatas entre las que elige ella. */
+export const MAX_MONEY_CANDIDATES = 4
 
 const PEOPLE = String.raw`(amig\w*|colega|herman\w*|prim[oa]s?|famili\w*|companer\w*|pareja|novi[oa]|padres?|madre|ti[oa])`
 
@@ -97,6 +101,11 @@ export const MONEY_CARDS: readonly MoneyCard[] = [
     about: /\b(impuls\w*|caprichos?|no (puedo|se|consigo) (parar|dejar) de (comprar|gastar)|gasto (mucho|demasiado)|se me va el dinero|tentacion(es)?)\b/,
     text: 'Contra la compra por impulso funciona el tiempo: apúntalo, espera un par de días y, si es caro, un mes. Muchos caprichos se caen solos. Ayuda quitar la tarjeta guardada de las tiendas y mirar el precio en tiempo de ahorro: si son tres semanas de ahorro, ¿las cambiarías por eso?',
   },
+  {
+    id: 'barato-o-caro',
+    about: /\b(el|la|uno|una) (mas )?(barat[oa]|car[oa])\b.{0,20}\bo\b.{0,20}\b(barat[oa]|car[oa])\b|\b(el|la|un|una)\b.{0,20}\b\d+ ?(€|euros?|pavos)? o (el|la|un|una|uno)\b.{0,20}\b\d+\b|\bbarato sale caro\b/,
+    text: 'Entre uno barato y uno caro, piensa en cuántos años te va a durar y divide el precio entre ellos: así ves lo que cuesta de verdad cada año. Apunta para qué lo usas y paga solo lo que vayas a notar; si el barato cumple, la diferencia es ahorro. El caro compensa si dura bastante más y no te vacía el colchón. Mira también el modelo del año pasado o uno reacondicionado.',
+  },
   /* ------------------------------ deudas y crédito ------------------------------ */
   {
     id: 'revolving',
@@ -160,6 +169,11 @@ export const MONEY_CARDS: readonly MoneyCard[] = [
     text: 'La renta se presenta de abril a junio por lo ganado el año anterior. Aunque no tengas obligación, mira el borrador: si te retuvieron de más, te lo devuelven. En la de 2025 no obligaba con un solo pagador hasta 22.000 € de sueldo; los límites cambian, así que compruébalos en la web de la Agencia Tributaria.',
   },
   /* ----------------------------- casa, coche, recibos ---------------------------- */
+  {
+    id: 'alquilar-o-comprar',
+    about: /\balquil\w+ o compr\w+|compr\w+ o (alquil\w+|seguir de alquiler)|tirar el dinero\b.{0,20}\balquil\w+|alquil\w+ es tirar\b/,
+    text: 'Ni alquilar es tirar el dinero ni comprar es siempre mejor. Comprar suele salir a cuenta si te vas a quedar muchos años, tienes ahorrada la entrada y los gastos, y la cuota te deja vivir con calma cada mes. Para comparar, pon el alquiler al lado de la cuota más la comunidad, los impuestos y los arreglos, no al lado de la cuota sola.',
+  },
   {
     id: 'alquiler',
     about: /\b(alquil\w*|fianza|caser[oa]|inquilin[oa]s?)\b/,
@@ -226,25 +240,76 @@ export const MONEY_CARDS: readonly MoneyCard[] = [
     about: /\b(interes compuesto|empezar (joven|pronto)|bola de nieve)\b/,
     text: 'El interés compuesto es ganar también sobre lo ya ganado. Por eso el tiempo pesa tanto: poco dinero durante muchos años puede acabar siendo más que mucho durante pocos. Va en los dos sentidos: en una deuda que no pagas, crece en tu contra.',
   },
+  {
+    id: 'cuenta-menor',
+    about: /\b(cuenta|tarjeta)\b.{0,30}\b(menor(es)?( de edad)?|(quince|dieciseis|1[0-7]) anos)\b/,
+    text: 'Con menos de 18 años, la cuenta la abren tus padres o tutores en tu nombre; otros familiares no pueden. Muchos bancos tienen cuentas para jóvenes sin comisiones y, desde cierta edad, con tarjeta de débito o prepago: compara qué cobran y desde qué edad la dan. Al cumplir los 18 pasa a depender solo de ti.',
+  },
+  {
+    id: 'autonomo',
+    about: /\b(autonom[oa]s?|freelance|tarifa plana|facturar por mi cuenta)\b/,
+    text: 'Si cobras por tu cuenta de forma habitual, lo normal es darse de alta en Hacienda y como autónomo. Quien empieza paga una cuota reducida, de unos 80 € al mes más un pequeño recargo durante el primer año, si no lo ha sido en los dos años anteriores. Antes calcula qué te queda después de la cuota y los impuestos, y confírmalo en la web de la Seguridad Social.',
+  },
+  {
+    id: 'becas',
+    about: /\bbecas?\b/,
+    text: 'Las becas generales del Ministerio se piden en primavera para el curso siguiente, aunque todavía no sepas qué vas a estudiar: las de 2026-2027 se abrieron en abril y se cerraron en mayo. Sirven para Bachillerato, FP y universidad, y miran la renta de casa y las notas. Se piden en la web del Ministerio; mira también las de tu comunidad y las de tu centro.',
+  },
+  {
+    id: 'multa',
+    about: /\b(multas?|multad[oa]|radar)\b/,
+    text: 'Si la multa es de la DGT, en los primeros 20 días naturales puedes pagarla con un 50 % de descuento; si reclamas, lo pierdes. Elige una de las dos: pagarla ya, o reclamar si crees que está mal y tienes pruebas. No la dejes pasar, porque sube con recargos. Si es de tu ayuntamiento, el plazo y la forma de reclamar vienen en la carta.',
+  },
+  {
+    id: 'web-fiable',
+    about: /\b(tienda|web|pagina)\b.{0,30}\b(fiar|fiable|segura|falsa|me fio)\b/,
+    text: 'Antes de comprar en una web que no conoces, busca el aviso legal: tiene que decir qué empresa es, su NIF y su dirección. Desconfía si todo está muy por debajo del precio normal, si todo lleva el mismo descuento o si solo dejan pagar por transferencia. Paga con tarjeta o con un medio que puedas reclamar, y busca opiniones fuera de la propia web.',
+  },
+  {
+    id: 'comisiones-banco',
+    about: /\bcomision(es)?\b.{0,40}\b(cuenta|banco|mantenimiento)\b|\b(cuenta|banco)\b.{0,40}\bcomision(es)?\b/,
+    text: 'Hay cuentas sin comisiones, así que no hace falta pagarlas. Pregunta a tu banco qué condición has dejado de cumplir y pide que te la quite; si no quiere, cámbiate: el banco nuevo puede encargarse de pasar tus recibos y tu nómina. Antes de cerrar la vieja, comprueba que ya no llega ningún cobro.',
+  },
 ]
+
+/** Cuando ningún patrón encaja, la ficha cuyos ejemplos más se parecen al mensaje. */
+const byAsks = createTopicMatcher(MONEY_CARDS.map((c) => ({ id: c.id, asks: MONEY_ASKS[c.id] ?? [] })))
 
 const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
-/** Las fichas de un mensaje. */
+/** Las fichas de un mensaje. Si los ejemplos señalan con claridad otra, va delante (un patrón salta con una palabra), salvo de un aviso. */
 export function moneyCardsFor(message: string): MoneyCard[] {
   const text = fold(message)
-  return MONEY_CARDS.filter((c) => c.about.test(text) && !c.not?.test(text)).slice(0, MAX_MONEY_CARDS)
+  const found = MONEY_CARDS.filter((c) => c.about?.test(text) && !c.not?.test(text)).slice(0, MAX_MONEY_CARDS)
+  const [like] = byAsks(message).flatMap((m) => MONEY_CARDS.find((c) => c.id === m.id) ?? [])
+  if (!like || found.includes(like)) return found
+  return (found[0]?.warning ? [found[0], like] : [like, ...found]).slice(0, MAX_MONEY_CARDS)
+}
+
+/** Las que recibe la IA: las claras y, detrás, las que se parecen. */
+export function moneyCandidates(message: string): MoneyCard[] {
+  const out = moneyCardsFor(message)
+  for (const m of byAsks(message, MAX_MONEY_CANDIDATES, CANDIDATE_MIN)) {
+    const card = MONEY_CARDS.find((c) => c.id === m.id)
+    if (card && !out.includes(card)) out.push(card)
+  }
+  return out.slice(0, MAX_MONEY_CANDIDATES)
 }
 
 /** Un mensaje así de corto («¿y si ya lo he aceptado?») suele seguir con lo anterior. */
 const FOLLOW_UP_CHARS = 80
 
-/** Las del chat: las del mensaje o, si es corto y no toca ningún tema, las de lo último que dijo el usuario. */
+/** De invertir ya saben la guía y el plan: ahí solo entra una ficha si es seguro que es de eso. */
+const INVESTING = /\b(invert\w*|invierto|inversion\w*|bolsa|etfs?|acciones|fondos? (indexados?|de inversion)|bonos|cripto\w*|bitcoin)\b/
+
+/** Las del chat: las del mensaje; si es corto y no deja claro el tema, antes van las de lo último que dijo el usuario. */
 export function chatMoneyCards({ message, conversation }: Pick<ChatInput, 'message' | 'conversation'>): MoneyCard[] {
-  const own = moneyCardsFor(message)
-  if (own.length > 0 || message.length > FOLLOW_UP_CHARS) return own
+  const sure = moneyCardsFor(message)
+  if (INVESTING.test(fold(message))) return sure
+  const own = moneyCandidates(message)
+  if (sure.length > 0 || message.length > FOLLOW_UP_CHARS) return own
   const before = [...conversation.recent].reverse().find((m) => m.role === 'user' && m.text !== message)
-  return before ? moneyCardsFor(before.text) : []
+  return before ? [...new Set([...moneyCandidates(before.text).slice(0, MAX_MONEY_CARDS), ...own])].slice(0, MAX_MONEY_CANDIDATES) : own
 }
 
 /** Bloque `lo_que_sabe_un_experto` del prompt del chat. */
@@ -252,7 +317,7 @@ export function moneyCardsForPrompt(cards: readonly MoneyCard[]) {
   return {
     fichas: cards.map((c) => c.text),
     como_usarlo:
-      'Información general comprobada por Finax: no es un dato suyo. Úsala solo si responde a lo que pregunta, con tus palabras y unida a su situación: primero lo que tiene que hacer y luego el porqué. No añadas leyes, plazos, teléfonos ni cifras que no estén aquí ni en sus datos; si le falta algo, di dónde se comprueba.',
+      'Información general comprobada por Finax: no es un dato suyo. Puede que alguna ficha no venga a cuento: usa solo la que responda a lo que pregunta, con tus palabras y unida a su situación: primero lo que tiene que hacer y luego el porqué. No añadas leyes, plazos, teléfonos ni cifras que no estén aquí ni en sus datos; si le falta algo, di dónde se comprueba.',
   }
 }
 

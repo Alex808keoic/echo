@@ -624,10 +624,11 @@ llama a Internet.
 
 ## Fichas del día a día (31-12-2026)
 
-El chat ya sabía de productos (la guía) y del plan, pero de lo demás hablaba de memoria. `guide/money-cards.ts` tiene 38 fichas escritas y comprobadas por Finax: estafas, compras, garantías, deudas, trabajo, casa, recibos y hábitos.
+El chat ya sabía de productos (la guía) y del plan, pero de lo demás hablaba de memoria. `guide/money-cards.ts` tiene 46 fichas escritas y comprobadas por Finax: estafas, compras, garantías, deudas, trabajo, casa, recibos y hábitos.
 
-- **Con IA**: si el mensaje toca un tema, viaja `lo_que_sabe_un_experto` (dos fichas como mucho; también en la versión reducida de Groq). Una pregunta corta sin tema propio («¿y si ya la he aceptado?») sigue con el de antes.
-- **Sin IA**: contesta la ficha. Las de aviso (`warning`: estafas, apuestas) van antes que la guía y el plan; con deudas propias manda el plan.
+- **Qué ficha toca**: primero un patrón (`about`) para lo claro; si no, los ejemplos de `guide/money-asks.ts`, comparados por palabras (`lib/topic-match.ts`, el mismo archivo en las 4 apps). Con 24 preguntas que nadie había previsto, la buena llegaba a la IA en 3; ahora, en 18. Esas preguntas están en el test y no se copian a los ejemplos: dejarían de medir.
+- **Con IA**: viaja `lo_que_sabe_un_experto` con hasta cuatro candidatas (dos en la versión reducida de Groq, una si va muy justa) y la IA usa la que responda. De invertir, solo si es seguro: ahí mandan la guía y el plan. Una pregunta corta sin tema propio («¿y si ya la he aceptado?») sigue con el de antes.
+- **Sin IA**: contesta la ficha, pero solo si está claro que es de eso (umbral 0,7). Las de aviso (`warning`: estafas, apuestas) van antes que la guía y el plan; con deudas propias manda el plan.
 - **Cifras**: solo valen las de la ficha que ha viajado (`moneyCardFigures`). `wrongDeadlines` rechaza además un plazo legal que no sea el suyo («45 días para devolverlo»), que antes pasaba por ser un plazo corriente.
 - **Test**: cada ficha pasa por la misma validación que las respuestas de la IA.
 
@@ -647,3 +648,14 @@ El chat ya sabía de productos (la guía) y del plan, pero de lo demás hablaba 
 | hipoteca | 80 % | Banco de España |
 | rebajas | 30 días | Ley 7/1996, art. 20 |
 | seguros | un mes de aviso | Ley 50/1980, art. 22 |
+| cuenta-menor | 18 años; la abren los padres o tutores | clientebancario.bde.es |
+| autonomo | unos 80 € al mes el primer año; dos años sin alta | Tarifa plana; coinciden varias webs del sector, sin fuente oficial leída. **Revisar cada enero** |
+| becas | abren en abril y cierran en mayo (curso 2026-2027) | BOE-B-2026-9261. **Revisar cada primavera** |
+| multa | 50 % menos, 20 días naturales | sede.dgt.gob.es |
+| web-fiable | sin cifras; qué tiene que decir el aviso legal | incibe.es |
+
+### Respuestas enteras (31-12-2026)
+
+Con la IA real, algunas respuestas anunciaban algo y no lo decían («te lo explico de forma sencilla.»), daban un veredicto a secas («No la aceptes.») o suponían el género («sigas centrada»). `chat/complete.ts` lo mira antes de enseñarla: con ficha clara, la ficha la completa; sin ella, un anuncio vacío no vale y lo intenta el siguiente proveedor. `lib/unfinished.ts` es el mismo archivo en las 4 apps.
+
+El filtro de consejos rechazaba por error dos respuestas buenas de Groq: «…y no invertir en acciones» contaba como aconsejar acciones, y «mira si puedes destinar dinero a otro objetivo», como mandar hacerlo. De paso se cerró un hueco: «no esperes más e invierte en acciones» pasaba.

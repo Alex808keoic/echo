@@ -19,7 +19,7 @@ import { AXIS_AI_LIMITS } from '../ai/server/limits'
 import { chatPlanOf, firstSentences, planForCompactPrompt, planForPrompt } from '../plan/chat'
 import { coachingTone, TONE_GUIDE } from '../coaching'
 import { chatGuideOf, guideForPrompt } from '../guide/chat'
-import { chatMoneyCards, moneyCardsForPrompt } from '../guide/money-cards'
+import { moneyCardsFor, chatMoneyCards, moneyCardsForPrompt } from '../guide/money-cards'
 import { chatSeasonOf, SEASON_QUESTION, seasonForCompactPrompt, seasonForPrompt } from './season'
 import { chatPanoramaOf, panoramaForPrompt } from './market-panorama'
 import { profileFromMemory, reconcileProfile } from '../profile/derive'
@@ -163,6 +163,8 @@ export function buildChatRequest(input: ChatInput, { tools = false }: { tools?: 
   // Con dos fondos y una sola orden volvió a pasarse (2026-12-24): el plan va resumido y, si aun así no cabe, se
   // recorta por niveles (guía, conversación) hasta que quepa.
   const compactGuide = guide ? guideForPrompt(guide) : null
+  // En Groq cabe menos: dos fichas y, si va muy justo, solo la que es seguro de lo que pregunta.
+  const fits = (level: number) => (level > 1 ? moneyCardsFor(input.message).slice(0, 1) : cards.slice(0, 2))
   const compactPayload = (level: number) => ({
     datos_actuales: {
       contexto_financiero: payload.datos_actuales.contexto_financiero,
@@ -178,7 +180,7 @@ export function buildChatRequest(input: ChatInput, { tools = false }: { tools?: 
     ...(compactGuide
       ? { guia_para_invertir: { ...compactGuide, ...(level > 0 ? shortGuideParts(compactGuide) : {}), tipos: compactGuide.tipos.map(({ historia: _h, como_compararlo: _c, ...t }) => (void _h, void _c, level > 1 ? { nombre: t.nombre, riesgo: t.riesgo, plazo: t.plazo } : level > 0 ? { nombre: t.nombre, que_es: t.que_es, riesgo: t.riesgo, plazo: t.plazo, tener_en_cuenta: t.tener_en_cuenta } : t)) } }
       : {}),
-    ...(level > 1 && cards.length > 1 ? { lo_que_sabe_un_experto: moneyCardsForPrompt(cards.slice(0, 1)) } : expert),
+    ...(fits(level).length > 0 ? { lo_que_sabe_un_experto: moneyCardsForPrompt(fits(level)) } : {}),
     ...results,
   })
   const intro = 'Responde a «consulta_actual» y devuelve el JSON de la respuesta.\n\n'

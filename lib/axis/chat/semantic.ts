@@ -211,12 +211,15 @@ const ADD_TO_OBJECTIVE = /\b(?:añade|añadir|añadas|añadiria|ingresa|ingresar
 
 /** «Destina 191 € a tus objetivos cercanos», con el importe del plan: es explicar el plan, no una aportación nueva. */
 const PLAN_SPLIT = /\btus objetivos\b/i
+const IF_YOU_CAN = /^\s*si (?:puedes|podrias|quieres|te conviene)\b/
 
 function manualAllocations(text: string, clauses: AdviceClause[], plan: ChatPlan): string[] {
   const amounts = planFigures(plan)
   const found = clauses
     .filter((c) => !c.negated && c.target.kind === 'objective' && MANUAL_ALLOCATION_VERBS.test(normalizeForMatching(c.verb)))
     .filter((c) => !(PLAN_SPLIT.test(c.clause) && onlyPlanAmounts(c.clause, amounts)))
+    // «Mira si puedes destinar dinero a otro objetivo»: es una duda, sin importe; no le dice que lo haga.
+    .filter((c) => !(IF_YOU_CAN.test(normalizeForMatching(c.clause)) && !/\d/.test(c.clause)))
     .map((c) => c.clause)
   const add = text.match(ADD_TO_OBJECTIVE)
   if (add && !/\b(?:no|sin|nunca|ni)\b/.test(sentenceHead(text, add[0]))) found.push(add[0])

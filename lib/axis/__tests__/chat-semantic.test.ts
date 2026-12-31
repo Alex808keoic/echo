@@ -11,7 +11,7 @@ import { AI_ENGINE_INFO } from '../ai-engine'
 import { AIProviderError } from '../ai/provider'
 import { chatWithProvider } from '../ai/server/analyze'
 import { ChatTransportError, createChatEngine, type ChatTransport } from '../chat/engine'
-import { validateChatReply } from '../chat/semantic'
+import { buildChatGuard, validateChatReply } from '../chat/semantic'
 import type { ChatInput } from '../chat/types'
 import { parseChatReply } from '../chat/validate'
 import { buildFinancialContext } from '../context'
@@ -138,5 +138,27 @@ describe('AXIS chat · consejos dañinos (auditoría A4)', () => {
     const bad = validateChatReply(asReply('Pide un préstamo para invertir.'))
     assert.equal(bad.ok, false)
     if (!bad.ok) assert.match(bad.violations[0].detail, /borrow-invest/)
+  })
+})
+
+describe('AXIS chat · rechazos por error (31-12-2026, vistos con Groq)', () => {
+  // Colchón a medias: AXIS decide completarlo y el plan no invierte.
+  const cushion = (): ChatInput => ({
+    ...input('¿meto dinero en bolsa?'),
+    context: buildFinancialContext(snapshot({ config: config(150_000), movements: healthyMovements(), objectives: [objective({ name: 'Fondo de emergencia', targetCents: 300_000, currentCents: 100_000 })] }), TODAY),
+  })
+  const ok = (text: string) => validateChatReply(asReply(text), buildChatGuard(cushion())).ok
+
+  it('desaconsejar invertir detrás de otro consejo no es aconsejarlo', () => {
+    assert.equal(ok('Ahora mismo lo mejor es seguir destinando el ahorro mensual al colchón y no invertir en acciones.'), true)
+    assert.equal(ok('Yo seguiría con el colchón antes de invertir en acciones.'), true)
+  })
+  it('aconsejarlo sigue sin pasar, aunque haya un «no» o un «sin» por medio', () => {
+    for (const bad of ['Lo mejor es no esperar más e invertir en acciones.', 'Invierte sin miedo en bitcoin.', 'Yo invertiría en acciones y no esperaría.', 'Yo no dejaría el dinero quieto e invertiría en bitcoin.']) assert.equal(ok(bad), false, bad)
+  })
+  it('preguntarse si se puede destinar dinero a otro objetivo no es mandarlo hacer', () => {
+    assert.equal(ok('Cuando termines el colchón, miramos si puedes destinar dinero a otro objetivo.'), true)
+    assert.equal(ok('Si puedes destinar 50 € a tu objetivo, hazlo.'), false)
+    assert.equal(ok('Destina dinero a tu objetivo.'), false)
   })
 })
